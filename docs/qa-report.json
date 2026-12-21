@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-21T13:43:55.403Z",
-  "url": "https://1212-ajx.github.io/starlit-letters",
+  "generatedAt": "2026-12-21T15:19:02.523Z",
+  "url": "http://127.0.0.1:4173",
   "chrome": "installed Chrome (Playwright Core)",
-  "fps": 236.1,
+  "fps": 221.4,
   "results": [
     {
       "name": "10 original demo memories are mounted",
@@ -25,6 +25,21 @@
       "detail": "{\"particles\":52000,\"sparkles\":1700,\"ornaments\":{\"balls\":28,\"hearts\":12,\"bows\":8,\"halos\":74},\"meteorParent\":true,\"cameraInScene\":true}"
     },
     {
+      "name": "hybrid winter layers are mounted: animated aurora, fauna, silk ribbon, fireworks and star-snow",
+      "ok": true,
+      "detail": "{\"aurora\":true,\"fauna\":true,\"ribbon\":true,\"fireworks\":true,\"starSnow\":true}"
+    },
+    {
+      "name": "eight stardust spirits wake after the tree is ready",
+      "ok": true,
+      "detail": "{\"count\":8,\"live\":true,\"hidden\":false}"
+    },
+    {
+      "name": "the stardust spirits drift clear of the editorial interface",
+      "ok": true,
+      "detail": "{\"hits\":[],\"offscreen\":[]}"
+    },
+    {
       "name": "no runtime errors after boot",
       "ok": true,
       "detail": ""
@@ -32,7 +47,32 @@
     {
       "name": "high-quality render loop is fluid on this Chrome",
       "ok": true,
-      "detail": "236.1 fps, ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      "detail": "221.4 fps, ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "name": "clicking open night sky sets off one firework by hand",
+      "ok": true,
+      "detail": "{\"before\":{\"spawned\":2,\"x\":396,\"y\":153},\"after\":{\"spawned\":3,\"active\":3}}"
+    },
+    {
+      "name": "tapping a stardust spirit melts its colour into the fir",
+      "ok": true,
+      "detail": "{\"count\":1,\"id\":\"rose\",\"strength\":0.4386599999785424,\"uniform\":0.43865999579429626,\"saved\":[{\"id\":\"rose\",\"y\":0.48}],\"resetText\":\"恢复原本星光 · 1/8\"}"
+    },
+    {
+      "name": "dragging a spirit into the branches adds a second, position-precise colour layer",
+      "ok": true,
+      "detail": "{\"dropTarget\":{\"x\":720,\"y\":340,\"u\":0.6783246673086348},\"dragged\":{\"count\":2,\"lastId\":\"mist\",\"lastY\":0.6783246673086348,\"strength\":0.6374700000107291,\"strength2\":0.637470006942749,\"ghostHidden\":true,\"saved\":[{\"id\":\"rose\",\"y\":0.48},{\"id\":\"mist\",\"y\":0.678}],\"pointer\":false}}"
+    },
+    {
+      "name": "restoring the original starlight clears every colour layer and its saved record",
+      "ok": true,
+      "detail": "{\"count\":0,\"strengths\":[0,0,0,0,0,0,0,0],\"saved\":[],\"resetDisabled\":true}"
+    },
+    {
+      "name": "scattering releases the snow-crystal flurry and tucks the colour spirits away",
+      "ok": true,
+      "detail": "{\"starSnow\":132,\"stardustHidden\":true,\"galaxies\":1}"
     },
     {
       "name": "the tree scatters into the galaxy",
@@ -42,7 +82,7 @@
     {
       "name": "scatter dresses every photo in a gold memory-bubble halo and swaps ornaments for stardust",
       "ok": true,
-      "detail": "{\"halo\":true,\"haloOpacity\":0.9316225100316069,\"haloCount\":10,\"ornamentVisible\":false,\"activeMeteors\":2}"
+      "detail": "{\"halo\":true,\"haloOpacity\":0.9701686509676344,\"haloCount\":10,\"ornamentVisible\":false,\"activeMeteors\":1}"
     },
     {
       "name": "background meteors spawn and stay alive in the far sky",
@@ -55,9 +95,9 @@
       "detail": "{\"mode\":\"galaxy\",\"mix\":1}"
     },
     {
-      "name": "gold halos fade and solid ornaments return when the fir gathers",
+      "name": "gold halos fade, solid ornaments return and the stardust spirits come back when the fir gathers",
       "ok": true,
-      "detail": "{\"halos\":0,\"ornaments\":true,\"mix\":0}"
+      "detail": "{\"halos\":0,\"ornaments\":true,\"mix\":0,\"stardustBack\":true}"
     },
     {
       "name": "clicking a photo lifts it into the centre",
@@ -137,22 +177,22 @@
     {
       "name": "landscape postcard downloads",
       "ok": true,
-      "detail": "3948426 bytes"
+      "detail": "5242670 bytes"
     },
     {
       "name": "portrait postcard downloads",
       "ok": true,
-      "detail": "2482918 bytes"
+      "detail": "3387010 bytes"
     },
     {
       "name": "landscape starfilm downloads",
       "ok": true,
-      "detail": "13193899 bytes"
+      "detail": "13714861 bytes"
     },
     {
       "name": "portrait starfilm downloads",
       "ok": true,
-      "detail": "13579665 bytes"
+      "detail": "13780097 bytes"
     },
     {
       "name": "the export flow leaves the renderer in a live state",
@@ -180,6 +220,11 @@
       "detail": ""
     },
     {
+      "name": "all eight stardust spirits fit the 390px screen without covering the phone UI",
+      "ok": true,
+      "detail": "{\"count\":8,\"onScreen\":8,\"hits\":[],\"live\":true,\"hidden\":false}"
+    },
+    {
       "name": "mobile studio opens as a contained bottom sheet",
       "ok": true,
       "detail": "{\"top\":207,\"bottom\":764}"
@@ -187,12 +232,12 @@
     {
       "name": "wish dialog fits on a phone",
       "ok": true,
-      "detail": "{\"x\":8.007766723632812,\"y\":132.0263671875,\"width\":373.98448181152344,\"height\":580.0071411132812}"
+      "detail": "{\"x\":8.010848999023438,\"y\":132.04296875,\"width\":373.97828674316406,\"height\":579.9976196289062}"
     },
     {
       "name": "export dialog fits on a phone",
       "ok": true,
-      "detail": "{\"x\":8.014755249023438,\"y\":156.67153930664062,\"width\":373.97047424316406,\"height\":530.7549743652344}"
+      "detail": "{\"x\":8.0108642578125,\"y\":156.65103149414062,\"width\":373.978271484375,\"height\":530.7660827636719}"
     },
     {
       "name": "no runtime errors on mobile",
@@ -202,12 +247,12 @@
     {
       "name": "first visit opens on a frost comet with the editorial UI still waiting",
       "ok": true,
-      "detail": "{\"elapsed\":0.9518999999761593,\"intro\":0.11332142856859038,\"seen\":null,\"waiting\":true,\"brandVisibility\":\"hidden\",\"skipVisible\":true,\"photosVisible\":0,\"activeMeteors\":0,\"treeGrown\":0}"
+      "detail": "{\"elapsed\":0.9533999999761583,\"intro\":0.1134999999971617,\"seen\":null,\"waiting\":true,\"brandVisibility\":\"hidden\",\"skipVisible\":true,\"photosVisible\":0,\"activeMeteors\":0,\"treeGrown\":0}"
     },
     {
       "name": "title and toolbar wake only after the crown has lit the tree",
       "ok": true,
-      "detail": "{\"elapsed\":7.548199999988117,\"intro\":0.8985952380938234,\"revealed\":true,\"brandVisibility\":\"visible\",\"titleOpacity\":0.88489,\"photos\":10}"
+      "detail": "{\"elapsed\":7.563800000011941,\"intro\":0.9004523809538025,\"revealed\":true,\"brandVisibility\":\"visible\",\"titleOpacity\":0.895407,\"photos\":10}"
     },
     {
       "name": "the frost film completes cleanly and marks the visit",
@@ -217,7 +262,7 @@
     {
       "name": "the Experience setting can replay the film",
       "ok": true,
-      "detail": "{\"intro\":0.11311904762472441,\"elapsed\":0.9502000000476851,\"waiting\":true,\"skipVisible\":true}"
+      "detail": "{\"intro\":0.11309523809523815,\"elapsed\":0.9500000000000005,\"waiting\":true,\"skipVisible\":true}"
     },
     {
       "name": "skip returns the full interface immediately",
@@ -237,7 +282,7 @@
     {
       "name": "mobile intro has no overflow and keeps its skip control reachable",
       "ok": true,
-      "detail": "{\"scrollW\":390,\"innerW\":390,\"skip\":{\"left\":295.828125,\"right\":376,\"top\":14,\"bottom\":48},\"intro\":0.38121428571996224}"
+      "detail": "{\"scrollW\":390,\"innerW\":390,\"skip\":{\"left\":295.828125,\"right\":376,\"top\":14,\"bottom\":48},\"intro\":0.3812619047576466}"
     },
     {
       "name": "mobile intro can be skipped without runtime errors",
@@ -260,7 +305,7 @@
       "detail": ""
     }
   ],
-  "passed": 51,
+  "passed": 60,
   "failed": 0,
   "errors": [],
   "mobileErrors": [],

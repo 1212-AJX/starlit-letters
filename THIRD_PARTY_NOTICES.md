@@ -16,6 +16,13 @@
 - [Timo8848/gesture-Christmas_tree-3d_with_photo](https://github.com/Timo8848/gesture-Christmas_tree-3d_with_photo)（MIT）：掌宽归一化的手势特征设计给了团队校验参考；没有复制其文件。
 - [Zhouua/MerryChristmas](https://github.com/Zhouua/MerryChristmas)、[zebo101/christmas-tree](https://github.com/zebo101/christmas-tree)、[moleculemmeng020425/christmas-tree](https://github.com/moleculemmeng020425/christmas-tree) 及参考抖音视频：只用于理解「照片树 + 手势 + 保存」这一用户期待的产品体验；未复制其代码、图片、字体或音乐。
 
+### v1.2 视觉与交互参考：作者授权记录
+
+- **参考作品**：《点亮属于你的圣诞树》/ Brief Codex 制作手册，作者 **陈小皮是陈小皮吖**。公开手册 <https://trippreview2026.xyz/tree/>，可玩页面 <https://trippreview2026.xyz/tree/play/>；作者在抖音分享了同名视频与源码包 `Christmas-Tree.zip`。
+- **授权情况**：2026-12-21，用户在本对话中告知：已向作者询问，作者同意我们可以使用/参考源码。本仓库依此用户确认记录来源，未独立取得另附的书面许可文件。感谢原作者的分享与许可。
+- **借鉴范围**：我们阅读了其提示词与 `night-v5` 的 `art.js`、`deer.js`、`horizon.js`、`skyfire.js`、`starlight.js`、`cosmos.js` 等文件，借鉴了「静态手绘远景 + 动态光点」「多花型烟花」「鹿的若隐若现」「彩带落定后散成星火」「拖星屑入树分层染色」等**设计思路与产品结构**。本项目 v1.2 的代码与图形仍由我们按自己的 Three.js + Canvas2D 架构重新创作，不直接复制其矢量路径、图片、演示视频、字体或音乐；如后续增补直接改编的代码片段，将在对应源文件与本节注明。
+- 该授权不表示原作者对本项目背书或参与制作；原作者仍保留其作品的全部权利。
+
 ## 2. 随站点分发的运行时库与资产
 
 | 组件 | 路径 | 版本 | 许可 / 作者 |
@@ -40,6 +47,7 @@
 - 冷杉粒子几何 / 着色器、礼盒丝带、地面星轨、主星、愿望星；拍立得纸卡；手势状态机；明信片与短片的排版与自动化；所有测试与脚本。
 - v1.1 新增（全部原创、无外部素材）：`js/entrance.js` 的流星／霜晶星盘／螺旋光带／树顶绽放程序化入场 VFX；`js/ornament-kit.js` 的实例化清漆玻璃球、立体爱心、缎面蝴蝶结与程序化光晕；`js/meteor-field.js` 的相机空间远景流星池；`js/app.js` 的冷杉绿／宝石色配色、四角星芒与光斑粒子层、金环照片星泡和散开冲击环。
 - 用户提供的新参考仅用于理解“更复杂的珠宝树、暖金多彩星海、流星霜晶入场”的风格目标；没有下载或复制其中的视频、图片、音乐、字体、代码或专属符号。
+- v1.2 新增（在本项目内原创实现）：`js/valley-sky.js` 的 Canvas2D 冬夜长卷与动态极光帘；`js/winter-fauna.js` 的原创小鹿与暖窗木屋；`js/gift-ribbon.js` 的永久香槟金刺绣缎带；`js/sky-fireworks.js` 的四花型烟花；`js/star-snowfall.js` 的雪晶／五角星徽记与散开星雪流；`js/app.js` 的 8 颗可点按/拖拽的互动星屑与分层染色 shader。
 
 ## 4. 许可提示
 

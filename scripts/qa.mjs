@@ -57,6 +57,18 @@ let snapshot = await page.evaluate(() => {
     ornaments: s.ornamentKit.counts,
     meteorParent: s.meteorField.group.parent === s.camera,
     cameraInScene: s.camera.parent === s.scene,
+    hybrid: {
+      aurora: s.auroraOverlay.mesh.parent === s.scene,
+      fauna: s.winterFauna.group.parent === s.camera,
+      ribbon: s.giftRibbon.group.parent === s.scene,
+      fireworks: s.skyFireworks.group.parent === s.camera,
+      starSnow: s.starSnowfall.group.parent === s.camera,
+    },
+    stardust: {
+      count: document.querySelectorAll("#stardustLayer .stardust-mote").length,
+      live: s.stardustView.live,
+      hidden: document.querySelector("#stardustLayer").hidden,
+    },
     gpu: (() => { const gl = s.renderer.getContext(); const e = gl.getExtension("WEBGL_debug_renderer_info"); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : "unknown"; })(),
   };
 });
@@ -74,6 +86,27 @@ check(
     snapshot.cameraInScene,
   JSON.stringify({ particles: snapshot.particles, sparkles: snapshot.sparkles, ornaments: snapshot.ornaments, meteorParent: snapshot.meteorParent, cameraInScene: snapshot.cameraInScene }),
 );
+check(
+  "hybrid winter layers are mounted: animated aurora, fauna, silk ribbon, fireworks and star-snow",
+  Object.values(snapshot.hybrid).every(Boolean),
+  JSON.stringify(snapshot.hybrid),
+);
+check("eight stardust spirits wake after the tree is ready", snapshot.stardust.count === 8 && snapshot.stardust.live && !snapshot.stardust.hidden, JSON.stringify(snapshot.stardust));
+const stardustClearance = await page.evaluate(() => {
+  const s = window.__starlit;
+  const ui = ["#brand", "#titleBlock", "#toolbar", "#topbar", "#countdown"].map((sel) => ({ sel, r: document.querySelector(sel).getBoundingClientRect() })).filter((x) => x.r.width && x.r.height);
+  const hits = [];
+  const boxes = s.stardustView.motes.map((m) => {
+    const r = m.button.getBoundingClientRect();
+    const onScreen = r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
+    for (const { sel, r: u } of ui) {
+      if (r.left < u.right - 2 && r.right > u.left + 2 && r.top < u.bottom - 2 && r.bottom > u.top + 2) hits.push(m.data.id + ":" + sel);
+    }
+    return { id: m.data.id, onScreen };
+  });
+  return { hits, offscreen: boxes.filter((b) => !b.onScreen).map((b) => b.id) };
+});
+check("the stardust spirits drift clear of the editorial interface", stardustClearance.hits.length === 0 && stardustClearance.offscreen.length === 0, JSON.stringify(stardustClearance));
 check("no runtime errors after boot", errors.length === 0, errors.slice(0, 2).join(" | "));
 
 const fps = await page.evaluate(async () => {
@@ -87,11 +120,100 @@ check("high-quality render loop is fluid on this Chrome", fps >= 40, `${fps.toFi
 await sleep(250);
 await page.screenshot({ path: join(shots, "01-hero-1440.png") });
 
+// ── hand-fired firework + interactive stardust colour layers ─────────────────
+const handFire = await page.evaluate(() => ({
+  spawned: window.__starlit.skyFireworks.spawnedTotal,
+  x: Math.round(innerWidth * 0.275),
+  y: Math.round(innerHeight * 0.17),
+}));
+await page.mouse.click(handFire.x, handFire.y);
+await page.waitForTimeout(560);
+const fired = await page.evaluate(() => ({ spawned: window.__starlit.skyFireworks.spawnedTotal, active: window.__starlit.skyFireworks.activeCount }));
+check("clicking open night sky sets off one firework by hand", fired.spawned > handFire.spawned && fired.active >= 1, JSON.stringify({ before: handFire, after: fired }));
+await page.screenshot({ path: join(shots, "01b-sky-firework-1440.png") });
+
+await page.locator('.stardust-mote[data-stardust="rose"]').click();
+await page.waitForTimeout(460);
+const tapped = await page.evaluate(() => {
+  const s = window.__starlit;
+  return {
+    count: s.stardustDrops.length,
+    id: s.stardustDrops[0]?.id,
+    strength: s.stardustDrops[0]?.strength,
+    uniform: s.particleUniforms.uTintStrength.value[0],
+    saved: JSON.parse(localStorage.getItem("xw-stardust-v2") || "[]"),
+    resetText: document.querySelector("#btnResetStardust").textContent,
+  };
+});
+check(
+  "tapping a stardust spirit melts its colour into the fir",
+  tapped.count === 1 && tapped.id === "rose" && tapped.strength > 0.25 && tapped.uniform > 0.25 && tapped.saved.length === 1 && tapped.resetText.includes("1/8"),
+  JSON.stringify(tapped),
+);
+const mistBox = await page.locator('.stardust-mote[data-stardust="mist"]').boundingBox();
+const dropTarget = await page.evaluate(() => {
+  for (const [x, y] of [[720, 340], [700, 410], [760, 300], [680, 460]]) {
+    const info = window.__starlit.treeDropInfoAt(x, y);
+    if (info) return { x, y, u: info.u };
+  }
+  return null;
+});
+if (mistBox && dropTarget) {
+  await page.mouse.move(mistBox.x + mistBox.width / 2, mistBox.y + mistBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(mistBox.x + mistBox.width / 2 + 28, mistBox.y + 12, { steps: 4 });
+  await page.mouse.move(dropTarget.x, dropTarget.y, { steps: 10 });
+  await page.waitForTimeout(160);
+  await page.screenshot({ path: join(shots, "01c-stardust-carry-1440.png") });
+  await page.mouse.up();
+} else {
+  await page.mouse.up().catch(() => {});
+}
+await page.waitForTimeout(700);
+const dragged = await page.evaluate(() => {
+  const s = window.__starlit;
+  const last = s.stardustDrops.at(-1);
+  return {
+    count: s.stardustDrops.length, lastId: last?.id, lastY: last?.y, strength: last?.strength,
+    strength2: s.particleUniforms.uTintStrength.value[1], ghostHidden: document.querySelector("#stardustDropGhost").hidden,
+    saved: JSON.parse(localStorage.getItem("xw-stardust-v2") || "[]"), pointer: !!s.stardustView.pointer,
+  };
+});
+check(
+  "dragging a spirit into the branches adds a second, position-precise colour layer",
+  !!dropTarget && dragged.count === 2 && dragged.lastId === "mist" && Math.abs(dragged.lastY - dropTarget.u) < 0.035 && dragged.strength > 0.3 && dragged.saved.length === 2 && dragged.ghostHidden && !dragged.pointer,
+  JSON.stringify({ dropTarget, dragged }),
+);
+await page.screenshot({ path: join(shots, "01d-stardust-blended-1440.png") });
+await page.click("#btnPanel");
+await page.waitForFunction(() => !document.querySelector("#panel").classList.contains("closed"));
+await page.locator("#btnResetStardust").scrollIntoViewIfNeeded();
+await page.waitForTimeout(180);
+await page.click("#btnResetStardust");
+await page.waitForTimeout(260);
+const resetStars = await page.evaluate(() => {
+  const s = window.__starlit;
+  return { count: s.stardustDrops.length, strengths: Array.from(s.particleUniforms.uTintStrength.value), saved: JSON.parse(localStorage.getItem("xw-stardust-v2") || "[]"), resetDisabled: document.querySelector("#btnResetStardust").disabled };
+});
+check(
+  "restoring the original starlight clears every colour layer and its saved record",
+  resetStars.count === 0 && resetStars.strengths.every((v) => v === 0) && resetStars.saved.length === 0 && resetStars.resetDisabled,
+  JSON.stringify(resetStars),
+);
+await page.click("#btnPanelClose");
+await page.waitForFunction(() => window.__starlit.stardustView.live && !document.querySelector("#stardustLayer").hidden);
+
 // ── tree ↔ galaxy, including a mid-flight reversal ─────────────────────────
 await page.click("#btnMorph");
 await page.waitForFunction(() => window.__starlit.state.mode === "galaxy");
 await page.waitForTimeout(420);
 await page.screenshot({ path: join(shots, "02-morphing-mid-1440.png") });
+const scatterFx = await page.evaluate(() => ({
+  starSnow: window.__starlit.starSnowfall.activeCount,
+  stardustHidden: document.querySelector("#stardustLayer").hidden,
+  galaxies: window.__starlit.skyFireworks.activeCount,
+}));
+check("scattering releases the snow-crystal flurry and tucks the colour spirits away", scatterFx.starSnow > 0 && scatterFx.stardustHidden, JSON.stringify(scatterFx));
 await page.waitForTimeout(1750);
 let mix = await page.evaluate(() => ({ mode: window.__starlit.state.mode, mix: window.__starlit.state.mix }));
 check("the tree scatters into the galaxy", mix.mode === "galaxy" && mix.mix > 0.96, JSON.stringify(mix));
@@ -127,9 +249,9 @@ await page.waitForFunction(() => window.__starlit.state.mode === "tree");
 await page.waitForTimeout(2050);
 const returned = await page.evaluate(() => {
   const s = window.__starlit;
-  return { halos: s.photos.filter((p) => p.halo.visible).length, ornaments: s.ornamentKit.group.visible, mix: s.state.mix };
+  return { halos: s.photos.filter((p) => p.halo.visible).length, ornaments: s.ornamentKit.group.visible, mix: s.state.mix, stardustBack: s.stardustView.live && !document.querySelector("#stardustLayer").hidden };
 });
-check("gold halos fade and solid ornaments return when the fir gathers", returned.halos === 0 && returned.ornaments && returned.mix < 0.04, JSON.stringify(returned));
+check("gold halos fade, solid ornaments return and the stardust spirits come back when the fir gathers", returned.halos === 0 && returned.ornaments && returned.mix < 0.04 && returned.stardustBack, JSON.stringify(returned));
 
 // ── tapping a polaroid opens it, arrows turn pages, Escape puts it back ─────
 let photoPoint = await page.evaluate(() => {
@@ -296,6 +418,23 @@ let mobileLayout = await mobile.evaluate(() => ({
 }));
 check("mobile hero has no horizontal overflow", mobileLayout.scrollW === mobileLayout.innerW, JSON.stringify({ w: mobileLayout.scrollW }));
 check("mobile toolbar stays inside the viewport", mobileLayout.toolbar.left >= 0 && mobileLayout.toolbar.right <= 390 && mobileLayout.toolbar.bottom <= 844);
+const mobileStardust = await mobile.evaluate(() => {
+  const s = window.__starlit;
+  const ui = ["#brand", "#titleBlock", "#toolbar", "#topbar", "#countdown"].map((sel) => ({ sel, r: document.querySelector(sel).getBoundingClientRect() })).filter((x) => x.r.width && x.r.height);
+  const hits = [];
+  let onScreen = 0;
+  for (const m of s.stardustView.motes) {
+    const r = m.button.getBoundingClientRect();
+    if (r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight) onScreen++;
+    for (const { sel, r: u } of ui) if (r.left < u.right - 2 && r.right > u.left + 2 && r.top < u.bottom - 2 && r.bottom > u.top + 2) hits.push(m.data.id + ":" + sel);
+  }
+  return { count: s.stardustView.motes.length, onScreen, hits, live: s.stardustView.live, hidden: document.querySelector("#stardustLayer").hidden };
+});
+check(
+  "all eight stardust spirits fit the 390px screen without covering the phone UI",
+  mobileStardust.count === 8 && mobileStardust.onScreen === 8 && mobileStardust.hits.length === 0 && mobileStardust.live && !mobileStardust.hidden,
+  JSON.stringify(mobileStardust),
+);
 await mobile.screenshot({ path: join(shots, "11-hero-390.png") });
 await mobile.click("#btnStudio");
 await mobile.waitForFunction(() => !document.querySelector("#panel").classList.contains("closed"));

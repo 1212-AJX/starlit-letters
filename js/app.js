@@ -12,6 +12,11 @@ import { createDemoMemories } from "./demo-gallery.js";
 import { createMeteorField } from "./meteor-field.js";
 import { createOrnamentKit } from "./ornament-kit.js";
 import { ENTRANCE, createEntranceFx } from "./entrance.js";
+import { paintValleyBackdrop, createAuroraOverlay } from "./valley-sky.js";
+import { createWinterFauna } from "./winter-fauna.js";
+import { createGiftRibbon } from "./gift-ribbon.js";
+import { createSkyFireworks } from "./sky-fireworks.js";
+import { createStarSnowfall } from "./star-snowfall.js";
 
 // ─────────────────────────────────────────────────────────────
 // 星愿来信 · Starlit Letters
@@ -80,6 +85,45 @@ const INTRO_TIMELINE = {
   uiStart: 7.0,
   controlsAt: 8.15,
 };
+
+// Eight drifting stardust spirits. Click or carry one into the fir to melt
+// its colour into that height of the branches. All art is our own.
+const MAX_STARDUST = 8;
+const STARDUST_KEY = "xw-stardust-v2";
+const STARDUST_PALETTE = Object.freeze([
+  { id: "silver", name: "月银", tint: "#E2EEFF", defaultY: 0.84, at: [0.20, 0.21], mobileAt: [0.065, 0.205], phase: 0.4 },
+  { id: "mist", name: "雾蓝", tint: "#9BDDFF", defaultY: 0.67, at: [0.125, 0.33], mobileAt: [0.935, 0.215], phase: 1.7 },
+  { id: "rose", name: "烟粉", tint: "#FFADC2", defaultY: 0.48, at: [0.245, 0.45], mobileAt: [0.065, 0.345], phase: 3.1 },
+  { id: "apricot", name: "杏桃", tint: "#FFC3A0", defaultY: 0.36, at: [0.14, 0.54], mobileAt: [0.935, 0.355], phase: 4.4 },
+  { id: "amber", name: "琥珀", tint: "#FFD181", defaultY: 0.27, at: [0.82, 0.21], mobileAt: [0.065, 0.485], phase: 5.6 },
+  { id: "emerald", name: "翡翠", tint: "#64E8A5", defaultY: 0.18, at: [0.905, 0.31], mobileAt: [0.935, 0.495], phase: 2.3 },
+  { id: "iris", name: "鸢尾", tint: "#B9A4FF", defaultY: 0.58, at: [0.79, 0.44], mobileAt: [0.065, 0.605], phase: 0.9 },
+  { id: "berry", name: "莓果", tint: "#FF718E", defaultY: 0.74, at: [0.905, 0.55], mobileAt: [0.935, 0.625], phase: 3.9 },
+]);
+const stardustColorById = new Map(STARDUST_PALETTE.map((d) => [d.id, new THREE.Color(d.tint)]));
+const stardustById = new Map(STARDUST_PALETTE.map((d) => [d.id, d]));
+const stardustDrops = loadStardustDrops();
+const stardustView = {
+  layer: null,
+  ghost: null,
+  motes: [],
+  hoveredId: null,
+  pointer: null,
+  live: false,
+  hinted: false,
+};
+function loadStardustDrops() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STARDUST_KEY) || "[]");
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter((d) => d && stardustColorById.has(d.id) && Number.isFinite(d.y))
+      .slice(0, MAX_STARDUST)
+      .map((d) => ({ id: d.id, y: clamp(d.y, 0.06, 0.96), strength: 1, from: "saved" }));
+  } catch {
+    return [];
+  }
+}
 
 const introInitiallyWanted = !(
   params.has("skipintro") ||
@@ -161,10 +205,11 @@ function isTypingTarget(el) {
 function setText(el, text) {
   if (el) el.textContent = text;
 }
-function toast(message) {
+function toast(message, placement = "") {
   const el = $("toast");
   if (!el) return;
   el.textContent = message;
+  el.classList.toggle("toast--high", placement === "high");
   el.classList.add("show");
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => el.classList.remove("show"), 2800);
@@ -229,84 +274,29 @@ composer.addPass(new OutputPass());
 let backdropTexture = null;
 let backdropAspect = 0;
 function makeBackdropTexture(aspect) {
-  const w = 1024;
-  const h = Math.round(clamp(w / aspect, 640, 1900));
+  // v1.2 hybrid art direction: the far valley is an original 2D illustration,
+  // painted once at resize into the scene background; real-time Three.js only
+  // adds the moving aurora/fireworks/light layers above it.
   const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
-  const g = c.getContext("2d");
-  const base = g.createLinearGradient(0, 0, 0, h);
-  base.addColorStop(0, "#030612");
-  base.addColorStop(0.48, "#081328");
-  base.addColorStop(1, "#0b1930");
-  g.fillStyle = base;
-  g.fillRect(0, 0, w, h);
-
-  const cx = aspect > 1.12 ? w * 0.61 : w * 0.5;
-  const cy = h * 0.45;
-  let glow = g.createRadialGradient(cx, cy, 0, cx, cy, Math.min(w, h) * 0.7);
-  glow.addColorStop(0, "rgba(111,151,236,0.28)");
-  glow.addColorStop(0.28, "rgba(60,96,184,0.16)");
-  glow.addColorStop(0.64, "rgba(20,36,80,0.055)");
-  glow.addColorStop(1, "rgba(0,0,0,0)");
-  g.fillStyle = glow;
-  g.fillRect(0, 0, w, h);
-
-  glow = g.createRadialGradient(cx, h * 0.9, 0, cx, h * 0.9, Math.min(w, h) * 0.58);
-  glow.addColorStop(0, "rgba(238,181,124,0.105)");
-  glow.addColorStop(0.5, "rgba(92,76,125,0.035)");
-  glow.addColorStop(1, "rgba(0,0,0,0)");
-  g.fillStyle = glow;
-  g.fillRect(0, 0, w, h);
-
-  // Three barely-there aurora veils behind the tree.
-  g.save();
-  g.globalCompositeOperation = "screen";
-  g.filter = "blur(26px)";
-  const veils = [
-    { y: h * 0.25, amp: h * 0.08, col: "rgba(84,160,233,0.075)", lw: 46 },
-    { y: h * 0.31, amp: h * 0.05, col: "rgba(152,126,235,0.045)", lw: 58 },
-    { y: h * 0.38, amp: h * 0.06, col: "rgba(227,150,185,0.04)", lw: 38 },
-  ];
-  for (let k = 0; k < veils.length; k++) {
-    const v = veils[k];
-    g.strokeStyle = v.col;
-    g.lineWidth = v.lw;
-    g.beginPath();
-    g.moveTo(-60, v.y + 50);
-    g.bezierCurveTo(w * 0.18, v.y - v.amp * 2.2, w * 0.36, v.y + v.amp * 2.8, w * 0.55, v.y - v.amp);
-    g.bezierCurveTo(w * 0.73, v.y - v.amp * 2.6, w * 0.86, v.y + v.amp * 1.8, w + 60, v.y - 10);
-    g.stroke();
+  const long = activeTierName === "low" ? 1280 : activeTierName === "balanced" ? 1536 : 1920;
+  if (aspect >= 1) {
+    c.width = long;
+    c.height = Math.max(360, Math.round(long / aspect));
+  } else {
+    c.height = long;
+    c.width = Math.max(360, Math.round(long * aspect));
   }
-  g.restore();
-
-  const rng = mulberry32(991127);
-  for (let i = 0; i < 130; i++) {
-    const r = 0.7 + rng() * 2.8;
-    const a = 0.06 + rng() * 0.23;
-    g.fillStyle = rng() > 0.82 ? `rgba(255,215,166,${a})` : `rgba(190,220,255,${a})`;
-    g.beginPath();
-    g.arc(rng() * w, rng() * h, r, 0, TAU);
-    g.fill();
-  }
-  const v = g.createRadialGradient(w * 0.5, h * 0.48, Math.min(w, h) * 0.24, w * 0.5, h * 0.48, Math.max(w, h) * 0.76);
-  v.addColorStop(0, "rgba(0,0,0,0)");
-  v.addColorStop(0.64, "rgba(0,0,0,0.22)");
-  v.addColorStop(1, "rgba(0,0,0,0.66)");
-  g.fillStyle = v;
-  g.fillRect(0, 0, w, h);
-  // very light film grain keeps large gradients from banding
-  for (let i = 0; i < 4900; i++) {
-    g.fillStyle = `rgba(255,255,255,${0.012 + rng() * 0.022})`;
-    g.fillRect(rng() * w, rng() * h, 1, 1);
-  }
+  paintValleyBackdrop(c, { quality: activeTierName, seed: 20261225 });
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.minFilter = THREE.LinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = false;
+  tex.needsUpdate = true;
   return tex;
 }
-function refreshBackdrop(force = false) {
-  const aspect = innerWidth / innerHeight;
+function refreshBackdrop(force = false, width = innerWidth, height = innerHeight) {
+  const aspect = width / height;
   if (!force && Math.abs(aspect - backdropAspect) < 0.035) return;
   backdropAspect = aspect;
   const next = makeBackdropTexture(aspect);
@@ -374,6 +364,22 @@ function starPointTexture(size = 96) {
   return tex;
 }
 const STAR_TEX = starPointTexture(128);
+const stardustPulse = {
+  sprite: new THREE.Sprite(new THREE.SpriteMaterial({
+    map: STAR_TEX,
+    color: 0xffffff,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    transparent: true,
+    opacity: 0,
+    toneMapped: false,
+  })),
+  age: 99,
+  life: 1.1,
+};
+stardustPulse.sprite.visible = false;
+stardustPulse.sprite.renderOrder = 5;
+scene.add(stardustPulse.sprite);
 
 // ─────────────────────────────────────────────────────────────
 // Tree dust ↔ Galaxy — one GPU buffer, procedural whorled fir
@@ -389,6 +395,9 @@ const particleUniforms = {
   uPointer: { value: new THREE.Vector3(0, 0, 0) },
   uPointerStrength: { value: 0 },
   uFlash: { value: 0 },
+  uTintColor: { value: Array.from({ length: MAX_STARDUST }, () => new THREE.Color(0, 0, 0)) },
+  uTintY: { value: new Float32Array(MAX_STARDUST) },
+  uTintStrength: { value: new Float32Array(MAX_STARDUST) },
 };
 
 const particleMaterial = new THREE.ShaderMaterial({
@@ -406,6 +415,9 @@ const particleMaterial = new THREE.ShaderMaterial({
     attribute float aHeight;
     uniform float uMix, uTime, uBeat, uScale, uTilt, uIntro, uPointerStrength, uFlash;
     uniform vec3 uPointer;
+    uniform vec3 uTintColor[8];
+    uniform float uTintY[8];
+    uniform float uTintStrength[8];
     varying vec3 vColor;
     varying float vAlpha;
     mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
@@ -447,7 +459,15 @@ const particleMaterial = new THREE.ShaderMaterial({
       float pop = 1.0 + m * (0.10 + 0.18 * aRand) + uFlash * 0.22 * aRand;
       gl_PointSize = min(38.0, aSize * uScale * (0.80 + 0.36 * tw) * (1.0 + uBeat * 0.46 * aRand) * pop / max(1.0, -mv.z));
       gl_Position = projectionMatrix * mv;
-      vColor = mix(aColorA, aColorB, m) * (1.0 + m * 0.10 + uFlash * 0.18);
+      // Interactive stardust: each colour drop melts into a soft band of the fir.
+      vec3 treeColor = aColorA;
+      for (int i = 0; i < 8; i++) {
+        float dy = aHeight - uTintY[i];
+        float band = exp(-dy * dy * 24.0) * uTintStrength[i];
+        vec3 dyed = max(treeColor * 0.78, uTintColor[i] * 0.92) + uTintColor[i] * 0.075;
+        treeColor = mix(treeColor, dyed, clamp(band * 0.62, 0.0, 0.76));
+      }
+      vColor = mix(treeColor, aColorB, m) * (1.0 + m * 0.10 + uFlash * 0.18);
       vAlpha = (0.44 + 0.56 * tw) * (0.30 + 0.70 * grow) * smoothstep(0.0, 0.22, grow) * (1.0 + uFlash * 0.15);
     }
   `,
@@ -1186,6 +1206,25 @@ scene.add(entranceFx.group);
 scene.add(camera);
 const meteorField = createMeteorField({ THREE, camera, seed: 5078, poolSize: 8 });
 camera.add(meteorField.group);
+
+// ─────────────────────────────────────────────────────────────
+// v1.2 hybrid winter valley: animated aurora over the painted backdrop,
+// quiet deer and warm cabins, a real satin ribbon, fireworks and star-snow.
+// ─────────────────────────────────────────────────────────────
+const auroraOverlay = createAuroraOverlay({ THREE, camera, quality: activeTierName, seed: 20261225 });
+scene.add(auroraOverlay.mesh);
+
+const winterFauna = createWinterFauna({ THREE, camera, quality: activeTierName, seed: 20261225 });
+camera.add(winterFauna.group);
+
+const giftRibbon = createGiftRibbon({ THREE, tree: TREE, quality: activeTierName, seed: 20261225 });
+scene.add(giftRibbon.group);
+
+const skyFireworks = createSkyFireworks({ THREE, camera, quality: activeTierName, seed: 20261225 });
+camera.add(skyFireworks.group);
+
+const starSnowfall = createStarSnowfall({ THREE, camera, quality: activeTierName, seed: 20261225 });
+camera.add(starSnowfall.group);
 
 // A gold “memory bubble” ring that wakes up only after the tree scatters.
 function makePhotoHaloTexture() {
@@ -2200,6 +2239,342 @@ function injectDynamicUi() {
   document.body.append(introSkip);
 }
 
+// ─────────────────────────────────────────────────────────────
+// Interactive stardust — eight drifting colour spirits around the fir.
+// Tap to let one melt into its natural tier, or carry it into any tier.
+// ─────────────────────────────────────────────────────────────
+const stardustProject = new THREE.Vector3();
+const stardustPulseWhite = new THREE.Color(1, 1, 1);
+function hexRgbTriplet(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  return `${(n >> 16) & 255},${(n >> 8) & 255},${n & 255}`;
+}
+function ensureStardustUi() {
+  if (stardustView.layer) return;
+  const layer = document.createElement("div");
+  layer.id = "stardustLayer";
+  layer.className = "stardust-layer";
+  layer.hidden = true;
+  layer.setAttribute("role", "group");
+  layer.setAttribute("aria-label", "可融入树身的星屑光色");
+  const spark = '<svg class="stardust-mote__spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C13.2 7.7 16.3 10.8 24 12C16.3 13.2 13.2 16.3 12 24C10.8 16.3 7.7 13.2 0 12C7.7 10.8 10.8 7.7 12 0Z" fill="currentColor"/></svg>';
+  for (const data of STARDUST_PALETTE) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "stardust-mote";
+    btn.dataset.stardust = data.id;
+    btn.style.setProperty("--tint", data.tint);
+    btn.style.setProperty("--tint-rgb", hexRgbTriplet(data.tint));
+    btn.setAttribute("aria-label", `${data.name}星屑：点按融进树身，或拖到树上喜欢的高度`);
+    btn.innerHTML = [
+      '<span class="stardust-mote__halo" aria-hidden="true"></span>',
+      '<span class="stardust-mote__orbit" aria-hidden="true"></span>',
+      '<span class="stardust-mote__core" aria-hidden="true"></span>',
+      spark,
+      '<span class="stardust-mote__satellite" aria-hidden="true"></span>',
+      `<span class="stardust-mote__label" aria-hidden="true">${data.name}</span>`,
+    ].join("");
+    layer.append(btn);
+    const mote = { data, button: btn, x: 0, y: 0, phase: data.phase, pace: 1 };
+    stardustView.motes.push(mote);
+    btn.addEventListener("pointerenter", (e) => {
+      if (e.pointerType === "mouse" && !stardustView.pointer) setStardustHover(data.id);
+    });
+    btn.addEventListener("pointerleave", () => {
+      if (stardustView.hoveredId === data.id && !(stardustView.pointer && stardustView.pointer.data.id === data.id)) setStardustHover(null);
+    });
+    btn.addEventListener("focus", () => { if (btn.matches(":focus-visible") || stardustView.live) setStardustHover(data.id); });
+    btn.addEventListener("blur", () => {
+      if (stardustView.hoveredId === data.id && !(stardustView.pointer && stardustView.pointer.data.id === data.id)) setStardustHover(null);
+    });
+    btn.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      if (!stardustView.live || stardustView.pointer) return;
+      e.preventDefault();
+      stardustView.pointer = {
+        id: e.pointerId,
+        data,
+        button: btn,
+        startX: e.clientX,
+        startY: e.clientY,
+        x: e.clientX,
+        y: e.clientY,
+        moved: false,
+        over: null,
+      };
+      try { btn.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      btn.classList.add("is-pressing");
+      setStardustHover(data.id);
+    });
+    btn.addEventListener("pointermove", (e) => {
+      const p = stardustView.pointer;
+      if (!p || p.id !== e.pointerId) return;
+      p.x = e.clientX;
+      p.y = e.clientY;
+      if (!p.moved && Math.hypot(p.x - p.startX, p.y - p.startY) > 6) {
+        p.moved = true;
+        p.button.classList.add("is-dragging");
+        layer.classList.add("is-dragging");
+      }
+      if (p.moved) {
+        p.over = treeDropInfoAt(p.x, p.y);
+        p.button.classList.toggle("is-over-tree", !!p.over);
+        showStardustGhost(p.over, data);
+      }
+    });
+    btn.addEventListener("pointerup", (e) => {
+      const p = stardustView.pointer;
+      if (!p || p.id !== e.pointerId) return;
+      const moved = p.moved;
+      const info = moved ? treeDropInfoAt(e.clientX, e.clientY) : null;
+      const { data: picked } = p;
+      endStardustPointer();
+      if (!moved) quickAddStardust(picked.id);
+      else if (info) addStardustDrop(picked.id, info.u, "drag");
+    });
+    btn.addEventListener("pointercancel", () => { if (stardustView.pointer?.button === btn) endStardustPointer(); });
+    btn.addEventListener("lostpointercapture", () => { if (stardustView.pointer?.button === btn) endStardustPointer(); });
+    btn.addEventListener("click", (e) => {
+      // Pointer taps are completed on pointerup; detail === 0 is keyboard activation.
+      if (e.detail === 0) quickAddStardust(data.id);
+    });
+  }
+  const ghost = document.createElement("div");
+  ghost.id = "stardustDropGhost";
+  ghost.className = "stardust-drop-ghost";
+  ghost.hidden = true;
+  ghost.setAttribute("aria-hidden", "true");
+  document.body.append(layer, ghost);
+  stardustView.layer = layer;
+  stardustView.ghost = ghost;
+}
+function setStardustHover(id) {
+  if (stardustView.hoveredId === id) return;
+  stardustView.hoveredId = id;
+  for (const mote of stardustView.motes) mote.button.classList.toggle("is-hovered", mote.data.id === id);
+}
+function showStardustGhost(info, data) {
+  const ghost = stardustView.ghost;
+  if (!ghost) return;
+  if (!info) {
+    ghost.hidden = true;
+    return;
+  }
+  ghost.hidden = false;
+  ghost.style.setProperty("--tint", data.tint);
+  ghost.style.setProperty("--tint-rgb", hexRgbTriplet(data.tint));
+  ghost.style.left = `${info.centerX.toFixed(1)}px`;
+  ghost.style.top = `${info.screenY.toFixed(1)}px`;
+  ghost.style.width = `${Math.max(18, info.right - info.left).toFixed(1)}px`;
+}
+function endStardustPointer() {
+  const p = stardustView.pointer;
+  if (p) {
+    p.button.classList.remove("is-pressing", "is-dragging", "is-over-tree");
+    try { p.button.hasPointerCapture?.(p.id) && p.button.releasePointerCapture(p.id); } catch { /* ignore */ }
+  }
+  stardustView.pointer = null;
+  stardustView.layer?.classList.remove("is-dragging");
+  if (stardustView.ghost) stardustView.ghost.hidden = true;
+  for (const mote of stardustView.motes) mote.button.classList.remove("is-over-tree");
+  if (document.activeElement?.classList?.contains("stardust-mote")) setStardustHover(document.activeElement.dataset.stardust || null);
+  else setStardustHover(null);
+}
+function projectStardustPoint(x, y, z, out) {
+  out.set(x, y, z).project(camera);
+  return out;
+}
+function treeDropInfoAt(clientX, clientY) {
+  const top = projectStardustPoint(0, TREE.base + TREE.height + 0.5, 0, stardustProject);
+  const topX = (top.x * 0.5 + 0.5) * innerWidth;
+  const topY = (-top.y * 0.5 + 0.5) * innerHeight;
+  const base = projectStardustPoint(0, TREE.base, 0, stardustProject);
+  const baseY = (-base.y * 0.5 + 0.5) * innerHeight;
+  if (clientY < topY - 8 || clientY > baseY + 34) return null;
+  const u = clamp((baseY - clientY) / Math.max(1, baseY - topY), 0.03, 0.97);
+  const yWorld = TREE.base + u * TREE.height;
+  const r = TREE.radius * Math.pow(1 - u * 0.95, 0.94) * 1.04 + 0.18;
+  const left = projectStardustPoint(-r, yWorld, 0, stardustProject);
+  const lx = (left.x * 0.5 + 0.5) * innerWidth;
+  const right = projectStardustPoint(r, yWorld, 0, stardustProject);
+  const rx = (right.x * 0.5 + 0.5) * innerWidth;
+  const pad = innerWidth <= 760 ? 30 : 24;
+  if (clientX < Math.min(lx, rx) - pad || clientX > Math.max(lx, rx) + pad) return null;
+  return {
+    u: clamp(u, 0.06, 0.95),
+    topY,
+    baseY,
+    screenY: clientY,
+    centerX: (lx + rx) * 0.5,
+    left: Math.min(lx, rx),
+    right: Math.max(lx, rx),
+  };
+}
+function saveStardustDrops() {
+  try {
+    localStorage.setItem(STARDUST_KEY, JSON.stringify(stardustDrops.map((d) => ({ id: d.id, y: Number(d.y.toFixed(3)) }))));
+  } catch { /* private mode — colour layers still live for this visit */ }
+}
+function applyStardustUniforms() {
+  const colors = particleUniforms.uTintColor.value;
+  const ys = particleUniforms.uTintY.value;
+  const strengths = particleUniforms.uTintStrength.value;
+  for (let i = 0; i < MAX_STARDUST; i++) {
+    const d = stardustDrops[i];
+    if (d) {
+      colors[i].copy(stardustColorById.get(d.id));
+      ys[i] = d.y;
+      strengths[i] = d.strength;
+    } else {
+      colors[i].setRGB(0, 0, 0);
+      ys[i] = 0;
+      strengths[i] = 0;
+    }
+  }
+}
+function triggerStardustPulse(def, y) {
+  const sp = stardustPulse.sprite;
+  const angle = stardustDrops.length * 2.39996 + 0.4;
+  const r = TREE.radius * Math.pow(1 - clamp(y, 0.02, 0.98), 0.94) * 0.92;
+  sp.position.set(Math.cos(angle) * r, TREE.base + clamp(y, 0.02, 0.98) * TREE.height, Math.sin(angle) * r * 0.92 + 0.26);
+  sp.material.color.copy(stardustColorById.get(def.id)).lerp(stardustPulseWhite, 0.28);
+  sp.material.opacity = 0.9;
+  sp.scale.setScalar(1.1);
+  sp.visible = true;
+  stardustPulse.age = 0;
+}
+function updateStardustPulse(dt) {
+  const sp = stardustPulse.sprite;
+  if (!sp.visible) return;
+  stardustPulse.age += dt;
+  const k = clamp(stardustPulse.age / stardustPulse.life, 0, 1);
+  sp.scale.setScalar(1.1 + k * 5.2);
+  sp.material.opacity = Math.pow(1 - k, 1.7) * 0.86;
+  if (k >= 1) sp.visible = false;
+}
+function updateStardustResetUi() {
+  const b = $("btnResetStardust");
+  if (!b) return;
+  b.disabled = stardustDrops.length === 0;
+  b.textContent = stardustDrops.length ? `恢复原本星光 · ${stardustDrops.length}/${MAX_STARDUST}` : "恢复原本星光";
+}
+function addStardustDrop(id, y, source = "tap") {
+  const def = stardustById.get(id);
+  if (!def) return false;
+  if (stardustDrops.length >= MAX_STARDUST) {
+    toast("已经有八缕星色融进树身；到「设置」里恢复原本星光，再揉新的颜色。", "high");
+    return false;
+  }
+  const drop = { id, y: clamp(Number(y) || def.defaultY, 0.06, 0.95), strength: 0, from: source };
+  stardustDrops.push(drop);
+  saveStardustDrops();
+  applyStardustUniforms();
+  triggerStardustPulse(def, drop.y);
+  updateStardustResetUi();
+  playSfx("chime");
+  toast(`「${def.name}」的星屑，已揉进树身。`, "high");
+  return true;
+}
+function quickAddStardust(id) {
+  const def = stardustById.get(id);
+  if (!def) return false;
+  if (!stardustView.live) return false;
+  return addStardustDrop(id, def.defaultY, "tap");
+}
+function resetStardust() {
+  if (!stardustDrops.length) return;
+  stardustDrops.length = 0;
+  saveStardustDrops();
+  applyStardustUniforms();
+  updateStardustResetUi();
+  playSfx("clear");
+  toast("树光回到了最初的颜色。", "high");
+}
+function stardustAvailableNow() {
+  return (
+    state.intro >= 1 &&
+    !state.exporting &&
+    !state.film?.active &&
+    !state.focused &&
+    !state.modalOpen &&
+    !state.panelOpen &&
+    !state.uiClean &&
+    state.mode === "tree" &&
+    state.mix < 0.08
+  );
+}
+function updateStardust(dt, time) {
+  // Colour layers keep dissolving into the fir even while the picker is hidden.
+  let dirty = false;
+  for (const d of stardustDrops) {
+    if (d.strength < 1) {
+      d.strength = Math.min(1, d.strength + dt * 0.9);
+      dirty = true;
+    }
+  }
+  if (dirty || stardustView.lastStrengthDirty) {
+    const strengths = particleUniforms.uTintStrength.value;
+    for (let i = 0; i < MAX_STARDUST; i++) strengths[i] = stardustDrops[i]?.strength || 0;
+  }
+  const stillAnimating = stardustDrops.some((d) => d.strength < 1);
+  stardustView.lastStrengthDirty = stillAnimating;
+  updateStardustPulse(dt);
+  const live = stardustAvailableNow();
+  if (live !== stardustView.live) {
+    stardustView.live = live;
+    const layer = stardustView.layer;
+    if (layer) layer.hidden = !live;
+    if (!live) {
+      if (stardustView.pointer) endStardustPointer();
+      setStardustHover(null);
+      if (stardustView.ghost) stardustView.ghost.hidden = true;
+    } else if (!stardustView.hinted) {
+      stardustView.hinted = true;
+      let shown = "1";
+      try { shown = sessionStorage.getItem("xw-stardust-hint") || ""; } catch { /* ignore */ }
+      if (!shown) {
+        try { sessionStorage.setItem("xw-stardust-hint", "1"); } catch { /* ignore */ }
+        setTimeout(() => {
+          if (stardustView.live && !state.modalOpen) toast("树旁的星屑会发光——点按，或拖到树上，把它的颜色留在今晚。", "high");
+        }, 850);
+      }
+    }
+  }
+  if (!live) return;
+  const narrow = innerWidth <= 760;
+  const still = prefersReduced();
+  for (let i = 0; i < stardustView.motes.length; i++) {
+    const mote = stardustView.motes[i];
+    const id = mote.data.id;
+    const active = stardustView.hoveredId === id || (stardustView.pointer && stardustView.pointer.data.id === id);
+    const targetPace = active ? 0.17 : 1;
+    mote.pace += (targetPace - mote.pace) * Math.min(1, dt * 4.5);
+    mote.phase += dt * mote.pace;
+    const base = narrow ? mote.data.mobileAt : mote.data.at;
+    let nx = base[0];
+    let ny = base[1];
+    let scale = 1;
+    if (!still) {
+      nx += Math.sin(mote.phase * 0.42 + i * 1.7) * (narrow ? 0.007 : 0.017) + Math.sin(mote.phase * 0.83 + i) * (narrow ? 0.003 : 0.006);
+      ny += Math.cos(mote.phase * 0.36 + i * 1.3) * (narrow ? 0.016 : 0.024);
+      scale = 0.92 + 0.075 * Math.sin(mote.phase * 1.15 + i);
+    }
+    const p = stardustView.pointer;
+    if (p && p.data.id === id && p.moved) {
+      nx = p.x / innerWidth;
+      ny = p.y / innerHeight;
+      scale = 1.1;
+    } else if (active) {
+      scale = still ? 1.06 : 1.16;
+    }
+    const x = nx * innerWidth;
+    const y = ny * innerHeight;
+    mote.x = x;
+    mote.y = y;
+    mote.button.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(3)})`;
+  }
+}
+
 let overlayState = { current: null, lastFocus: null };
 function hideOverlay(restoreFocus = true) {
   const m = overlayState.current;
@@ -2642,6 +3017,7 @@ function setPanelOpen(open) {
   const btn = $("btnPanel");
   if (btn) btn.setAttribute("aria-expanded", String(!!open));
   document.body.classList.toggle("panel-open", !!open);
+  if (open) $("toast")?.classList.remove("show");
   for (const id of ["btnPanel", "btnStudio"]) $(id)?.classList.toggle("is-active", !!open && id === "btnPanel");
 }
 function togglePanel() {
@@ -2692,6 +3068,15 @@ function initSettingsUi() {
     replay.textContent = "重播入场动画";
     prefs.append(replay);
     replay.addEventListener("click", replayIntro);
+    const resetStars = document.createElement("button");
+    resetStars.type = "button";
+    resetStars.id = "btnResetStardust";
+    resetStars.className = "btn wide intro-replay stardust-reset";
+    resetStars.textContent = "恢复原本星光";
+    resetStars.disabled = stardustDrops.length === 0;
+    prefs.append(resetStars);
+    resetStars.addEventListener("click", resetStardust);
+    updateStardustResetUi();
   }
   $("introSkip")?.addEventListener("click", skipIntroNow);
   updateAutoRotateUi();
@@ -2771,8 +3156,14 @@ function applyQuality(mode) {
   sparkles.geometry = buildSparkleGeometry(activeTier.sparkles);
   oldSparkleGeo.dispose();
   ornamentKit?.setQuality?.(activeTierName);
+  auroraOverlay?.setQuality?.(activeTierName);
+  winterFauna?.setQuality?.(activeTierName);
+  giftRibbon?.setQuality?.(activeTierName);
+  skyFireworks?.setQuality?.(activeTierName);
+  starSnowfall?.setQuality?.(activeTierName);
   buildSnow(activeTier.snow);
   applyRendererMetrics(innerWidth, innerHeight);
+  refreshBackdrop(true);
 }
 
 
@@ -3011,6 +3402,7 @@ function withExportView(w, h, fn, { recenter = false } = {}) {
   composer.setPixelRatio?.(1);
   composer.setSize(w, h);
   particleUniforms.uScale.value = (0.064 * h) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+  refreshBackdrop(true, w, h);
   const restore = () => {
     try { fn.restore?.(); } catch (err) { console.warn(err); }
     state.mode = prevMixTarget;
@@ -3021,6 +3413,7 @@ function withExportView(w, h, fn, { recenter = false } = {}) {
     state.exporting = false;
     controls.enabled = !state.modalOpen;
     applyRendererMetrics(innerWidth, innerHeight, prevDpr);
+    refreshBackdrop(true);
     updatePhotoDock();
   };
   return { restore };
@@ -3484,6 +3877,11 @@ function handleClick(x, y) {
   }
   if (topStarAt(x, y)) {
     openWishDialog();
+    return;
+  }
+  // Clicking an open patch of night sky sets off one small firework by hand.
+  if (state.mode === "tree" && state.intro >= 1 && !state.exporting && !treeDropInfoAt(x, y)) {
+    if (skyFireworks?.launchAt?.(x, y)) playSfx("chime");
   }
 }
 function toggleFullscreen() {
@@ -3720,6 +4118,7 @@ function renderFrame(dt, force = false) {
   if (state.mode !== state.lastModeForPulse) {
     state.lastModeForPulse = state.mode;
     state.scatterPulse = 1;
+    if (state.mode === "galaxy") starSnowfall?.triggerBurst?.();
   }
   if (dt > 0) state.scatterPulse = Math.max(0, state.scatterPulse - dt / 1.15);
   const scatterPulse = state.scatterPulse;
@@ -3822,10 +4221,22 @@ function renderFrame(dt, force = false) {
   if (meteorField) meteorField.update(dt, time, { galaxy: m, enabled: !introLive && !prefersReduced() });
   // First-visit effects (comet, frost sigil, spiral ribbon, crown flash).
   if (entranceFx) entranceFx.update(introLive ? ie : 999);
+  // ── v1.2 life around the tree: painted valley aurora, wildlife/cabins,
+  // the permanent silk ribbon, fireworks and star-snow emblems.
+  const sceneDim = particleUniforms.uDim.value;
+  const reducedNow = prefersReduced();
+  auroraOverlay?.update(time, { galaxy: m, dim: sceneDim, reduced: reducedNow });
+  winterFauna?.update(dt, time, { galaxy: state.mix, intro: state.intro, dim: sceneDim, reduced: reducedNow });
+  const ribbonIntro = state.exporting ? 1 : clamp((ie - 5.75) / 2.0, 0, 1);
+  giftRibbon?.update(time, { intro: ribbonIntro, mix: state.mix, beat: state.beat, dim: sceneDim });
+  const fireworksOn = (!introLive || ie >= 6.35) && !state.focused;
+  skyFireworks?.update(dt, time, { tree: 1 - m, galaxy: m, enabled: fireworksOn, reduced: reducedNow, dim: sceneDim });
+  starSnowfall?.update(dt, time, { mix: m, dim: sceneDim, reduced: reducedNow });
 
   updatePhotos(time, dt, m);
   updateWishVisuals(time, dt, m);
   updateWishField(time);
+  updateStardust(dt, time);
   if (state.film?.hook) state.film.hook();
   syncIntroUi(introLive, ie);
 
@@ -3962,6 +4373,8 @@ function updatePhotos(time, dt, m) {
 // ─────────────────────────────────────────────────────────────
 applyI18n();
 injectDynamicUi();
+ensureStardustUi();
+applyStardustUniforms();
 bindDynamicUi();
 setupInlineText();
 setupWishScene();
@@ -3989,7 +4402,7 @@ if (getLang() === "en" && !localStorage.getItem("sm-lang")) {
 refreshLangUi();
 refreshMusicUi();
 applyRendererMetrics(innerWidth, innerHeight);
-refreshBackdrop(true);
+refreshBackdrop();
 resize();
 
 let bootError = null;
@@ -4033,6 +4446,18 @@ if (params.has("debug")) {
     ornamentKit,
     entranceFx,
     meteorField,
+    auroraOverlay,
+    winterFauna,
+    giftRibbon,
+    skyFireworks,
+    starSnowfall,
+    stardustDrops,
+    stardustView,
+    particleUniforms,
+    addStardustDrop,
+    quickAddStardust,
+    resetStardust,
+    treeDropInfoAt,
     INTRO_TIMELINE,
     skipIntroNow,
     replayIntro,

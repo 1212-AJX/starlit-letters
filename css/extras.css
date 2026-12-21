@@ -645,6 +645,7 @@ body.intro-active .intro-skip {
   letter-spacing: 0.06em;
 }
 .intro-replay:hover { border-color: rgba(242, 211, 155, 0.58); background: rgba(242, 211, 155, 0.15); }
+.stardust-reset { margin-top: 10px; }
 @media (max-width: 620px) {
   .intro-skip { top: max(14px, calc(env(safe-area-inset-top) + 8px)); right: 14px; min-height: 34px; padding: 7px 14px; font-size: 11px; }
 }
@@ -700,5 +701,225 @@ body.intro-revealed .intro-skip { display: none !important; }
     letter-spacing: 0.06em;
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
+  }
+}
+
+/* ==========================================================================
+   INTERACTIVE STARDUST — little colour spirits you can carry into the fir
+   ========================================================================== */
+.stardust-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 34;
+  pointer-events: none;
+}
+.stardust-layer[hidden] { display: none !important; }
+.stardust-mote {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--tint, #ffefd0);
+  font: inherit;
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  will-change: transform;
+  z-index: 2;
+  outline: none;
+}
+.stardust-mote__halo {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(var(--tint-rgb), 0.40) 0%, rgba(var(--tint-rgb), 0.13) 38%, rgba(var(--tint-rgb), 0) 72%);
+  filter: blur(7px);
+  opacity: 0.74;
+  transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.22, 0.68, 0.24, 1), filter 0.35s ease;
+  pointer-events: none;
+}
+.stardust-mote__orbit {
+  position: absolute;
+  inset: 9px;
+  border: 1px solid rgba(var(--tint-rgb), 0.23);
+  border-radius: 50%;
+  transform: rotate(-22deg) scaleY(0.52);
+  opacity: 0.72;
+  transition: opacity 0.3s ease, border-color 0.3s ease, transform 0.5s cubic-bezier(0.22, 0.68, 0.24, 1);
+  pointer-events: none;
+}
+.stardust-mote__core {
+  position: absolute;
+  inset: 21px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 32%, #ffffff 0%, #ffffff 16%, var(--tint) 38%, rgba(var(--tint-rgb), 0.62) 64%, rgba(var(--tint-rgb), 0) 86%);
+  filter: drop-shadow(0 0 6px rgba(var(--tint-rgb), 0.92));
+  transition: transform 0.35s cubic-bezier(0.22, 0.68, 0.24, 1), filter 0.3s ease;
+  pointer-events: none;
+}
+.stardust-mote__spark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 34px;
+  height: 34px;
+  transform: translate(-50%, -50%) rotate(6deg);
+  opacity: 0.66;
+  filter: drop-shadow(0 0 5px rgba(var(--tint-rgb), 0.62));
+  transition: transform 0.55s cubic-bezier(0.22, 0.68, 0.24, 1), opacity 0.3s ease;
+  pointer-events: none;
+}
+.stardust-mote__satellite {
+  position: absolute;
+  left: 72%;
+  top: 22%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 8px 2px rgba(var(--tint-rgb), 0.9);
+  animation: stardustSatellite 5.6s ease-in-out infinite;
+  pointer-events: none;
+}
+.stardust-mote:nth-child(2n) .stardust-mote__satellite { left: 20%; top: 72%; animation-delay: -2.1s; }
+.stardust-mote:nth-child(3n) .stardust-mote__satellite { left: 76%; top: 70%; animation-delay: -3.7s; }
+.stardust-mote:nth-child(4n) .stardust-mote__satellite { left: 23%; top: 23%; animation-delay: -4.6s; }
+.stardust-mote__label {
+  position: absolute;
+  left: 50%;
+  top: calc(100% - 3px);
+  transform: translate(-50%, 4px);
+  padding: 4px 10px 5px;
+  border: 1px solid rgba(var(--tint-rgb), 0.3);
+  border-radius: 999px;
+  background: rgba(5, 10, 24, 0.8);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.26);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--tint);
+  font: 500 11px/1.1 "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+.stardust-mote:hover .stardust-mote__label,
+.stardust-mote.is-hovered .stardust-mote__label,
+.stardust-mote:focus-visible .stardust-mote__label,
+.stardust-mote.is-dragging .stardust-mote__label {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.stardust-mote:hover .stardust-mote__halo,
+.stardust-mote.is-hovered .stardust-mote__halo {
+  opacity: 1;
+  transform: scale(1.23);
+  filter: blur(8px);
+}
+.stardust-mote:hover .stardust-mote__spark,
+.stardust-mote.is-hovered .stardust-mote__spark {
+  opacity: 0.94;
+  transform: translate(-50%, -50%) rotate(24deg) scale(1.09);
+}
+.stardust-mote:hover .stardust-mote__orbit,
+.stardust-mote.is-hovered .stardust-mote__orbit {
+  opacity: 0.95;
+  border-color: rgba(var(--tint-rgb), 0.46);
+  transform: rotate(12deg) scaleY(0.66) scale(1.08);
+}
+.stardust-mote:hover .stardust-mote__core,
+.stardust-mote.is-hovered .stardust-mote__core {
+  transform: scale(1.18);
+  filter: drop-shadow(0 0 8px rgba(var(--tint-rgb), 1));
+}
+.stardust-mote:focus-visible .stardust-mote__halo {
+  opacity: 1;
+  transform: scale(1.22);
+  box-shadow: 0 0 0 2px rgba(var(--tint-rgb), 0.55);
+}
+.stardust-mote.is-pressing { cursor: grabbing; }
+.stardust-mote.is-dragging {
+  cursor: grabbing;
+  z-index: 15;
+  filter: drop-shadow(0 0 18px rgba(var(--tint-rgb), 0.65));
+}
+.stardust-mote.is-dragging .stardust-mote__label { top: auto; bottom: calc(100% - 5px); }
+.stardust-mote.is-dragging .stardust-mote__halo {
+  opacity: 1;
+  transform: scale(1.58);
+  filter: blur(9px);
+}
+.stardust-mote.is-dragging .stardust-mote__spark {
+  opacity: 1;
+  transform: translate(-50%, -50%) rotate(32deg) scale(1.22);
+}
+.stardust-mote.is-over-tree .stardust-mote__halo {
+  opacity: 1;
+  transform: scale(1.82);
+  filter: blur(10px);
+}
+.stardust-mote.is-over-tree .stardust-mote__core {
+  transform: scale(1.32);
+}
+.stardust-mote.is-over-tree .stardust-mote__spark {
+  opacity: 1;
+  transform: translate(-50%, -50%) rotate(48deg) scale(1.32);
+}
+@keyframes stardustSatellite {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(0.8); opacity: 0.45; }
+  50% { transform: translate3d(-3px, 5px, 0) scale(1.2); opacity: 1; }
+}
+.stardust-drop-ghost {
+  position: fixed;
+  z-index: 33;
+  height: 25px;
+  border: 1px solid rgba(var(--tint-rgb), 0.68);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(var(--tint-rgb), 0.19) 0%, rgba(var(--tint-rgb), 0.07) 48%, rgba(var(--tint-rgb), 0) 74%);
+  box-shadow: 0 0 22px rgba(var(--tint-rgb), 0.3), inset 0 0 14px rgba(var(--tint-rgb), 0.2);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0.92;
+}
+.stardust-drop-ghost[hidden] { display: none !important; }
+@media (max-width: 760px) {
+  .stardust-mote { width: 40px; height: 40px; }
+  .stardust-mote__halo { inset: -1px; }
+  .stardust-mote__orbit { inset: 5px; }
+  .stardust-mote__core { inset: 14px; }
+  .stardust-mote__spark { width: 25px; height: 25px; opacity: 0.58; }
+  .stardust-mote__label { display: none; }
+  .stardust-mote.is-dragging .stardust-mote__label { display: block; font-size: 10px; padding: 3px 8px 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stardust-mote__satellite { animation: none; }
+  .stardust-mote__halo,
+  .stardust-mote__orbit,
+  .stardust-mote__core,
+  .stardust-mote__spark,
+  .stardust-mote__label { transition: none; }
+}
+@media (max-width: 760px) {
+  /* Stardust guidance and colour toasts move into the upper sky on phones
+     so they never sit on the calligraphy, gifts or the open studio sheet. */
+  .toast.toast--high {
+    top: calc(var(--safe-top) + 122px);
+    bottom: auto;
+    width: min(288px, calc(100vw - 36px));
+    max-width: calc(100vw - 36px);
+    padding: 9px 16px 10px;
+    font-size: 12px;
+    line-height: 1.55;
+    border-radius: 18px;
   }
 }
