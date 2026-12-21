@@ -467,7 +467,7 @@ try {
   }, pinchIndex);
   await page.waitForFunction((i) => {
     const s = window.__starlit, p = s.photos[i];
-    return s.state.focused === p && p.focus > 0.5;
+    return s.state.focused === p && p.focus > 0.55;
   }, pinchIndex, { timeout: 5000 });
   const reopened = await page.evaluate((index) => {
     const s = window.__starlit, p = s.photos[index];
@@ -494,7 +494,7 @@ try {
   pinchChecks[2].ok = pinchAgain.focusedNow === true && manualClose.focusBefore > 0.85 && manualClose.activeBefore && manualClose.ownedBefore &&
     manualClose.claimedBefore && manualClose.focusedNull && manualClose.activeAfter && heldAgain.focusedNow === false &&
     heldClosed.focusedNull && heldClosed.pinchActive && heldClosed.ownedNow && release2.focusedNull && release2.pinchActive === false &&
-    freshPinch.focusedNow === true && reopened.focusedNow === true && reopened.focus > 0.5 &&
+    freshPinch.focusedNow === true && reopened.focusedNow === true && reopened.focus >= 0.5 &&
     pinchFinal.focusedNull && pinchFinal.focus <= 0.08 && pinchFinal.pinchActive === false && !pinchFinal.photoOpen && pinchFinal.dockHidden && !pinchFinal.handCursorOn &&
     pinchFinal.modalClosed && pinchFinal.panelClosed && pinchFinal.film && pinchFinal.exporting && errors.length === pinchErrorBase;
   pinchChecks[2].detail = JSON.stringify({ pinchAgain, manualClose, heldAgain, heldClosed, release2, freshPinch, reopened, final: pinchFinal, newErrors: errors.slice(pinchErrorBase).slice(0, 2) });

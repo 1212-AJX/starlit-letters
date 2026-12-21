@@ -12,7 +12,7 @@
 | `npm run check`（全部 16 个 JS 模块语法） | 通过 |
 | `npm test`（Node 原生测试） | **101 / 101**：手势 One Euro + 迟滞 22，原创配乐与音效 20，流星轨迹／生命周期 26，彩带数学/工厂 16，v1.2.1 捏合聚焦状态机 17 |
 | `node scripts/qa.mjs`（真实 Chrome 端到端，本机） | **63 / 63**，0 运行时错误，0 WebGL shader 报错，0 第三方请求；0 失败 |
-| 同一套 QA 在 GitHub Pages 公网地址直接复跑 | v1.2.1 部署后实测，见 §1.1 |
+| 同一套 QA 在 GitHub Pages 公网地址直接复跑 | **63 / 63**，0 失败/0 运行时或 console 错误，0 第三方请求；公网 headless rAF **221.5 fps**；详见 §1.1 |
 | 高画质主场景（1440×900，RTX 4060 ANGLE D3D11） | 未锁帧 headless Chrome rAF 实测 **217.5 fps**（v1.2.1 本机；加入手绘长卷、动态极光与全部新层后；前台真实浏览器由刷新率限制） |
 | 主画面资产 | 52,000 主粒子 + 1,700 星芒 + 28 玻璃球／12 爱心／8 蝴蝶结（均衡 27,000/800/18-8-5，低 12,500/360/10-4-2）+ 8 流星池 + 8 星屑 + 4 鹿／3 木屋（高）+ 520 段缎带 + 6 花位烟花池 + 6 雪花／5 星徽记 |
 | 混合架构 | 手绘长卷 `scene.background` + 动态极光片元平面；aurora 在 scene、fauna/fireworks/starSnow 在 camera、ribbon 在 scene，五个新层与相机/场景挂载均通过校验 |
@@ -34,32 +34,32 @@
 
 自动脚本在同一个真实 Chrome 中实际走完：安装并检查图层 → FPS → 首屏截图 → 点击空旷夜空验证手放烟花 → 点按/拖拽星屑并验证 shader 槽位与 localStorage → 打开设置点击「恢复原本星光」→ 树 → 星海（核对 132 粒星雪流/星屑隐藏/金环/挂饰）→ 强制远景流星 → 中途折返 → 回树 → 拍立得/翻页/Esc → **模拟捏合放大 / 松手收回 / 按住手动收好后不重开 / 重新捏合** → 愿望 → 上传/改说明/刷新/删除 → 音画/配乐/画质/自动环绕 → 两版明信片 → 两版短片 → 手机页与新截图 → 独立上下文首访入场/跳过/重播/重访 → 第二条带假摄像头 Chrome 验手势生命周期。
 
-截图、导出物与中间图在 `artifacts/`（不进入 Git 仓库）：`artifacts/screenshots/01…17`、`15-intro-*`、`artifacts/deliverables/`；本机完整结果为 [qa-report.json](qa-report.json)。
+截图、导出物与中间图在 `artifacts/`（不进入 Git 仓库）：`artifacts/screenshots/01…17`、`04b-gesture-pinch-1440.png`、`15-intro-*`、`artifacts/deliverables/`；本机完整结果为 `artifacts/qa-report.json`，随仓库的 [qa-report.json](qa-report.json) 是最终公网运行结果。
 
 ### 1.1 公网部署复验
 
-- 2026-12-21 23:20（Asia/Shanghai）v1.2 提交 `9f77433` 的 GitHub Pages 构建 `completed / success`；随后以 `QA_URL=https://1212-ajx.github.io/starlit-letters/ node scripts/qa.mjs` 对公网地址直接运行同一套 60 项测试。
-- 结果 **60 / 60**，0 失败，`errors` / `mobileErrors` / `introErrors` / `camErrors` 均为 0，0 第三方网络请求；公网 headless Chrome rAF **222.9 fps**（RTX 4060 ANGLE D3D11）。
-- 公网运行实际覆盖：全部新层装配、星屑点按/拖拽/恢复、手放烟花、星河 132 粒星雪流、金环与挂饰联动、首访入场五阶段/重播/跳过、手机 390×844、两版明信片与两版短片下载、假摄像头手势生命周期。两版星动短片时长 **9.975 s / 9.940 s**，均 H.264 + AAC。
-- 本文件附带的 [qa-report.json](qa-report.json) 即这次公网运行的原始结果；截图与下载物在 `artifacts/`（本地工作产物）。
+- **v1.2.1（2026-12-22 00:12，Asia/Shanghai）**：提交 `8bfdbda` 的 GitHub Pages 构建 `completed / success`。以 `QA_URL=https://1212-ajx.github.io/starlit-letters/ node scripts/qa.mjs` 对公网地址直接运行同一套 **63 项**测试：**63 / 63 通过**，0 失败，`errors` / `mobileErrors` / `introErrors` / `camErrors` 均为 0，0 第三方网络请求；公网 headless Chrome rAF **221.5 fps**（RTX 4060 ANGLE D3D11）。
+  - 新增三条手势回归在公网同样通过：捏合放大 **2.68×**（`focus=.971`、照片聚焦与信息条打开）；松手后 `focus=.077`、倍率回 **1.03×**、手势状态归零；按住期间手动收好后同 pinch 不重开、松手再捏可重新打开。公网两版明信片 5,243,049 / 3,383,660 B；两版星动短片 **9.943 s / 9.940 s**，均 H.264 + AAC。
+  - 本文件附带的 [qa-report.json](qa-report.json) 即这次公网运行的原始结果；截图与下载物在 `artifacts/`（本地工作产物）。
+- **v1.2（历史）（2026-12-21 23:20）**：提交 `9f77433` 的 GitHub Pages 构建成功；同一套当时的 60 项测试在公网 **60 / 60** 通过、0 错误、0 第三方请求；公网 headless Chrome rAF 222.9 fps。v1.2.1 的 63 项 QA 保留全部 60 项旧检查并全部通过。
 
-## 2. 媒体实测（v1.2 最终导出）
+## 2. 媒体实测（v1.2.1 最终导出）
 
 用本机 FFmpeg 探测器读取真实下载文件，不按体积猜测：
 
 | 产物 | 尺寸 / 时长 / 帧率 | 编解码与音轨 |
 | --- | --- | --- |
-| 明信片 · 横版 | 2400 × 1500 PNG · **5,240,059 B（约 5.24 MB）** | sRGB PNG |
-| 明信片 · 竖版 | 1350 × 1688 PNG · **3,380,659 B（约 3.38 MB）** | sRGB PNG |
-| 星动短片 · 横版 | 1920 × 1080 · **9.975 s** · 约 29.38 fps | H.264 + AAC、48 kHz 立体声、约 11.0 Mbps |
-| 星动短片 · 竖版 | 1080 × 1920 · **9.940 s** · 约 30.12 fps | H.264 + AAC、48 kHz 立体声、约 11.1 Mbps |
+| 明信片 · 横版 | 2400 × 1500 PNG · **5,243,049 B（约 5.24 MB）** | sRGB PNG |
+| 明信片 · 竖版 | 1350 × 1688 PNG · **3,383,660 B（约 3.38 MB）** | sRGB PNG |
+| 星动短片 · 横版 | 1920 × 1080 · **9.943 s** · 约 29.17 fps | H.264 + AAC、48 kHz 立体声、约 11.0 Mbps |
+| 星动短片 · 竖版 | 1080 × 1920 · **9.940 s** · 约 30.14 fps | H.264 + AAC、48 kHz 立体声、约 11.1 Mbps |
 | v1.0 演示录屏（旧版；本轮按要求未重录/未剪辑新宣传视频） | 1920 × 1080 · 42.8 s · 25 fps | H.264 + AAC 立体声，约 −18 LUFS、−3 dBTP |
 
 - 新版横/竖星动短片抽帧：[docs/media/starfilm-landscape-sheet.jpg](media/starfilm-landscape-sheet.jpg)、[starfilm-portrait-sheet.jpg](media/starfilm-portrait-sheet.jpg)，均为本次 QA 下载文件的真实 ffmpeg 抽帧。
 - 新明信片：[postcard-landscape.jpg](media/postcard-landscape.jpg)、[postcard-portrait.jpg](media/postcard-portrait.jpg)（PNG 原文件在 `artifacts/deliverables/`；这里的 JPG 用高画质重编码用于 README 展示）。
 - 横版与竖版均为导出时按目标纵横比重绘手绘长卷：横版 2400×1500 保持 16:10 的雪线与右侧鹿群；竖版 1350×1688 用竖屏构图（雪线约 60%），避免把桌面背景硬拉变形。
 - 短片首段 2.2 s 左右的真实帧内可见金柳/星尘烟花与鹿群；4.4 s 左右的星河段大雪花与五角星、照片金环、极光同时在场。由镜头记录，不是剪辑插入。
-- `docs/media/demo.mp4` 仍是 v1.0 的旧操作录屏；v1.2 的视觉请以下列最终截图、抽帧或在线页面为准。
+- `docs/media/demo.mp4` 仍是 v1.0 的旧操作录屏；v1.2.1 的视觉请以最终截图、抽帧或在线页面为准。
 
 ## 3. 团队分工与视觉验收
 
@@ -95,7 +95,7 @@
 - **实现（只改 app 层手势动作与文案，不动识别核心）**：新增纯状态机 `js/gesture-focus.js`（`pinch-state-dev`，无 DOM/Three 依赖；17 项 Node 单测）管理捏合会话；`app.js` 的 `onHands` 在 pinch 时对锚点附近最近照片调用**与点击相同的 `focusPhoto()`**，由现有 `p.focus` 完成聚焦与放大；正常松手、手丢失、摄像头关闭或切换为握拳/张开时由状态机决定是否关闭（仅当当前聚焦的仍是这次手势拥有的照片）；按住期间手动关掉或换了别的照片，同一次捏合不会重开、也不会误关用户新打开的照片。旧 `heldPhoto/heldTarget/updateHeldTarget/heldK` 路径已全部删除。捏合抓取半径从旧 110px/12% 放宽为 `max(72, min(128, 12vw))` px。
 - **文案与其他**：`camStatus` 改为「捏合 · 放大一张照片 / 对准一张照片 / 捏住了 · 欣赏照片，松开回树上」；中英文图例与 README 已同步；`README`、`docs/DESIGN.md`、`THIRD_PARTY_NOTICES.md` 记录上游行为回归来源；版本号 `1.2.1`。
 - **真实浏览器验证**：`gesture-qa-dev` 扩展的 3 条 QA 检查（与原有 60 条并肩通过）通过调试钩子 `__starlit.simulateHands()`（直接调用真实 `onHands` 的同一入口）：照片放大 **2.68×**、聚焦与 `photoDock` 打开、状态机 owned/claimed；`simulateHands([])` 后倍率回到 **1.03×**、`photo-open` 移除、状态机复位；捏合按住中 `focusPhoto(null)` 后同一 pinch 不再打开，松手再捏可重新打开。手工探针实测 2.27× / 回位 1.00× 亦一致。新截图 [gesture-pinch-desktop.png](media/gesture-pinch-desktop.png)。
-- **测试**：`tests/gesture-focus.test.mjs` 17/17；现有 84 项加新增 17 = **101/101**；本机真实 Chrome QA **63/63**；`node --check` 全部 16 个 JS 模块通过。
+- **测试**：`tests/gesture-focus.test.mjs` 17/17；现有 84 项加新增 17 = **101/101**；本机真实 Chrome QA **63/63**，部署后在 GitHub Pages 公网复跑同样 **63/63**（0 错误，221.5 fps）；`node --check` 全部 16 个 JS 模块通过。
 
 ## 4. 历史回归（保持有效）
 
