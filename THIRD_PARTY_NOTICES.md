@@ -10,6 +10,8 @@
 
 原始许可文本保留于 [LICENSE](LICENSE)，并在同一许可下补充了本项目新增部分的版权行。上游名称与原作者版权未被移除。
 
+> v1.2.1 手势修复说明：v1.1/v1.2 曾把手势 pinch 改成自己实现的“跟手小抬起”；v1.2.1 恢复参考上游 MIT 工程 `js/app.js` 中 `pinch → grabAt → focusPhoto(best)` 的**行为思路**（放大到眼前、松手放回），代码以本项目的纯状态机 `js/gesture-focus.js` 与既有 `focusPhoto` 重新实现；这是对上游 MIT 代码行为的回归修复，不新增第三方资产或许可义务。
+
 ### 公开思路参考（未复制其代码或素材）
 
 - [2766792840/christmas-tree-gesture](https://github.com/2766792840/christmas-tree-gesture)（MIT）：其 `app/docs/GESTURE.md` 中关于 One Euro、迟滞、候选保持、冷却与断手复位的思路，启发了 [js/gesture-core.js](js/gesture-core.js) 的独立实现与测试。

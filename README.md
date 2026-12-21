@@ -40,7 +40,7 @@
 - 🎬 **首访入场六幕**：[霜晶入场分镜](docs/media/intro-film-sheet.jpg)（流星划空 / 霜晶星盘 / 螺旋光带 / 树顶绽放 / 界面淡入 / 珠宝冷杉；全部截自最终版真实页面）
 - ▶ **旧版真实操作录屏（约 43 秒，带原创配乐）**：[docs/media/demo.mp4](docs/media/demo.mp4)。仍按要求**没有重录或剪辑新宣传视频**；它展示的是 v1.0 的旧视觉与操作流程，v1.2 的极光雪谷、小鹿木屋、彩带、烟花、星屑与入场请以在线站点和下面的最终截图/短片为准。
 - ⭐ **页面自己导出的 10 秒星动短片**：直接打开在线版本 → 「明信片」→ 「星动短片」，选横版或竖版。两版都已在本机实测为 H.264 + AAC 立体声 1080p。
-- 🖼 **v1.2 最终高清静帧**：[极光雪谷中的珠宝冷杉](docs/media/hero-desktop.png) · [手机主视觉](docs/media/hero-mobile.png) · [极光、星海与雪花五角星](docs/media/galaxy-desktop.png) · [手动放烟花](docs/media/firework-desktop.png) · [星屑入树](docs/media/stardust-desktop.png) · [拖动星屑的落点光环](docs/media/stardust-carry-desktop.png) · [拍立得放大](docs/media/photo-focus-desktop.png) · [明信片横版](docs/media/postcard-landscape.jpg) · [明信片竖版](docs/media/postcard-portrait.jpg) · [星动短片抽帧·横版](docs/media/starfilm-landscape-sheet.jpg) · [星动短片抽帧·竖版](docs/media/starfilm-portrait-sheet.jpg) · [3D 挂饰近景](docs/media/ornament-kit-preview.jpg)
+- 🖼 **v1.2 最终高清静帧**：[极光雪谷中的珠宝冷杉](docs/media/hero-desktop.png) · [手机主视觉](docs/media/hero-mobile.png) · [极光、星海与雪花五角星](docs/media/galaxy-desktop.png) · [手动放烟花](docs/media/firework-desktop.png) · [星屑入树](docs/media/stardust-desktop.png) · [拖动星屑的落点光环](docs/media/stardust-carry-desktop.png) · [拍立得放大](docs/media/photo-focus-desktop.png) · [手势捏合放大照片](docs/media/gesture-pinch-desktop.png) · [明信片横版](docs/media/postcard-landscape.jpg) · [明信片竖版](docs/media/postcard-portrait.jpg) · [星动短片抽帧·横版](docs/media/starfilm-landscape-sheet.jpg) · [星动短片抽帧·竖版](docs/media/starfilm-portrait-sheet.jpg) · [3D 挂饰近景](docs/media/ornament-kit-preview.jpg)
 - 🔎 **幕后分层预览板（团队原创过程稿）**：[手绘雪谷＋动态极光](docs/media/valley-preview.jpg) · [小鹿与暖窗木屋](docs/media/fauna-preview.jpg) · [香槟金缎带九个状态](docs/media/ribbon-preview.jpg) · [四花型烟花图鉴](docs/media/fireworks-preview.jpg) · [星海雪花与散开星雪流](docs/media/starsnow-preview.jpg)
 - 🎨 **10 张原创示例回忆**：[冬夜拾光画廊](docs/media/gallery-preview.jpg)（全部由 Canvas2D 程序绘制，零外部图片）
 - 📋 **完整工作证据**：[QA 报告摘要](docs/QA.md)
@@ -69,7 +69,7 @@
 
 - ✊ **握拳**：聚成树
 - 🖐 **张开手掌**：散成星河；保持张开并左右／上下移动手掌可转动视角
-- 🤏 **捏合**：抓起离手最近的一张照片跟着走，松开就回枝头
+- 🤏 **捏合**：把离手最近的一张照片放大到眼前（与点击照片相同的聚焦视图）；松开、手离开画面或关闭摄像头就收回枝头
 - 没有摄像头、拒绝权限或模型失败都不影响其他功能；点「声音」需要用户主动触发
 
 ### 导出
@@ -143,9 +143,9 @@ vendor/three/              Three.js + postprocessing（MIT，随站）
 vendor/mediapipe/ + models/ MediaPipe runtime/WASM 与 HandLandmarker（Apache-2.0，随站）
 fonts/                     Great Vibes / Cormorant Garamond（SIL OFL，随站）
 scripts/serve.mjs          零依赖本地静态服务器
-scripts/qa.mjs             真实 Chrome 端到端 QA（60 项断言，含互动星屑、手放烟花、新入场、星海与导出）
+scripts/qa.mjs             真实 Chrome 端到端 QA（63 项断言，含互动星屑、手放烟花、捏合放大照片、新入场、星海与导出）
 scripts/record-demo.mjs    Playwright 实拍演示录屏脚本
-tests/                     Node 原生测试：手势 22 + 音乐 20 + 流星 26 + 彩带数学 16 = 84 项，附上传样例
+tests/                     Node 原生测试：手势 22 + 音乐 20 + 流星 26 + 彩带数学 16 + 捏合聚焦状态机 17 = 101 项，附上传样例
 docs/                      设计说明、验收记录、离线证据、仓库用预览媒体
 ```
 
@@ -156,14 +156,15 @@ docs/                      设计说明、验收记录、离线证据、仓库�
 ```powershell
 npm install            # 只为 QA 安装 playwright-core；运行时不需要
 npm run check          # node --check 所有模块
-npm test               # 84 个 Node 测试：手势 22 + 配乐 20 + 流星轨迹/生命周期 26 + 彩带数学 16
+npm test               # 101 个 Node 测试：手势 22 + 配乐 20 + 流星 26 + 彩带数学 16 + 捏合聚焦状态机 17
 npm start              # 另开一个终端，http://127.0.0.1:4173
-node scripts/qa.mjs    # 60 个真实 Chrome 断言 + 互动星屑 / 手放烟花 / 首访入场 / 星海 / 手机 + 两版明信片 / 两版短片下载
+node scripts/qa.mjs    # 63 个真实 Chrome 断言 + 互动星屑 / 手放烟花 / 捏合放大照片 / 首访入场 / 星海 / 手机 + 两版明信片 / 两版短片下载
 ```
 
-v1.2 最终实测（Windows 11，Chrome 159，NVIDIA RTX 4060 Laptop，`ANGLE D3D11`）：
+v1.2.1 最终实测（Windows 11，Chrome 159，NVIDIA RTX 4060 Laptop，`ANGLE D3D11`）：
 
-- **60 / 60 浏览器断言通过**，控制台 0 错误、0 WebGL shader 错、页面 0 外部请求；**同一套 60 项在 GitHub Pages 公网地址直接复跑同样 60 / 60（公网 headless rAF 222.9 fps）**；**84 / 84 Node 单测通过**；
+- **本机 63 / 63 浏览器断言通过**，控制台 0 错误、0 WebGL shader 错、页面 0 外部请求；**101 / 101 Node 单测通过**；公网复跑结果见下方更新；
+- **v1.2.1 手势捏合修复**：真实 Chrome QA 用与 MediaPipe 后处理共用的 `onHands` 入口模拟 pinch 对准照片中心；照片进入与点击相同的聚焦视图（`photo-open`、照片信息条出现），`mesh.scale.y / baseH = 2.68`（实测约 2.7 倍）；松手（手离开画面）后 `focus` 回到 ≤0.08、倍率 1.03× 回到树上，手势会话归零；捏合按住时手动 `focusPhoto(null)` 收好不会被同一捏合重开，必须松手再捏；仿真 0 runtime errors。`js/gesture-focus.js` 的 17 项纯状态机单测同时覆盖了抢焦/不误关/搜索重试/会话锁等边界；
 - 高画质档为 52,000 主粒子 + 1,700 星芒光斑 + 28 颗玻璃球／12 颗红心／8 个蝴蝶结 + 8 颗流星池 + 8 颗互动星屑 + 4 只小鹿／3 座木屋 + 1 条 520 段缎带 + 6 朵烟花池 + 6 片大雪花／5 颗大五角星；均衡/低画质递减（挂饰 18/8/5 与 10/4/2，烟雾/星屑/雪花/烟花池同步缩量）；
 - 1440×900 高画质主场景（无锁帧 headless）rAF 在 **约 190–224 fps** 之间（多次实测；最终本机 221.4 fps；加入手绘长卷、流动极光和全部新层后）；真实前台浏览器受显示器刷新率限制；
 - 互动星屑实测：8 个按钮在 1440×900 与 390×844 都不压界面/不出框；点按「烟粉」1 层成功落到 y=.48；把「雾蓝」拖到树上 y≈.678 成功生成第 2 层并精确写入该高度；两层均写入 shader、持久化到 localStorage；「恢复原本星光」清空 8 个 uniform 与保存记录并禁用按钮；
@@ -174,7 +175,7 @@ v1.2 最终实测（Windows 11，Chrome 159，NVIDIA RTX 4060 Laptop，`ANGLE D3
 - 星动短片仍为 **H.264 + AAC 立体声 48 kHz、30 fps**：横版 **9.97 s**、竖版 **9.94 s**；同一会话连续导出的第二段仍有音轨；
 - 手机 390×844：无横向溢出；工具栏、底部工坊 sheet、许愿弹窗、导出弹窗、8 颗星屑都在视口内且不压界面；手机主视觉保留全部 10 张拍立得、挂饰、主星、雪谷与小鹿；
 - 上传 → 改说明 → 刷新后恢复 → 单张移除 → 示例恢复，以及愿望添加、重读、持久化均通过；
-- 手势核心 **22 项单测全过**，并验证了假摄像头下模型加载、预览、关闭后摄像头轨道释放；真实手掌在自动验收中未采集真人轨迹（阈值来自合成关键点；建议第一次在光线充足、手掌正对镜头时试握拳）。
+- 手势核心 **22 项单测全过**，v1.2.1 新增的捏合聚焦状态机 **17 项单测全过**（累计 101 项），并验证了假摄像头下模型加载、预览、关闭后摄像头轨道释放；真实手掌在自动验收中未采集真人轨迹（阈值来自合成关键点；建议第一次在光线充足、手掌正对镜头时试握拳）。重构参考上游 `yzh888/starlit-memories` 的 pinch→`focusPhoto(best)` 行为，接入时使用我们自己的纯状态机与既有聚焦视图。
 
 更详细的验收、媒体流信息和独立评审修复结果在 [docs/QA.md](docs/QA.md)，原始机器可读结果在 [docs/qa-report.json](docs/qa-report.json)。
 

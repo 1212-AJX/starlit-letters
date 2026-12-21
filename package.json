@@ -1,12 +1,12 @@
 {
   "name": "starlit-letters",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "type": "module",
   "description": "星愿来信 · A handcrafted 3D memory tree written in winter starlight.",
   "scripts": {
     "start": "node scripts/serve.mjs",
-    "check": "node --check js/app.js && node --check js/music.js && node --check js/hands.js && node --check js/demo-gallery.js && node --check js/gesture-core.js && node --check js/meteor-field.js && node --check js/ornament-kit.js && node --check js/entrance.js && node --check js/valley-sky.js && node --check js/winter-fauna.js && node --check js/gift-ribbon.js && node --check js/sky-fireworks.js && node --check js/star-snowfall.js && node --check js/store.js && node --check js/i18n.js",
+    "check": "node --check js/app.js && node --check js/music.js && node --check js/hands.js && node --check js/demo-gallery.js && node --check js/gesture-core.js && node --check js/gesture-focus.js && node --check js/meteor-field.js && node --check js/ornament-kit.js && node --check js/entrance.js && node --check js/valley-sky.js && node --check js/winter-fauna.js && node --check js/gift-ribbon.js && node --check js/sky-fireworks.js && node --check js/star-snowfall.js && node --check js/store.js && node --check js/i18n.js",
     "test": "node --test tests"
   },
   "devDependencies": {

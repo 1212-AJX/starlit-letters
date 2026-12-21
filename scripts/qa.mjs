@@ -280,6 +280,237 @@ await page.keyboard.press("Escape");
 await page.waitForTimeout(350);
 check("Escape closes the focused photo", await page.evaluate(() => window.__starlit.state.focused === null && document.querySelector("#photoDock").hidden));
 
+// ── pinch-to-focus: a hand pinch enlarges the nearest photo, release returns it ──
+const pinchChecks = [
+  { name: "pinching a photo lifts it up close (>2× its tree size) with the photo dock open", ok: false, detail: "" },
+  { name: "releasing the pinch settles the photo back onto the tree and ends pinch focus", ok: false, detail: "" },
+  { name: "a pinch held through a manual close does not re-open until it is released and pinched again", ok: false, detail: "" },
+];
+const pinchErrorBase = errors.length;
+let pinchStage = "prepare";
+try {
+  // Quiesce: no focus, no overlay, auto-rotate off; wait until the camera and photos stop moving.
+  const pinchReady = await page.evaluate(() => {
+    const s = window.__starlit;
+    s.state.autoRotate = false;
+    s.focusPhoto(null);
+    const probe = window.__qaPinchProbe = {
+      t0: performance.now(), stillSince: performance.now(),
+      x: s.camera.position.x, y: s.camera.position.y, z: s.camera.position.z,
+    };
+    const tick = () => {
+      if (window.__qaPinchProbe !== probe) return;
+      const c = s.camera.position;
+      const now = performance.now();
+      if (Math.hypot(c.x - probe.x, c.y - probe.y, c.z - probe.z) > 0.001) {
+        probe.x = c.x; probe.y = c.y; probe.z = c.z; probe.stillSince = now;
+      }
+      probe.cameraStill = now - probe.stillSince >= 200;
+      probe.photosSettled = s.photos.every((p) => p.focus < 0.02);
+      if (now - probe.t0 < 6000) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    return {
+      focused: s.state.focused === null,
+      modalOpen: !!s.state.modalOpen || !!document.querySelector(".modal.open"),
+      panelClosed: document.querySelector("#panel").classList.contains("closed") && !s.state.panelOpen,
+      film: !s.state.film?.active,
+      notExporting: !s.state.exporting,
+      autoRotate: s.state.autoRotate === false,
+      hooks: typeof s.simulateHands === "function" && "pinchFocus" in s,
+    };
+  });
+  if (!pinchReady.hooks) throw new Error("debug hooks __starlit.simulateHands / pinchFocus are missing");
+  await page.waitForFunction(() => window.__qaPinchProbe && window.__qaPinchProbe.cameraStill && window.__qaPinchProbe.photosSettled, null, { timeout: 8000 });
+
+  pinchStage = "pick a photo clear of the interface";
+  const pinchPick = await page.evaluate(() => {
+    const s = window.__starlit;
+    const W = innerWidth, H = innerHeight;
+    const blockerEls = new Set();
+    for (const q of ["#brand", "#topbar", "#countdown", "#titleBlock", "#toolbar", "#hint", "#photoDock", "#toast", "#panel", "#cam", "#loader", "#btnRec", "#recHand", "#recLabel"]) {
+      const el = document.querySelector(q); if (el) blockerEls.add(el);
+    }
+    document.querySelectorAll("#modalRoot > *, body > .modal").forEach((el) => blockerEls.add(el));
+    const blockers = [];
+    for (const el of blockerEls) {
+      const cs = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) < 0.05 || r.width < 2 || r.height < 2) continue;
+      blockers.push({ id: el.id || el.className || el.tagName, r });
+    }
+    const clearance = (x, y) => {
+      let best = Math.min(x, W - x, y, H - y);
+      for (const { r } of blockers) {
+        const dx = Math.max(r.left - x, 0, x - r.right);
+        const dy = Math.max(r.top - y, 0, y - r.bottom);
+        best = Math.min(best, Math.hypot(dx, dy));
+      }
+      return best;
+    };
+    const candidates = [];
+    s.photos.forEach((p, index) => {
+      if (!p.mesh.visible) return;
+      const v = p.mesh.position.clone().project(s.camera);
+      if (v.z <= -1 || v.z >= 1) return;
+      const x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H;
+      const top = document.elementFromPoint(Math.round(x), Math.round(y));
+      const topChrome = !!(top && top.closest && top.closest("#brand,#topbar,#countdown,#titleBlock,#toolbar,#hint,#photoDock,#toast,#panel,#cam,#loader,#modalRoot,#btnRec,#recHand,#recLabel"));
+      candidates.push({
+        index, caption: p.caption, x: +x.toFixed(1), y: +y.toFixed(1), u: +(x / W).toFixed(5), v: +(y / H).toFixed(5),
+        gap: +clearance(x, y).toFixed(1), focus: +p.focus.toFixed(3), top: top ? (top.id || top.tagName) : null, topChrome,
+      });
+    });
+    candidates.sort((a, b) => b.gap - a.gap);
+    const safe = candidates.filter((c) => c.gap >= 40 && c.x >= 80 && c.x <= W - 80 && c.y >= 110 && c.y <= H - 90 && !c.topChrome);
+    return { best: safe[0] || null, nearest: candidates.slice(0, 5), blockers: blockers.map((b) => b.id) };
+  });
+  if (!pinchPick.best) throw new Error("no pinch-safe photo was found: " + JSON.stringify(pinchPick.nearest));
+  const pinchIndex = pinchPick.best.index;
+  const pinchPoint = { u: pinchPick.best.u, v: pinchPick.best.v };
+
+  pinchStage = "pinch opens the photo";
+  const pinchStart = await page.evaluate(({ index, u, v }) => {
+    const s = window.__starlit;
+    s.simulateHands([{ gesture: "pinch", x: u, y: v, pinchX: u, pinchY: v, openness: 1.9, pinch: 0.2 }]);
+    return { focusedNow: s.state.focused === s.photos[index], pinchActive: s.pinchFocus.active, ownedNow: s.pinchFocus.owned === s.photos[index] };
+  }, { index: pinchIndex, ...pinchPoint });
+  await page.waitForFunction((i) => {
+    const s = window.__starlit, p = s.photos[i];
+    return s.state.focused === p && p.focus > 0.85;
+  }, pinchIndex, { timeout: 5000 });
+  await page.waitForFunction((i) => window.__starlit.photos[i].focus > 0.97, pinchIndex, { timeout: 2500 });
+  const pinchHeld = await page.evaluate((index) => {
+    const s = window.__starlit, p = s.photos[index];
+    const dock = document.querySelector("#photoDock");
+    return {
+      caption: p.caption, focus: +p.focus.toFixed(3), multiplier: +(p.mesh.scale.y / p.baseH).toFixed(2),
+      focused: s.state.focused === p, photoOpen: document.body.classList.contains("photo-open"),
+      dockVisible: !!dock && !dock.hidden, dockCaption: document.querySelector("#photoDockCaption")?.textContent || "",
+      pinchActive: s.pinchFocus.active === true, ownedNow: s.pinchFocus.owned === p, claimed: s.pinchFocus.claimed === true,
+    };
+  }, pinchIndex);
+  pinchChecks[0].ok = pinchReady.focused && !pinchReady.modalOpen && pinchReady.panelClosed && pinchReady.film && pinchReady.notExporting && pinchReady.autoRotate && pinchReady.hooks &&
+    pinchStart.focusedNow && pinchHeld.focused && pinchHeld.focus > 0.85 && pinchHeld.multiplier > 2 && pinchHeld.photoOpen && pinchHeld.dockVisible &&
+    pinchHeld.pinchActive && pinchHeld.ownedNow && pinchHeld.claimed && errors.length === pinchErrorBase;
+  pinchChecks[0].detail = JSON.stringify({ ...pinchHeld, opened: pinchStart, picked: pinchPick.best, ready: pinchReady, newErrors: errors.slice(pinchErrorBase).slice(0, 2) });
+  await page.screenshot({ path: join(shots, "04b-gesture-pinch-1440.png") });
+
+  pinchStage = "release returns the photo";
+  await page.evaluate(() => window.__starlit.simulateHands([]));
+  await page.waitForFunction((i) => {
+    const s = window.__starlit, p = s.photos[i];
+    return s.state.focused === null && p.focus < 0.08;
+  }, pinchIndex, { timeout: 5000 });
+  const pinchReleased = await page.evaluate((index) => {
+    const s = window.__starlit, p = s.photos[index];
+    const dock = document.querySelector("#photoDock");
+    return {
+      focus: +p.focus.toFixed(3), multiplier: +(p.mesh.scale.y / p.baseH).toFixed(2),
+      focusedNull: s.state.focused === null, photoOpen: document.body.classList.contains("photo-open"),
+      dockHidden: !!dock && dock.hidden, pinchActive: s.pinchFocus.active === true,
+    };
+  }, pinchIndex);
+  pinchChecks[1].ok = pinchReleased.focusedNull && pinchReleased.focus <= 0.08 && pinchReleased.multiplier < 1.5 && !pinchReleased.photoOpen && pinchReleased.dockHidden && pinchReleased.pinchActive === false && errors.length === pinchErrorBase;
+  pinchChecks[1].detail = JSON.stringify({ ...pinchReleased, newErrors: errors.slice(pinchErrorBase).slice(0, 2) });
+
+  pinchStage = "re-pinch, then close by hand while the pinch is still held";
+  const pinchAgain = await page.evaluate(({ index, u, v }) => {
+    const s = window.__starlit;
+    s.simulateHands([{ gesture: "pinch", x: u, y: v, pinchX: u, pinchY: v, openness: 1.9, pinch: 0.2 }]);
+    return { focusedNow: s.state.focused === s.photos[index], pinchActive: s.pinchFocus.active === true };
+  }, { index: pinchIndex, ...pinchPoint });
+  await page.waitForFunction((i) => {
+    const s = window.__starlit, p = s.photos[i];
+    return s.state.focused === p && p.focus > 0.93;
+  }, pinchIndex, { timeout: 5000 });
+  const manualClose = await page.evaluate((index) => {
+    const s = window.__starlit;
+    const focusBefore = +s.photos[index].focus.toFixed(3);
+    const activeBefore = s.pinchFocus.active === true;
+    const ownedBefore = s.pinchFocus.owned === s.photos[index];
+    const claimedBefore = s.pinchFocus.claimed === true;
+    s.focusPhoto(null);
+    return { focusBefore, activeBefore, ownedBefore, claimedBefore, focusedNull: s.state.focused === null, activeAfter: s.pinchFocus.active === true };
+  }, pinchIndex);
+  await page.waitForTimeout(200);
+  const heldAgain = await page.evaluate(({ index, u, v }) => {
+    const s = window.__starlit;
+    s.simulateHands([{ gesture: "pinch", x: u, y: v, pinchX: u, pinchY: v, openness: 1.9, pinch: 0.2 }]);
+    return { focusedNow: s.state.focused === s.photos[index], pinchActive: s.pinchFocus.active === true };
+  }, { index: pinchIndex, ...pinchPoint });
+  await page.waitForTimeout(250);
+  const heldClosed = await page.evaluate((index) => {
+    const s = window.__starlit;
+    return {
+      focus: +s.photos[index].focus.toFixed(3), focusedNull: s.state.focused === null,
+      pinchActive: s.pinchFocus.active === true, ownedNow: s.pinchFocus.owned === s.photos[index],
+      claimed: s.pinchFocus.claimed === true, photoOpen: document.body.classList.contains("photo-open"),
+      dockHidden: document.querySelector("#photoDock").hidden,
+    };
+  }, pinchIndex);
+
+  pinchStage = "release the held pinch, then a fresh pinch re-opens the photo";
+  const release2 = await page.evaluate(({ u, v }) => {
+    const s = window.__starlit;
+    s.simulateHands([{ gesture: "none", x: u, y: v, pinchX: u, pinchY: v }]);
+    return { focusedNull: s.state.focused === null, pinchActive: s.pinchFocus.active === true };
+  }, pinchPoint);
+  await page.waitForFunction((i) => window.__starlit.photos[i].focus < 0.08, pinchIndex, { timeout: 4000 });
+  const freshPinch = await page.evaluate((index) => {
+    const s = window.__starlit, p = s.photos[index];
+    const v2 = p.mesh.position.clone().project(s.camera);
+    const x = (v2.x * 0.5 + 0.5) * innerWidth, y = (-v2.y * 0.5 + 0.5) * innerHeight;
+    const u = x / innerWidth, v = y / innerHeight;
+    s.simulateHands([{ gesture: "pinch", x: u, y: v, pinchX: u, pinchY: v, openness: 1.9, pinch: 0.2 }]);
+    return { u: +u.toFixed(4), v: +v.toFixed(4), focusedNow: s.state.focused === p, pinchActive: s.pinchFocus.active === true };
+  }, pinchIndex);
+  await page.waitForFunction((i) => {
+    const s = window.__starlit, p = s.photos[i];
+    return s.state.focused === p && p.focus > 0.5;
+  }, pinchIndex, { timeout: 5000 });
+  const reopened = await page.evaluate((index) => {
+    const s = window.__starlit, p = s.photos[index];
+    return { focus: +p.focus.toFixed(3), focusedNow: s.state.focused === p, pinchActive: s.pinchFocus.active === true };
+  }, pinchIndex);
+  await page.evaluate(({ u, v }) => window.__starlit.simulateHands([{ gesture: "none", x: u, y: v, pinchX: u, pinchY: v }]), freshPinch);
+  await page.waitForFunction((i) => {
+    const s = window.__starlit, p = s.photos[i];
+    return s.state.focused === null && p.focus < 0.08;
+  }, pinchIndex, { timeout: 5000 });
+  await page.evaluate(() => window.__starlit.simulateHands([]));
+  const pinchFinal = await page.evaluate((index) => {
+    const s = window.__starlit, p = s.photos[index];
+    return {
+      focus: +p.focus.toFixed(3), multiplier: +(p.mesh.scale.y / p.baseH).toFixed(2),
+      focusedNull: s.state.focused === null, pinchActive: s.pinchFocus.active === true,
+      photoOpen: document.body.classList.contains("photo-open"), dockHidden: document.querySelector("#photoDock").hidden,
+      handCursorOn: document.querySelector("#handCursor").classList.contains("on"),
+      modalClosed: !s.state.modalOpen && !document.querySelector(".modal.open"),
+      panelClosed: document.querySelector("#panel").classList.contains("closed") && !s.state.panelOpen,
+      film: !s.state.film?.active, exporting: !s.state.exporting,
+    };
+  }, pinchIndex);
+  pinchChecks[2].ok = pinchAgain.focusedNow === true && manualClose.focusBefore > 0.85 && manualClose.activeBefore && manualClose.ownedBefore &&
+    manualClose.claimedBefore && manualClose.focusedNull && manualClose.activeAfter && heldAgain.focusedNow === false &&
+    heldClosed.focusedNull && heldClosed.pinchActive && heldClosed.ownedNow && release2.focusedNull && release2.pinchActive === false &&
+    freshPinch.focusedNow === true && reopened.focusedNow === true && reopened.focus > 0.5 &&
+    pinchFinal.focusedNull && pinchFinal.focus <= 0.08 && pinchFinal.pinchActive === false && !pinchFinal.photoOpen && pinchFinal.dockHidden && !pinchFinal.handCursorOn &&
+    pinchFinal.modalClosed && pinchFinal.panelClosed && pinchFinal.film && pinchFinal.exporting && errors.length === pinchErrorBase;
+  pinchChecks[2].detail = JSON.stringify({ pinchAgain, manualClose, heldAgain, heldClosed, release2, freshPinch, reopened, final: pinchFinal, newErrors: errors.slice(pinchErrorBase).slice(0, 2) });
+  await page.evaluate(() => { delete window.__qaPinchProbe; });
+} catch (err) {
+  const message = String((err && err.message) || err).split("\n")[0].slice(0, 320);
+  for (const c of pinchChecks) if (!c.detail) c.detail = "aborted while trying to " + pinchStage + ": " + message;
+  await page.evaluate(() => {
+    try { window.__starlit?.simulateHands?.([]); } catch {}
+    try { window.__starlit?.focusPhoto?.(null); } catch {}
+    delete window.__qaPinchProbe;
+  }).catch(() => {});
+  await page.waitForTimeout(150).catch(() => {});
+}
+for (const c of pinchChecks) check(c.name, c.ok, c.detail);
+
 // ── wish: validation, submit, star, reread, persistence ──────────────────────
 await page.click("#btnWish");
 await page.waitForFunction(() => document.querySelector("#wishModal").classList.contains("open"));

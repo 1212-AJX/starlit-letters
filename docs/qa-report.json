@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-21T15:22:47.697Z",
-  "url": "https://1212-ajx.github.io/starlit-letters",
+  "generatedAt": "2026-12-21T16:10:27.347Z",
+  "url": "http://127.0.0.1:4173",
   "chrome": "installed Chrome (Playwright Core)",
-  "fps": 222.9,
+  "fps": 217.5,
   "results": [
     {
       "name": "10 original demo memories are mounted",
@@ -47,7 +47,7 @@
     {
       "name": "high-quality render loop is fluid on this Chrome",
       "ok": true,
-      "detail": "222.9 fps, ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      "detail": "217.5 fps, ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
     },
     {
       "name": "clicking open night sky sets off one firework by hand",
@@ -57,12 +57,12 @@
     {
       "name": "tapping a stardust spirit melts its colour into the fir",
       "ok": true,
-      "detail": "{\"count\":1,\"id\":\"rose\",\"strength\":0.43128000004291533,\"uniform\":0.4312799870967865,\"saved\":[{\"id\":\"rose\",\"y\":0.48}],\"resetText\":\"恢复原本星光 · 1/8\"}"
+      "detail": "{\"count\":1,\"id\":\"rose\",\"strength\":0.4235400000214578,\"uniform\":0.42353999614715576,\"saved\":[{\"id\":\"rose\",\"y\":0.48}],\"resetText\":\"恢复原本星光 · 1/8\"}"
     },
     {
       "name": "dragging a spirit into the branches adds a second, position-precise colour layer",
       "ok": true,
-      "detail": "{\"dropTarget\":{\"x\":720,\"y\":340,\"u\":0.6783246673086326},\"dragged\":{\"count\":2,\"lastId\":\"mist\",\"lastY\":0.6783246673086326,\"strength\":0.6411599999785422,\"strength2\":0.6411600112915039,\"ghostHidden\":true,\"saved\":[{\"id\":\"rose\",\"y\":0.48},{\"id\":\"mist\",\"y\":0.678}],\"pointer\":false}}"
+      "detail": "{\"dropTarget\":{\"x\":720,\"y\":340,\"u\":0.6783246673086324},\"dragged\":{\"count\":2,\"lastId\":\"mist\",\"lastY\":0.6783246673086324,\"strength\":0.641339999967813,\"strength2\":0.6413400173187256,\"ghostHidden\":true,\"saved\":[{\"id\":\"rose\",\"y\":0.48},{\"id\":\"mist\",\"y\":0.678}],\"pointer\":false}}"
     },
     {
       "name": "restoring the original starlight clears every colour layer and its saved record",
@@ -72,7 +72,7 @@
     {
       "name": "scattering releases the snow-crystal flurry and tucks the colour spirits away",
       "ok": true,
-      "detail": "{\"starSnow\":132,\"stardustHidden\":true,\"galaxies\":2}"
+      "detail": "{\"starSnow\":132,\"stardustHidden\":true,\"galaxies\":1}"
     },
     {
       "name": "the tree scatters into the galaxy",
@@ -82,7 +82,7 @@
     {
       "name": "scatter dresses every photo in a gold memory-bubble halo and swaps ornaments for stardust",
       "ok": true,
-      "detail": "{\"halo\":true,\"haloOpacity\":0.8985477530950551,\"haloCount\":10,\"ornamentVisible\":false,\"activeMeteors\":1}"
+      "detail": "{\"halo\":true,\"haloOpacity\":0.9747835179497654,\"haloCount\":10,\"ornamentVisible\":false,\"activeMeteors\":1}"
     },
     {
       "name": "background meteors spawn and stay alive in the far sky",
@@ -113,6 +113,21 @@
       "name": "Escape closes the focused photo",
       "ok": true,
       "detail": ""
+    },
+    {
+      "name": "pinching a photo lifts it up close (>2× its tree size) with the photo dock open",
+      "ok": true,
+      "detail": "{\"caption\":\"松间一盏灯\",\"focus\":0.971,\"multiplier\":2.68,\"focused\":true,\"photoOpen\":true,\"dockVisible\":true,\"dockCaption\":\"松间一盏灯\",\"pinchActive\":true,\"ownedNow\":true,\"claimed\":true,\"opened\":{\"focusedNow\":true,\"pinchActive\":true,\"ownedNow\":true},\"picked\":{\"index\":0,\"caption\":\"松间一盏灯\",\"x\":866.9,\"y\":308,\"u\":0.60203,\"v\":0.34218,\"gap\":233.3,\"focus\":0,\"top\":\"scene\",\"topChrome\":false},\"ready\":{\"focused\":true,\"modalOpen\":false,\"panelClosed\":true,\"film\":true,\"notExporting\":true,\"autoRotate\":true,\"hooks\":true},\"newErrors\":[]}"
+    },
+    {
+      "name": "releasing the pinch settles the photo back onto the tree and ends pinch focus",
+      "ok": true,
+      "detail": "{\"focus\":0.08,\"multiplier\":1.03,\"focusedNull\":true,\"photoOpen\":false,\"dockHidden\":true,\"pinchActive\":false,\"newErrors\":[]}"
+    },
+    {
+      "name": "a pinch held through a manual close does not re-open until it is released and pinched again",
+      "ok": true,
+      "detail": "{\"pinchAgain\":{\"focusedNow\":true,\"pinchActive\":true},\"manualClose\":{\"focusBefore\":0.931,\"activeBefore\":true,\"ownedBefore\":true,\"claimedBefore\":true,\"focusedNull\":true,\"activeAfter\":true},\"heldAgain\":{\"focusedNow\":false,\"pinchActive\":true},\"heldClosed\":{\"focus\":0.015,\"focusedNull\":true,\"pinchActive\":true,\"ownedNow\":true,\"claimed\":true,\"photoOpen\":false,\"dockHidden\":true},\"release2\":{\"focusedNull\":true,\"pinchActive\":false},\"freshPinch\":{\"u\":0.602,\"v\":0.3438,\"focusedNow\":true,\"pinchActive\":true},\"reopened\":{\"focus\":0.501,\"focusedNow\":true,\"pinchActive\":true},\"final\":{\"focus\":0.077,\"multiplier\":1.03,\"focusedNull\":true,\"pinchActive\":false,\"photoOpen\":false,\"dockHidden\":true,\"handCursorOn\":false,\"modalClosed\":true,\"panelClosed\":true,\"film\":true,\"exporting\":true},\"newErrors\":[]}"
     },
     {
       "name": "an empty wish explains what to do",
@@ -177,22 +192,22 @@
     {
       "name": "landscape postcard downloads",
       "ok": true,
-      "detail": "5240059 bytes"
+      "detail": "5242685 bytes"
     },
     {
       "name": "portrait postcard downloads",
       "ok": true,
-      "detail": "3380659 bytes"
+      "detail": "3383527 bytes"
     },
     {
       "name": "landscape starfilm downloads",
       "ok": true,
-      "detail": "13650571 bytes"
+      "detail": "13571587 bytes"
     },
     {
       "name": "portrait starfilm downloads",
       "ok": true,
-      "detail": "13818366 bytes"
+      "detail": "13815189 bytes"
     },
     {
       "name": "the export flow leaves the renderer in a live state",
@@ -232,12 +247,12 @@
     {
       "name": "wish dialog fits on a phone",
       "ok": true,
-      "detail": "{\"x\":8.006515502929688,\"y\":132.01956176757812,\"width\":373.98695373535156,\"height\":580.0110778808594}"
+      "detail": "{\"x\":8.007797241210938,\"y\":132.02651977539062,\"width\":373.98439025878906,\"height\":580.0070495605469}"
     },
     {
       "name": "export dialog fits on a phone",
       "ok": true,
-      "detail": "{\"x\":8.010848999023438,\"y\":156.65097045898438,\"width\":373.97828674316406,\"height\":530.7660217285156}"
+      "detail": "{\"x\":8.010879516601562,\"y\":156.65106201171875,\"width\":373.97825622558594,\"height\":530.7659912109375}"
     },
     {
       "name": "no runtime errors on mobile",
@@ -247,12 +262,12 @@
     {
       "name": "first visit opens on a frost comet with the editorial UI still waiting",
       "ok": true,
-      "detail": "{\"elapsed\":0.9515999999642379,\"intro\":0.1132857142814569,\"seen\":null,\"waiting\":true,\"brandVisibility\":\"hidden\",\"skipVisible\":true,\"photosVisible\":0,\"activeMeteors\":0,\"treeGrown\":0}"
+      "detail": "{\"elapsed\":0.950000000000001,\"intro\":0.1130952380952382,\"seen\":null,\"waiting\":true,\"brandVisibility\":\"hidden\",\"skipVisible\":true,\"photosVisible\":0,\"activeMeteors\":0,\"treeGrown\":0}"
     },
     {
       "name": "title and toolbar wake only after the crown has lit the tree",
       "ok": true,
-      "detail": "{\"elapsed\":7.573000000059605,\"intro\":0.9015476190547148,\"revealed\":true,\"brandVisibility\":\"visible\",\"titleOpacity\":0.897841,\"photos\":10}"
+      "detail": "{\"elapsed\":7.58810000002387,\"intro\":0.9033452380980797,\"revealed\":true,\"brandVisibility\":\"visible\",\"titleOpacity\":0.904903,\"photos\":10}"
     },
     {
       "name": "the frost film completes cleanly and marks the visit",
@@ -262,7 +277,7 @@
     {
       "name": "the Experience setting can replay the film",
       "ok": true,
-      "detail": "{\"intro\":0.11423809524093363,\"elapsed\":0.9596000000238426,\"waiting\":true,\"skipVisible\":true}"
+      "detail": "{\"intro\":0.1139642857086091,\"elapsed\":0.9572999999523165,\"waiting\":true,\"skipVisible\":true}"
     },
     {
       "name": "skip returns the full interface immediately",
@@ -282,7 +297,7 @@
     {
       "name": "mobile intro has no overflow and keeps its skip control reachable",
       "ok": true,
-      "detail": "{\"scrollW\":390,\"innerW\":390,\"skip\":{\"left\":295.828125,\"right\":376,\"top\":14,\"bottom\":48},\"intro\":0.3812976190447805}"
+      "detail": "{\"scrollW\":390,\"innerW\":390,\"skip\":{\"left\":295.828125,\"right\":376,\"top\":14,\"bottom\":48},\"intro\":0.38124999999999903}"
     },
     {
       "name": "mobile intro can be skipped without runtime errors",
@@ -292,7 +307,7 @@
     {
       "name": "camera opt-in loads the local gesture model and preview",
       "ok": true,
-      "detail": "{\"running\":true,\"videoW\":640,\"status\":\"把掌心交给镜头，试试握拳\",\"label\":\"关闭手势\",\"hidden\":false}"
+      "detail": "{\"running\":true,\"videoW\":640,\"status\":\"把掌心交给镜头，试试握拳或捏住照片\",\"label\":\"关闭手势\",\"hidden\":false}"
     },
     {
       "name": "turning gestures off releases the camera and cleans the tracker",
@@ -305,7 +320,7 @@
       "detail": ""
     }
   ],
-  "passed": 60,
+  "passed": 63,
   "failed": 0,
   "errors": [],
   "mobileErrors": [],

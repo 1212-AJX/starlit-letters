@@ -17,6 +17,7 @@ import { createWinterFauna } from "./winter-fauna.js";
 import { createGiftRibbon } from "./gift-ribbon.js";
 import { createSkyFireworks } from "./sky-fireworks.js";
 import { createStarSnowfall } from "./star-snowfall.js";
+import { createPinchFocusState, stepPinchFocus } from "./gesture-focus.js";
 
 // ─────────────────────────────────────────────────────────────
 // 星愿来信 · Starlit Letters
@@ -153,8 +154,6 @@ const state = {
   introDuration: INTRO_TIMELINE.duration,
   focused: null,
   hovered: null,
-  heldPhoto: null,
-  heldTarget: new THREE.Vector3(),
   lastHandAt: 0,
   pointerActive: false,
   pointerStrength: 0,
@@ -1458,7 +1457,6 @@ class Photo {
     this.introReveal = 1;
     this.revealAt = 0;
     this.phase = this.index * 1.618;
-    this.offset = new THREE.Vector3();
     photoScene.add(this.halo);
     photoScene.add(this.mesh);
   }
@@ -1485,12 +1483,10 @@ class Photo {
 }
 
 const tmpV = new THREE.Vector3();
-const tmpV2 = new THREE.Vector3();
 const tmpPos = new THREE.Vector3();
 const tmpFwd = new THREE.Vector3();
 const tmpUp = new THREE.Vector3();
 const focusPos = new THREE.Vector3();
-const ZERO = new THREE.Vector3();
 const tmpQ = new THREE.Quaternion();
 const tmpQ2 = new THREE.Quaternion();
 const Z_AXIS = new THREE.Vector3(0, 0, 1);
@@ -1565,7 +1561,6 @@ function removeDemo() {
     if (!photos[i].demo) continue;
     if (state.focused === photos[i]) focusPhoto(null);
     if (state.hovered === photos[i]) state.hovered = null;
-    if (state.heldPhoto === photos[i]) releaseHeld();
     photos[i].dispose();
     photos.splice(i, 1);
   }
@@ -1577,7 +1572,6 @@ function focusPhoto(p) {
   const isFocused = !!state.focused;
   document.body.classList.toggle("photo-open", isFocused);
   $("vignette")?.classList.toggle("on", isFocused);
-  if (state.heldPhoto) releaseHeld();
   if (isFocused && !was) playSfx("open");
   updatePhotoDock();
   controls.autoRotate = state.autoRotate && !isFocused && !state.modalOpen && !state.film?.active;
@@ -1765,7 +1759,6 @@ async function clearSavedPhotos() {
     console.warn("Could not clear photo store", err);
   }
   closePhoto();
-  if (state.heldPhoto) releaseHeld();
   for (const p of photos) p.dispose();
   photos.length = 0;
   playSfx("clear");
@@ -1834,7 +1827,6 @@ function ensureMemoryManager() {
       return;
     }
     if (state.focused === p) closePhoto();
-    if (state.heldPhoto === p) releaseHeld();
     if (state.hovered === p) state.hovered = null;
     try {
       if (p.id) await deletePhoto(p.id);
@@ -2775,44 +2767,81 @@ async function toggleSound() {
 // ─────────────────────────────────────────────────────────────
 // Hand gestures (camera is opt-in; mouse and keyboard always work)
 // ─────────────────────────────────────────────────────────────
-const hs = { gesture: "none", count: 0, stable: "none", lastX: null, lastY: null, pinching: false, cursor: null };
+const hs = {
+  gesture: "none",
+  count: 0,
+  stable: "none",
+  lastX: null,
+  lastY: null,
+  cursor: null,
+  pinchFocus: createPinchFocusState(),
+};
 let tracker = null;
 let cameraBusy = false;
 
 function setHandStatus(text) {
   setText($("camStatus"), text);
 }
-function releaseHeld() {
-  if (!state.heldPhoto) return;
-  state.heldPhoto.hover = 0;
-  state.heldPhoto = null;
-  hs.pinching = false;
-  playSfx("paper");
+
+// Pinch → enlarge, like the reference's "pull one photo up close" (upstream
+// starlit-memories called focusPhoto(best) directly from grabAt). The pure
+// gesture-focus state machine owns pinch-session semantics; this adapter only
+// performs the app side effects: open the shared focus view, close it on
+// release or hand loss, and never close a photo the user switched to by hand.
+function canPinchFocusNow() {
+  return state.intro >= 1 && !state.exporting && !state.film?.active && !state.modalOpen && !overlayState.current;
 }
-function grabAt(x, y) {
-  const best = nearestPhotoAt(x, y, Math.min(110, innerWidth * 0.12));
-  if (!best) return;
-  state.heldPhoto = best;
-  hs.pinching = true;
-  playSfx("paper");
+function pinchCandidateAt(x, y) {
+  // More forgiving than the previous 110px/12% reach: 128px on desktop, at
+  // least 72px on a phone, so a pinch does not need pixel-perfect aim.
+  return nearestPhotoAt(x, y, Math.max(72, Math.min(128, innerWidth * 0.12)));
 }
-function updateHeldTarget(x, y) {
-  const p = state.heldPhoto;
-  if (!p) return;
-  ndc.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
-  tmpV.set(ndc.x, ndc.y, 0.5).unproject(camera).sub(camera.position).normalize();
-  const depth = Math.max(5, camera.position.distanceTo(p.mesh.position));
-  state.heldTarget.copy(camera.position).addScaledVector(tmpV, depth);
+function settlePinchFocus(gesture) {
+  const step = stepPinchFocus(hs.pinchFocus, {
+    gesture,
+    focused: state.focused || null,
+    candidate: null,
+    canAcquire: false,
+  });
+  hs.pinchFocus = step.state;
+  if (step.close !== null && state.focused === step.close) {
+    focusPhoto(null);
+    playSfx("paper");
+  }
+  return step;
+}
+function handlePinchFocus(gesture, x, y) {
+  const before = hs.pinchFocus;
+  const canAcquire = canPinchFocusNow();
+  let candidate = null;
+  if (gesture === "pinch" && canAcquire && !before.claimed && !before.owned && !state.focused) {
+    candidate = pinchCandidateAt(x, y);
+  }
+  const step = stepPinchFocus(before, {
+    gesture,
+    focused: state.focused || null,
+    candidate,
+    canAcquire,
+  });
+  hs.pinchFocus = step.state;
+  if (step.close !== null && state.focused === step.close) {
+    focusPhoto(null);
+    playSfx("paper");
+  }
+  if (step.open !== null && photos.includes(step.open)) {
+    focusPhoto(step.open);
+  }
+  return step;
 }
 function onHands(hands) {
   const cursor = $("handCursor");
   if (!hands.length) {
-    if (state.heldPhoto) releaseHeld();
+    settlePinchFocus("none");
     hs.cursor = null;
     hs.gesture = "none";
     hs.lastX = hs.lastY = null;
     cursor?.classList.remove("on", "pinch");
-    if (tracker?.running) setHandStatus("把掌心交给镜头，试试握拳");
+    if (tracker?.running) setHandStatus("把掌心交给镜头，试试握拳或捏住照片");
     return;
   }
   state.lastHandAt = performance.now();
@@ -2827,23 +2856,11 @@ function onHands(hands) {
     cursor.classList.toggle("pinch", !!pinchHand);
   }
   const g = h.gesture || "none";
-  const changed = g !== hs.gesture;
   hs.gesture = g;
-  if (g === "fist") {
-    if (state.heldPhoto) releaseHeld();
-    setMode("tree");
-  } else if (g === "open" && !state.heldPhoto) {
-    setMode("galaxy");
-  }
-  if (g === "pinch") {
-    if (!state.heldPhoto) grabAt(cx, cy);
-    if (state.heldPhoto) {
-      updateHeldTarget(cx, cy);
-    }
-  } else if (state.heldPhoto) {
-    releaseHeld();
-  }
-  if (g === "open" && !state.heldPhoto && hs.cursor) {
+  const focusStep = handlePinchFocus(g, cx, cy);
+  if (g === "fist") setMode("tree");
+  else if (g === "open") setMode("galaxy");
+  if (g === "open" && hs.cursor && !focusStep.close) {
     if (hs.lastX !== null) {
       const dx = h.x - hs.lastX;
       const dy = h.y - hs.lastY;
@@ -2853,15 +2870,22 @@ function onHands(hands) {
   }
   hs.lastX = h.x;
   hs.lastY = h.y;
-  const names = { fist: "握拳 · 聚成树", open: "张开 · 星河并转动", pinch: state.heldPhoto ? "捏住了，移动 / 松开" : "捏合 · 找一张照片", none: "手放松" };
-  setHandStatus(names[g] || names.none);
+  const names = { fist: "握拳 · 聚成树", open: "张开 · 星河并转动", none: "手放松" };
+  let status = names[g] || names.none;
+  if (g === "pinch") {
+    const pf = hs.pinchFocus;
+    if (pf.owned && state.focused === pf.owned) status = "捏住了 · 欣赏照片，松开回树上";
+    else if (pf.active) status = "捏合 · 对准一张照片";
+    else status = "捏合 · 放大一张照片";
+  }
+  setHandStatus(status);
 }
 async function toggleCamera() {
   const btn = $("btnCam");
   if (tracker?.running) {
     tracker.stop();
     tracker = null;
-    releaseHeld();
+    settlePinchFocus("none");
     $("cam")?.setAttribute("hidden", "");
     document.body.classList.remove("camera-on");
     $("handCursor")?.classList.remove("on", "pinch");
@@ -2888,7 +2912,7 @@ async function toggleCamera() {
       btn.classList.add("active");
       btn.setAttribute("aria-pressed", "true");
     }
-    setHandStatus("已就绪 · 握拳聚树，张开散成星河");
+    setHandStatus("已就绪 · 握拳聚树，张开散星河，捏合看照片");
   } catch (err) {
     console.error(err);
     tracker?.stop?.();
@@ -4323,13 +4347,6 @@ function updatePhotos(time, dt, m) {
     galaxyPhotoPos(p, time, tmpV);
     tmpPos.copy(p.treePos).lerp(tmpV, m);
     tmpPos.y += Math.sin(time * 1.08 + p.phase) * 0.06;
-    if (state.heldPhoto === p) {
-      tmpV2.copy(state.heldTarget).sub(tmpPos);
-      p.offset.lerp(tmpV2, 1 - Math.exp(-dt * 10));
-    } else {
-      p.offset.lerp(ZERO, 1 - Math.exp(-dt * 5.2));
-    }
-    tmpPos.add(p.offset);
     tmpPos.lerp(focusPos, smoothstep(p.focus));
     p.mesh.position.copy(tmpPos);
     let reveal = 1;
@@ -4338,8 +4355,7 @@ function updatePhotos(time, dt, m) {
       reveal = smoothstep(clamp((introNow - start) / 0.56, 0, 1));
     }
     p.introReveal = reveal;
-    const heldK = state.heldPhoto === p ? 0.13 : 0;
-    const baseH = p.baseH * (1 + p.hover * 0.085 + heldK);
+    const baseH = p.baseH * (1 + p.hover * 0.085);
     const focusH = Math.min(visH * 0.64, (visH * 0.8 * camera.aspect) / p.aspect);
     const h = lerp(baseH, focusH, smoothstep(p.focus));
     const shownH = Math.max(0.002, h * Math.max(0.002, reveal));
@@ -4441,6 +4457,9 @@ if (params.has("debug")) {
     get music() { return music; },
     get wishStars() { return wishStars; },
     get tracker() { return tracker; },
+    get pinchFocus() { return hs.pinchFocus; },
+    get handGesture() { return { gesture: hs.gesture, cursor: hs.cursor }; },
+    simulateHands(hands) { onHands(Array.isArray(hands) ? hands : []); },
     particles,
     sparkles,
     ornamentKit,
