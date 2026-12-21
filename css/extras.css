@@ -1,0 +1,574 @@
+/* 《星愿来信》dynamic layers — owned by the application, not the shell UI. */
+:root {
+  --xw-ink: #142034;
+  --xw-paper: #f4eee2;
+  --xw-paper-deep: #e8dfd0;
+  --xw-gold: #f2d39b;
+  --xw-gold-deep: #b1834f;
+  --xw-berry: #c94c64;
+  --xw-night: #070b1d;
+}
+
+/* ── modal shell ───────────────────────────────────────────── */
+body #xwModals .modal {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow: auto;
+}
+body #xwModals .modal.open { display: flex; }
+body #xwModals .modal__scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 38%, rgba(57, 84, 131, 0.24), transparent 56%),
+    rgba(2, 5, 13, 0.73);
+  -webkit-backdrop-filter: blur(18px) saturate(0.82);
+  backdrop-filter: blur(18px) saturate(0.82);
+}
+body #xwModals .modal__dialog {
+  position: relative;
+  z-index: 1;
+  width: min(610px, calc(100vw - 32px));
+  max-height: min(88dvh, 900px);
+  overflow: auto;
+  padding: 42px 44px 36px;
+  border-radius: 22px;
+  color: var(--xw-ink);
+  background:
+    radial-gradient(90% 65% at 8% 0%, rgba(255, 255, 255, 0.74), transparent 62%),
+    linear-gradient(150deg, #f9f4e9, #eae1d1);
+  border: 1px solid rgba(255, 246, 224, 0.73);
+  box-shadow:
+    0 45px 120px rgba(0, 0, 0, 0.56),
+    0 2px 0 rgba(255, 255, 255, 0.6) inset,
+    0 0 0 1px rgba(38, 44, 60, 0.13);
+  outline: none;
+  animation: xw-dialog-in 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+body #xwModals .modal__dialog::before {
+  content: "";
+  position: absolute;
+  inset: 11px;
+  border: 1px solid rgba(84, 64, 39, 0.13);
+  border-radius: 14px;
+  pointer-events: none;
+}
+@keyframes xw-dialog-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.975); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+body #xwModals .modal__close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: rgba(29, 35, 52, 0.72);
+  font: 300 25px/1 Georgia, serif;
+  border: 1px solid rgba(58, 48, 34, 0.16);
+  background: rgba(255, 255, 255, 0.24);
+  transition: background 0.2s, color 0.2s, transform 0.2s;
+}
+body #xwModals .modal__close:hover { background: rgba(23, 31, 50, 0.92); color: #f6eddc; transform: rotate(6deg); }
+body #xwModals .modal__eyebrow {
+  margin: 0 0 12px;
+  font: 600 11px/1.3 "Cormorant Garamond", Georgia, serif;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #8a663e;
+}
+body #xwModals .modal__title {
+  margin: 0 0 12px;
+  font-family: "Cormorant Garamond", "Songti SC", "STSong", "SimSun", serif;
+  font-size: clamp(30px, 3.5vw, 43px);
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  font-weight: 600;
+  color: #172036;
+  text-wrap: balance;
+}
+body #xwModals .modal__lead {
+  margin: 0 0 24px;
+  max-width: 48ch;
+  font-size: 14px;
+  line-height: 1.85;
+  color: rgba(28, 37, 55, 0.7);
+}
+body #xwModals .modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+  flex-wrap: wrap;
+}
+body #xwModals .modal__actions--center { justify-content: center; }
+
+/* ── paper form language ───────────────────────────────────── */
+body #xwModals .paper-card label.field__label,
+body #xwModals .field__label {
+  display: block;
+  margin: 0 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  font-weight: 600;
+  color: rgba(27, 36, 54, 0.68);
+}
+body #xwModals .paper-card .textarea,
+body #xwModals .paper-card .input {
+  width: 100%;
+  resize: vertical;
+  display: block;
+  padding: 15px 16px;
+  min-height: 108px;
+  color: #182238;
+  background: rgba(255, 253, 247, 0.68);
+  border: 1px solid rgba(59, 50, 37, 0.2);
+  border-radius: 10px;
+  outline: none;
+  font: 500 17px/1.75 "Cormorant Garamond", "Songti SC", "STSong", "Microsoft YaHei", serif;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.75) inset;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+body #xwModals .paper-card .textarea::placeholder { color: rgba(40, 45, 55, 0.36); }
+body #xwModals .paper-card .textarea:focus,
+body #xwModals .paper-card .input:focus {
+  background: #fffdf8;
+  border-color: rgba(140, 96, 47, 0.78);
+  box-shadow: 0 0 0 3px rgba(210, 158, 93, 0.22);
+}
+.xw-field-foot {
+  min-height: 26px;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: baseline;
+  padding-top: 7px;
+  color: rgba(30, 38, 54, 0.5);
+  font-size: 11px;
+}
+.form-error { color: #9d2f45; font-size: 12px; line-height: 1.4; }
+.form-status { color: rgba(244, 238, 225, 0.76); font-size: 13px; line-height: 1.6; margin: 12px 0 0; }
+body #xwModals .btn-primary,
+body #xwModals .btn-ghost,
+body #xwModals .btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font: 600 13px/1 "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s, background 0.2s, opacity 0.2s;
+}
+body #xwModals .btn-primary {
+  color: #fff9eb;
+  background: linear-gradient(135deg, #1e2a43, #121a2c);
+  box-shadow: 0 9px 22px rgba(18, 26, 44, 0.2), 0 1px 0 rgba(255, 255, 255, 0.17) inset;
+}
+body #xwModals .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 12px 26px rgba(18, 26, 44, 0.27); }
+body #xwModals .btn-ghost { color: #202b42; background: transparent; border-color: rgba(39, 45, 59, 0.2); }
+body #xwModals .btn-ghost:hover { background: rgba(255, 255, 255, 0.35); }
+body #xwModals .btn-danger { color: #fff6f2; background: linear-gradient(135deg, #ce5a70, #a33950); box-shadow: 0 8px 20px rgba(132, 42, 64, 0.2); }
+body #xwModals .btn-primary:disabled,
+body #xwModals .btn-ghost:disabled,
+body #xwModals .btn-danger:disabled { opacity: 0.42; cursor: default; transform: none; box-shadow: none; }
+body #xwModals button:focus-visible { outline: 2px solid #a27446; outline-offset: 3px; }
+
+/* ── wish modal ─────────────────────────────────────────────── */
+.xw-wish-dialog { width: min(620px, calc(100vw - 32px)); }
+.xw-wish-existing {
+  margin-top: 28px;
+  padding-top: 21px;
+  border-top: 1px solid rgba(76, 60, 40, 0.14);
+}
+.xw-wish-head { display: flex; align-items: baseline; gap: 12px; justify-content: space-between; }
+.xw-kicker {
+  margin: 0;
+  font: 600 11px/1.4 "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  letter-spacing: 0.13em;
+  color: rgba(31, 40, 57, 0.58);
+}
+.xw-wish-head > span { font-size: 11px; color: rgba(34, 41, 55, 0.45); }
+.xw-wish-list { list-style: none; padding: 0; margin: 9px 0 0; max-height: 185px; overflow: auto; }
+.wish-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 9px;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px dashed rgba(94, 75, 51, 0.16);
+}
+.wish-item:last-child { border-bottom: 0; }
+.wish-item__star { color: #b5844e; font-size: 13px; }
+.wish-item__open {
+  padding: 3px 0;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: #263049;
+  font: 500 15px/1.6 "Cormorant Garamond", "Songti SC", "STSong", serif;
+  cursor: pointer;
+}
+.wish-item__open:hover { color: #8e4f37; }
+.wish-item__delete {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 4px 8px;
+  background: transparent;
+  color: rgba(46, 52, 65, 0.45);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.wish-item__delete:hover,
+.wish-item__delete.is-armed { color: #a23049; border-color: rgba(162, 48, 73, 0.25); background: rgba(201, 76, 100, 0.08); }
+body #xwModals .empty-state { padding: 10px 0; color: rgba(35, 42, 55, 0.45); font-size: 12px; }
+
+/* ── wish reader ────────────────────────────────────────────── */
+body #xwModals .xw-wish-reader {
+  width: min(500px, calc(100vw - 32px));
+  text-align: center;
+  padding: 48px 42px 34px;
+}
+.xw-wish-reader .modal__eyebrow { text-align: center; margin-bottom: 20px; }
+.xw-wish-reader__star { width: 110px; height: 110px; margin: 0 auto 10px; display: grid; place-items: center; position: relative; }
+.xw-wish-reader__star::before,
+.xw-wish-reader__star::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 229, 169, 0.92), rgba(255, 193, 112, 0.18) 47%, transparent 70%);
+  filter: blur(1px);
+}
+.xw-wish-reader__star::after { inset: 30px; background: radial-gradient(circle, #fff9e5, transparent 72%); }
+.xw-wish-reader__star i {
+  width: 42px;
+  height: 42px;
+  display: block;
+  background: linear-gradient(145deg, #fff6d9, #e4b16e);
+  clip-path: polygon(50% 0%, 61% 38%, 100% 50%, 61% 62%, 50% 100%, 39% 62%, 0% 50%, 39% 38%);
+  filter: drop-shadow(0 0 13px rgba(213, 151, 79, 0.62));
+  position: relative;
+  z-index: 1;
+}
+body #xwModals .xw-wish-reader blockquote {
+  margin: 10px 20px 12px;
+  padding: 0;
+  border: 0;
+  color: #182238;
+  font: 500 clamp(24px, 3vw, 33px)/1.65 "Cormorant Garamond", "STSong", "Songti SC", "SimSun", serif;
+  letter-spacing: 0.025em;
+}
+.xw-wish-reader__meta { color: rgba(27, 36, 54, 0.47); font-size: 11px; letter-spacing: 0.08em; margin: 0; }
+
+/* ── export dialog ──────────────────────────────────────────── */
+body #xwModals .xw-export-dialog {
+  width: min(760px, calc(100vw - 32px));
+  padding: 42px 44px 30px;
+  overflow-x: hidden;
+}
+.xw-export-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+.xw-export-card {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  align-items: center;
+  column-gap: 11px;
+  row-gap: 4px;
+  padding: 15px 15px 14px;
+  text-align: left;
+  border-radius: 12px;
+  border: 1px solid rgba(60, 52, 39, 0.15);
+  background: rgba(255, 252, 245, 0.38);
+  color: #1d2940;
+  cursor: pointer;
+  transition: transform 0.22s, border-color 0.22s, background 0.22s, box-shadow 0.22s;
+}
+.xw-export-card:hover:not(:disabled) {
+  background: rgba(255, 253, 248, 0.87);
+  border-color: rgba(149, 105, 57, 0.49);
+  transform: translateY(-2px);
+  box-shadow: 0 11px 25px rgba(54, 37, 19, 0.1);
+}
+.xw-export-card:disabled { opacity: 0.42; cursor: not-allowed; }
+.xw-export-card__mark {
+  grid-row: span 2;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(128, 90, 50, 0.34);
+  color: #8e6339;
+  font: 500 17px/1 Georgia, serif;
+  align-self: start;
+  margin-top: 1px;
+}
+.xw-export-card b {
+  font: 600 14px/1.4 "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  letter-spacing: 0.01em;
+}
+.xw-export-card small { color: rgba(34, 42, 58, 0.52); font-size: 11px; line-height: 1.4; }
+.xw-export-progress { margin-top: 19px; }
+.xw-export-bar {
+  height: 2px;
+  width: 100%;
+  margin: 14px 0 10px;
+  background: rgba(58, 51, 42, 0.15);
+  overflow: hidden;
+  border-radius: 3px;
+}
+.xw-export-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #c39155, #22304b); transition: width 0.3s ease; }
+#exportStatus { margin: 9px 0 0; color: rgba(28, 37, 54, 0.68); font-size: 12px; line-height: 1.65; }
+.xw-export-result { margin-top: 18px; padding-top: 17px; border-top: 1px solid rgba(76, 60, 40, 0.14); }
+.xw-export-preview-img,
+.xw-export-preview-video {
+  display: block;
+  max-width: 100%;
+  max-height: 31dvh;
+  margin: 0 auto;
+  border-radius: 8px;
+  box-shadow: 0 15px 35px rgba(20, 19, 24, 0.25);
+  background: #0b1020;
+}
+.xw-export-done { text-align: center; margin: 10px 0 0; color: rgba(28, 37, 54, 0.56); font-size: 11.5px; line-height: 1.6; }
+.xw-export-foot { margin: 17px 0 0; color: rgba(52, 47, 39, 0.47); font-size: 11px; line-height: 1.65; }
+body #xwModals .xw-confirm { width: min(440px, calc(100vw - 32px)); padding: 42px 38px 32px; }
+body #xwModals .xw-confirm .modal__lead { margin-bottom: 0; }
+
+/* ── focused photo controls ─────────────────────────────────── */
+.photo-dock {
+  position: fixed;
+  left: 50%;
+  bottom: max(28px, env(safe-area-inset-bottom));
+  z-index: 45;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  width: min(560px, calc(100vw - 32px));
+  padding: 11px 13px 11px 22px;
+  border-radius: 18px;
+  color: #f1eee7;
+  background: rgba(10, 16, 33, 0.72);
+  border: 1px solid rgba(246, 229, 198, 0.18);
+  box-shadow: 0 18px 54px rgba(0, 0, 0, 0.32), 0 1px 0 rgba(255, 255, 255, 0.08) inset;
+  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  backdrop-filter: blur(22px) saturate(1.2);
+  animation: xw-dock-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.photo-dock[hidden] { display: none; }
+@keyframes xw-dock-in { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.photo-dock__copy { min-width: 0; }
+.photo-dock__index { font: 500 12px/1 "Cormorant Garamond", Georgia, serif; letter-spacing: 0.16em; color: var(--xw-gold); }
+.photo-dock__meta { margin-left: 9px; color: rgba(237, 233, 223, 0.45); font-size: 10.5px; letter-spacing: 0.06em; }
+.photo-dock__caption { margin: 5px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: italic 500 19px/1.25 "Cormorant Garamond", "STSong", "Songti SC", serif; color: rgba(247, 242, 232, 0.95); }
+.photo-dock__actions { flex: none; display: flex; align-items: center; gap: 5px; }
+.photo-dock button { cursor: pointer; border: 1px solid rgba(243, 225, 195, 0.18); background: rgba(255, 255, 255, 0.04); color: #f3eee5; transition: background 0.2s, color 0.2s, border-color 0.2s; }
+.photo-dock button:hover { background: rgba(255, 255, 255, 0.13); border-color: rgba(243, 225, 195, 0.38); }
+.photo-dock button:focus-visible { outline: 2px solid var(--xw-gold); outline-offset: 2px; }
+.photo-dock__nav { width: 34px; height: 34px; border-radius: 50%; font: 300 23px/1 Georgia, serif; padding: 0 0 3px; }
+.photo-dock__close { min-height: 34px; padding: 0 15px; border-radius: 999px; font-size: 12px; }
+body.photo-open #toolbar,
+body.photo-open #titleBlock,
+body.photo-open .brandbar,
+body.photo-open #hint { opacity: 0; visibility: hidden; pointer-events: none; }
+body.ui-hidden .photo-dock { opacity: 0; pointer-events: none; }
+
+/* ── film-making veil ───────────────────────────────────────── */
+body.filming #toolbar,
+body.filming #titleBlock,
+body.filming .brandbar { opacity: 0.05; pointer-events: none; }
+body #filmModal.film-progress-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(3, 6, 15, 0.82);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  color: #f4eee3;
+}
+.xw-film-panel { position: relative; width: min(450px, 100%); padding: 35px 10px; text-align: center; }
+.xw-film-panel .xw-kicker { color: rgba(242, 211, 155, 0.72); letter-spacing: 0.22em; }
+.xw-film-panel h2 { margin: 15px 0 8px; font: 500 clamp(30px, 4vw, 42px)/1.3 "Cormorant Garamond", "STSong", "Songti SC", serif; }
+.xw-film-panel p { margin: 0; color: rgba(243, 239, 230, 0.68); font-size: 13px; line-height: 1.8; }
+.xw-film-panel small { display: block; margin-top: 17px; color: rgba(240, 235, 223, 0.43); font-size: 11px; line-height: 1.7; }
+.xw-film-panel .xw-export-bar { margin: 27px 0 10px; background: rgba(255, 255, 255, 0.13); }
+.xw-film-panel .xw-export-bar i { background: linear-gradient(90deg, #9dbde0, #f2d39b); }
+.xw-film-stars { position: relative; width: 80px; height: 80px; margin: 0 auto 25px; }
+.xw-film-stars i {
+  position: absolute;
+  inset: 29px;
+  display: block;
+  background: #ffe8b9;
+  clip-path: polygon(50% 0%, 61% 38%, 100% 50%, 61% 62%, 50% 100%, 39% 62%, 0% 50%, 39% 38%);
+  box-shadow: 0 0 25px #ffd99e;
+  animation: xw-star-orbit 3.4s linear infinite;
+  transform-origin: 50% 50%;
+}
+.xw-film-stars i:nth-child(2) { inset: 32px; background: #b7dcfb; animation-duration: 5.2s; animation-direction: reverse; opacity: 0.7; }
+.xw-film-stars i:nth-child(3) { inset: 35px; background: #ff9fba; animation-duration: 2.6s; animation-delay: -1.2s; opacity: 0.7; }
+@keyframes xw-star-orbit {
+  from { transform: rotate(0deg) translateX(18px) rotate(0deg) scale(0.55); }
+  to { transform: rotate(360deg) translateX(18px) rotate(-360deg) scale(0.55); }
+}
+
+/* ── drag hint & shared state ───────────────────────────────── */
+body.is-dragover::after {
+  content: "松开，把这一段回忆挂到树上";
+  position: fixed;
+  inset: 18px;
+  z-index: 150;
+  display: grid;
+  place-items: center;
+  border: 1px dashed rgba(242, 211, 155, 0.72);
+  border-radius: 26px;
+  background: rgba(6, 11, 26, 0.82);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #f3e6cb;
+  font: 500 24px/1.5 "Cormorant Garamond", "STSong", "Songti SC", serif;
+  letter-spacing: 0.05em;
+  pointer-events: none;
+}
+body.modal-open { overflow: hidden; }
+/* The experience is authored in one voice (Chinese UI + English calligraphy).
+   Keep the legacy language toggle out of the finished top bar. */
+body #btnLang { display: none !important; }
+
+/* ── the private little album inside the studio drawer ─────── */
+.xw-memory-manager {
+  margin-top: 16px;
+  padding-top: 15px;
+  border-top: 1px solid rgba(255, 255, 255, 0.085);
+}
+.xw-memory-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.xw-memory-head .xw-kicker { color: rgba(237, 235, 230, 0.5); }
+.xw-memory-head > span { font-size: 10.5px; color: rgba(239, 234, 223, 0.36); letter-spacing: 0.08em; }
+.xw-memory-manager .empty-state { margin: 9px 0 2px; color: rgba(239, 235, 226, 0.46); font-size: 11.5px; line-height: 1.75; }
+.xw-memory-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 11px;
+  max-height: 320px;
+  overflow: auto;
+  padding-right: 2px;
+}
+.xw-memory-card { min-width: 0; position: relative; display: flex; flex-direction: column; gap: 5px; }
+.xw-memory-card img {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: center 35%;
+  display: block;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 241, 212, 0.24);
+  background: #0e1528;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.2);
+}
+.xw-memory-caption {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-bottom-color: rgba(255, 255, 255, 0.13);
+  background: transparent;
+  color: rgba(244, 238, 228, 0.82);
+  font: 500 11px/1.45 "Cormorant Garamond", "STSong", "Songti SC", serif;
+  padding: 3px 2px;
+  outline: none;
+  text-align: center;
+  border-radius: 4px 4px 0 0;
+  transition: background 0.2s, border-color 0.2s;
+}
+.xw-memory-caption:focus { background: rgba(255, 255, 255, 0.08); border-color: rgba(242, 211, 155, 0.45); }
+.xw-memory-caption::placeholder { color: rgba(241, 236, 227, 0.3); }
+.xw-memory-remove {
+  align-self: center;
+  margin-top: -2px;
+  border: 0;
+  background: transparent;
+  color: rgba(243, 232, 214, 0.33);
+  font-size: 10px;
+  padding: 2px 6px;
+  cursor: pointer;
+  border-radius: 999px;
+  transition: color 0.2s, background 0.2s;
+}
+.xw-memory-remove:hover { color: #ffc1cb; background: rgba(201, 76, 100, 0.17); }
+.xw-memory-remove:focus-visible { outline: 2px solid var(--xw-gold); outline-offset: 2px; }
+
+@media (max-width: 620px) {
+  body #xwModals .modal { padding: 12px; align-items: center; }
+  body #xwModals .modal__dialog,
+  body #xwModals .xw-wish-dialog,
+  body #xwModals .xw-wish-reader,
+  body #xwModals .xw-export-dialog,
+  body #xwModals .xw-confirm {
+    width: 100%;
+    max-height: calc(100dvh - 24px);
+    padding: 33px 23px 25px;
+    border-radius: 19px;
+  }
+  body #xwModals .modal__dialog::before { inset: 8px; border-radius: 13px; }
+  body #xwModals .modal__close { top: 11px; right: 11px; width: 34px; height: 34px; }
+  body #xwModals .modal__title { font-size: 29px; padding-right: 20px; }
+  body #xwModals .modal__lead { font-size: 13px; margin-bottom: 18px; }
+  .xw-export-grid { gap: 8px; }
+  .xw-export-card { grid-template-columns: 26px 1fr; padding: 11px 10px; column-gap: 7px; }
+  .xw-export-card__mark { width: 26px; height: 26px; font-size: 14px; }
+  .xw-export-card b { font-size: 12px; }
+  .xw-export-card small { font-size: 10px; }
+  .xw-export-preview-img, .xw-export-preview-video { max-height: 33dvh; }
+  body #xwModals .xw-wish-reader blockquote { margin: 10px 3px 12px; }
+  .photo-dock { bottom: max(14px, env(safe-area-inset-bottom)); gap: 9px; padding: 10px 10px 10px 15px; border-radius: 15px; width: calc(100vw - 20px); }
+  .photo-dock__caption { font-size: 16px; }
+  .photo-dock__meta { display: none; }
+  .photo-dock__nav { width: 31px; height: 31px; }
+  .photo-dock__close { padding: 0 11px; }
+}
+@media (max-width: 430px) {
+  .xw-export-grid { grid-template-columns: 1fr; }
+  body #xwModals .modal { align-items: flex-end; padding: 8px; }
+  body #xwModals .modal__dialog { max-height: calc(100dvh - 16px); border-radius: 20px; }
+  body #xwModals .xw-export-dialog .modal__title { font-size: 26px; }
+}
+@media (max-width: 620px) {
+  #titleBlock::before {
+    content: "轻点标题或名字，可改字";
+    display: block;
+    position: absolute;
+    top: -19px;
+    left: 3px;
+    color: rgba(239, 235, 226, 0.64);
+    font: 500 11px/1.3 "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    letter-spacing: 0.08em;
+    pointer-events: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body #xwModals .modal__dialog,
+  .photo-dock,
+  .xw-film-stars i { animation: none !important; }
+  .xw-export-bar i { transition: none !important; }
+  body #xwModals .btn-primary:hover,
+  .xw-export-card:hover:not(:disabled) { transform: none; }
+}

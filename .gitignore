@@ -1,0 +1,11 @@
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+.playwright/
+artifacts/
+.ptc-repl-*.js
+demo-work/
+.impeccable/
+docs/game-progress.md

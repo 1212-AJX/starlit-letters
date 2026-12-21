@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>星愿来信 · Letters of Starlight</title>
+  <meta name="description" content="《星愿来信》是一封写在冬夜里的 3D 互动来信：把珍贵的回忆挂上星光圣诞树，把心里的话折成一只明信片，寄往来年的雪夜。所有照片与心愿都只留在此设备。" />
+  <meta name="theme-color" content="#070B1D" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23070B1D'/%3E%3Crect x='12' y='20' width='40' height='28' rx='4' fill='none' stroke='%23F2D39B' stroke-width='2.6'/%3E%3Cpath d='M13 22l19 14 19-14' fill='none' stroke='%23F2D39B' stroke-width='2.6' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='36' r='7' fill='%23C94C64'/%3E%3Cpath d='M32 31.5l1.4 3 3.3.4-2.4 2.3.6 3.3L32 38.9l-2.9 1.6.6-3.3-2.4-2.3 3.3-.4z' fill='%23F2D39B'/%3E%3C/svg%3E" />
+  <link href="fonts/fonts.css" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/ui.css" />
+  <link rel="stylesheet" href="css/extras.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- ============ original inline icon set (self-drawn, no external assets) ============ -->
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-star4" viewBox="0 0 24 24"><path d="M12 2.2c.66 5.5 4.3 9.14 9.8 9.8-5.5.66-9.14 4.3-9.8 9.8-.66-5.5-4.3-9.14-9.8-9.8 5.5-.66 9.14-4.3 9.8-9.8Z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.4 12c2.3-4 5.7-6.1 9.6-6.1s7.3 2.1 9.6 6.1c-2.3 4-5.7 6.1-9.6 6.1S4.7 16 2.4 12Z"/><circle cx="12" cy="12" r="2.7"/></symbol>
+      <symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></symbol>
+      <symbol id="i-morph" viewBox="0 0 24 24"><path d="M12 2.8c.55 4 2.65 6.05 6.6 6.6-3.95.55-6.05 2.65-6.6 6.65-.55-4-2.65-6.1-6.6-6.65 3.95-.55 6.05-2.6 6.6-6.6Z"/><circle cx="5" cy="17.6" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="20" r="1.15" fill="currentColor" stroke="none"/><circle cx="19" cy="17.6" r="1.15" fill="currentColor" stroke="none"/><path d="M3.6 13.4c-.9-1.5-1.1-3.3-.4-5M20.4 13.4c.9-1.5 1.1-3.3.4-5" stroke-opacity=".55"/></symbol>
+      <symbol id="i-studio" viewBox="0 0 24 24"><rect x="7.2" y="3.4" width="13" height="15" rx="2.3"/><path d="M16.8 21H6.2A2.4 2.4 0 0 1 3.8 18.6V7.6"/><circle cx="11" cy="7.6" r="1.35"/><path d="M7.8 15.2l3.2-3.2 2.4 2.3 1.8-1.7 4.1 4"/></symbol>
+      <symbol id="i-wish" viewBox="0 0 24 24"><path d="M14.2 2.8c.5 3.4 2.2 5.1 5.6 5.6-3.4.5-5.1 2.2-5.6 5.6-.5-3.4-2.2-5.1-5.6-5.6 3.4-.5 5.1-2.2 5.6-5.6Z"/><path d="M3.6 20.4l5.6-5.6M4.4 13.4l6.2 6.2M10.4 20.4l2.6-2.6"/><circle cx="5.2" cy="6.2" r="1" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="M3.5 7.2h8.8M16.6 7.2h3.9M3.5 16.8h3.9M11.7 16.8h8.8"/><circle cx="14.5" cy="7.2" r="2.2"/><circle cx="9.6" cy="16.8" r="2.2"/></symbol>
+      <symbol id="i-postcard" viewBox="0 0 24 24"><rect x="2.8" y="5.4" width="18.4" height="13.6" rx="2.6"/><path d="M3.8 7.5 12 13.6l8.2-6.1"/><circle cx="12" cy="14.6" r="1.6" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-scene" viewBox="0 0 24 24"><path d="M12 3 16.6 9.6H7.4L12 3Z"/><path d="M8.9 9.8h6.2l3.1 5.2H5.8l3.1-5.2Z"/><path d="M12 15.2v4.2M9.2 19.6h5.6"/><path d="M18.8 3.6l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6z" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-photos" viewBox="0 0 24 24"><rect x="3.4" y="5" width="17.2" height="14" rx="2.6"/><circle cx="8.4" cy="9.6" r="1.45"/><path d="M4 16.4l4.4-3.9 3.1 2.8 2.5-2.2 5.1 4.3"/></symbol>
+      <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 17.6V5.9l9.6-1.8v11.3"/><ellipse cx="6.5" cy="17.8" rx="2.6" ry="2.1"/><ellipse cx="16.1" cy="15.6" rx="2.6" ry="2.1"/></symbol>
+      <symbol id="i-gesture" viewBox="0 0 24 24"><path d="M8.2 12.4V6.7a1.4 1.4 0 0 1 2.8 0v4.2M11 11V5.2a1.4 1.4 0 0 1 2.8 0v5.8M13.8 11V5.9a1.4 1.4 0 0 1 2.8 0v5.8M16.6 11.8V8.3a1.4 1.4 0 0 1 2.8 0v5.5c0 4.2-2.7 7-6.8 7-3.4 0-5.5-1.8-6.9-5.1l-2-4.6a1.5 1.5 0 0 1 2.7-1.2l1.8 3.4"/></symbol>
+      <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="5.4" width="18" height="13.2" rx="2.6"/><path d="M3.5 9.4h17M3.5 14.6h17M7.5 5.8v12.4M16.5 5.8v12.4"/></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 12h2M10 12h10M4 17h7M15 17h5"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="13" cy="17" r="2"/></symbol>
+      <symbol id="i-hand-fist" viewBox="0 0 24 24"><rect x="5.4" y="6.2" width="13.4" height="12.6" rx="5.4"/><path d="M9.3 10.2v3.4M12 9.8v3.8M14.7 10.2v3.4M4.8 13.4c-.9.4-1.4 1.3-1.2 2.4.2 1.4 1.3 2.3 2.8 2.1"/></symbol>
+      <symbol id="i-hand-open" viewBox="0 0 24 24"><path d="M7.6 12.6V7a1.4 1.4 0 0 1 2.8 0v4.3M10.4 11.2V5.4a1.4 1.4 0 0 1 2.8 0v5.8M13.2 11.2V6a1.4 1.4 0 0 1 2.8 0v5.6M16 12V8.4a1.4 1.4 0 0 1 2.8 0v5.4c0 4.1-2.6 6.8-6.6 6.8-3.3 0-5.2-1.7-6.6-4.9l-2-4.5a1.5 1.5 0 0 1 2.7-1.2l1.3 2.6"/></symbol>
+      <symbol id="i-hand-move" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><ellipse cx="12" cy="12" rx="9.2" ry="3.8" transform="rotate(-28 12 12)"/><circle cx="19.1" cy="7.9" r="1.05" fill="currentColor" stroke="none"/><path d="M4.4 5.2 2.8 6.9l2 1.4" /></symbol>
+      <symbol id="i-hand-pinch" viewBox="0 0 24 24"><path d="M4.8 4.6c2.7.6 4.5 2.5 5.1 5.2M19.2 4.6c-2.7.6-4.5 2.5-5.1 5.2M5.8 19.4c2.6-.7 4.1-2.2 4.8-4.6M18.2 19.4c-2.6-.7-4.1-2.2-4.8-4.6"/><circle cx="12" cy="12.2" r="1.8" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3.5 7h3.1c4.6 0 6.2 10 10.8 10h3.1M17.6 14.1l3 2.9-3 2.9M3.5 17h3.1c1.6 0 2.8-1.2 3.7-2.7M13.7 9.8C14.6 8.2 15.8 7 17.4 7h3.1M17.6 4.1l3 2.9-3 2.9"/></symbol>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="M8.6 5.2 4.4 9.4l4.2 4.2"/><path d="M4.8 9.4h9.3a5.1 5.1 0 0 1 0 10.2H9.4"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.4 7h15.2M9.2 7V4.8h5.6V7M6.5 7l.9 12.1a1.6 1.6 0 0 0 1.6 1.4h6a1.6 1.6 0 0 0 1.6-1.4L17.5 7M10 11v6M14 11v6"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.4" width="14" height="9.8" rx="2.5"/><path d="M8.2 10.4V8a3.8 3.8 0 0 1 7.6 0v2.4"/><circle cx="12" cy="15.2" r="1.2" fill="currentColor" stroke="none"/></symbol>
+      <symbol id="i-volume" viewBox="0 0 24 24"><path d="M3.6 9.6v4.8h3.5l4.8 3.8V5.8l-4.8 3.8H3.6Z"/><path d="M15.6 9.4a3.8 3.8 0 0 1 0 5.2"/></symbol>
+      <symbol id="i-volume-hi" viewBox="0 0 24 24"><path d="M3.6 9.6v4.8h3.5l4.8 3.8V5.8l-4.8 3.8H3.6Z"/><path d="M15.2 9.3a4 4 0 0 1 0 5.4M18 6.9a7.5 7.5 0 0 1 0 10.2"/></symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6.5 9.2 12 14.8l5.5-5.6"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.8 12.6 9.6 17.4 19.2 6.8"/></symbol>
+      <symbol id="i-mail" viewBox="0 0 24 24"><rect x="2.8" y="5.2" width="18.4" height="13.6" rx="2.6"/><path d="M3.8 7.3 12 13.5l8.2-6.2"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- ============ 3D scene + atmosphere ============ -->
+  <canvas id="scene" aria-label="3D 星光圣诞树场景"></canvas>
+  <div class="atmosphere" aria-hidden="true">
+    <svg class="atmosphere__chart" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+      <g fill="none" stroke="#8DBDD5" stroke-width="1">
+        <circle cx="1116" cy="392" r="318" opacity=".065"/>
+        <circle cx="1116" cy="392" r="418" stroke-dasharray="1 11" opacity=".09"/>
+        <ellipse cx="720" cy="566" rx="540" ry="176" opacity=".045" transform="rotate(-12 720 566)"/>
+        <path d="M296 302C226 312 172 344 112 404" stroke="#F2D39B" stroke-dasharray="1.5 8" opacity=".3"/>
+        <path d="M716 88C766 56 830 52 884 72" stroke="#8DBDD5" stroke-dasharray="1.5 8" opacity=".26"/>
+      </g>
+      <g fill="none" stroke="#8DBDD5" stroke-width=".9" opacity=".28">
+        <path d="M338 164 402 122 462 170 436 242 364 230Z"/>
+        <path d="M402 122 436 242M338 164 462 170"/>
+      </g>
+      <g fill="#EFF5F1">
+        <circle cx="338" cy="164" r="2.1" opacity=".72"/>
+        <circle cx="402" cy="122" r="1.5" opacity=".62"/>
+        <circle cx="462" cy="170" r="1.7" opacity=".55"/>
+        <circle cx="436" cy="242" r="1.4" opacity=".6"/>
+        <circle cx="364" cy="230" r="1.3" opacity=".5"/>
+        <circle cx="268" cy="262" r="1.2" opacity=".5"/>
+        <circle cx="520" cy="96" r="1.4" opacity=".55"/>
+        <circle cx="604" cy="176" r="1.1" opacity=".45"/>
+        <circle cx="112" cy="148" r="1.2" opacity=".42"/>
+        <circle cx="946" cy="122" r="1.4" opacity=".5"/>
+        <circle cx="1010" cy="70" r="1" opacity=".4"/>
+        <circle cx="150" cy="476" r="1.2" opacity=".4"/>
+        <circle cx="96" cy="600" r="1" opacity=".36"/>
+        <circle cx="1322" cy="700" r="1.3" opacity=".38"/>
+        <circle cx="1246" cy="846" r="1.1" opacity=".32"/>
+        <circle cx="210" cy="736" r="1" opacity=".34"/>
+      </g>
+      <g fill="#F2D39B">
+        <path d="M548 150c.5-3.6 1.9-5 5.5-5.5-3.6-.5-5-1.9-5.5-5.5-.5 3.6-1.9 5-5.5 5.5 3.6.5 5 1.9 5.5 5.5Z" opacity=".7"/>
+        <path d="M1006 216c.4-2.8 1.5-3.9 4.3-4.3-2.8-.4-3.9-1.5-4.3-4.3-.4 2.8-1.5 3.9-4.3 4.3 2.8.4 3.9 1.5 4.3 4.3Z" opacity=".55"/>
+        <path d="M168 342c.4-2.4 1.3-3.3 3.7-3.7-2.4-.4-3.3-1.3-3.7-3.7-.4 2.4-1.3 3.3-3.7 3.7 2.4.4 3.3 1.3 3.7 3.7Z" opacity=".5"/>
+        <circle cx="306" cy="316" r="1.5" opacity=".7"/>
+        <circle cx="878" cy="70" r="1.5" opacity=".7"/>
+        <path d="M244 286c19-15 41-22 66-26" fill="none" stroke="#F2D39B" stroke-width=".9" opacity=".42"/>
+      </g>
+    </svg>
+  </div>
+  <div class="vignette" id="vignette"></div>
+
+  <!-- ============ top HUD: brand · hint · utilities · countdown ============ -->
+  <header class="hud-top">
+    <div class="brand brandbar" id="brand">
+      <svg class="brand__seal" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="22.4" fill="rgba(7,11,29,.55)" stroke="currentColor" stroke-opacity=".4" stroke-width="1"/>
+        <circle cx="24" cy="24" r="18.6" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width=".8" stroke-dasharray="1.5 3.4"/>
+        <g transform="rotate(-7 24 24)">
+          <rect x="11.4" y="16.6" width="25.2" height="17.6" rx="2.5" fill="rgba(7,11,29,.78)" stroke="currentColor" stroke-width="1.25"/>
+          <path d="M12.4 18.2 24 27l11.6-8.8" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/>
+          <circle cx="24" cy="27.4" r="4.7" fill="#C94C64"/>
+          <path d="M24 24.6l.83 2.02 2.17.18-1.65 1.42.5 2.12-1.85-1.1-1.85 1.1.5-2.12-1.65-1.42 2.17-.18z" fill="#F6DDAE"/>
+        </g>
+        <path d="M24 1.8l1.2 3 3 1.2-3 1.2L24 10.4l-1.2-3-3-1.2 3-1.2z" fill="currentColor"/>
+      </svg>
+      <div class="brand__text">
+        <span class="brand__name">星愿来信</span>
+        <span class="brand__sub">STARLIT LETTERS</span>
+        <p class="brand__to">
+          <span class="brand__to-label">致</span>
+          <span id="recipient" contenteditable="true" spellcheck="false" role="textbox" aria-label="收件人，可点击修改" data-maxlength="12">亲爱的你</span>
+          <svg class="brand__pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.2L16.4 4.4a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.2 19 4 20Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M14.6 6.2l3.2 3.2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+        </p>
+      </div>
+    </div>
+
+    <div class="hint" id="hint"><span data-i18n="hint">拖拽旋转 · 滚轮缩放 · 点照片放大 · 双击或按空格切换树和星河 · 标题可以直接点击修改</span></div>
+
+    <nav class="topbar" id="topbar" aria-label="快捷操作">
+      <button class="icon-btn icon-btn--lang" id="btnLang" type="button" data-i18n-title="langTip">EN</button>
+      <button class="icon-btn" id="btnHide" type="button" data-i18n-title="hideTip" aria-label="隐藏界面">
+        <svg aria-hidden="true"><use href="#i-eye"/></svg>
+      </button>
+      <button class="icon-btn" id="btnFull" type="button" data-i18n-title="fullTip" aria-label="全屏">
+        <svg aria-hidden="true"><use href="#i-expand"/></svg>
+      </button>
+    </nav>
+
+    <div class="countdown" id="countdown" role="timer" aria-live="off" aria-label="距离圣诞节的倒计时">
+      <span class="countdown__eyebrow">
+        <svg aria-hidden="true"><use href="#i-star4"/></svg>
+        <span id="countdownLabel">距离圣诞</span>
+        <em>Until Christmas</em>
+      </span>
+      <span class="countdown__clock">
+        <span class="cd"><b class="cd__value" id="cdDays" data-cd="days">--</b><small class="cd__unit">天</small></span>
+        <span class="cd__sep" aria-hidden="true">:</span>
+        <span class="cd"><b class="cd__value" id="cdHours" data-cd="hours">--</b><small class="cd__unit">时</small></span>
+        <span class="cd__sep" aria-hidden="true">:</span>
+        <span class="cd"><b class="cd__value" id="cdMinutes" data-cd="minutes">--</b><small class="cd__unit">分</small></span>
+        <span class="cd__sep" aria-hidden="true">:</span>
+        <span class="cd"><b class="cd__value" id="cdSeconds" data-cd="seconds">--</b><small class="cd__unit">秒</small></span>
+      </span>
+    </div>
+  </header>
+
+  <!-- ============ lower-left calligraphy title ============ -->
+  <header class="title-block" id="titleBlock">
+    <h1 id="title" contenteditable="true" spellcheck="false" role="textbox" aria-label="主标题，可点击修改">Merry Christmas</h1>
+    <div class="title-block__foot">
+      <p id="subtitle" contenteditable="true" spellcheck="false" role="textbox" aria-label="副标题，可点击修改">把这一年的光，都挂在树上</p>
+      <svg class="postmark" viewBox="0 0 132 132" aria-hidden="true">
+        <defs>
+          <path id="pmTop" d="M 21 68 A 45 45 0 0 1 111 68"/>
+          <path id="pmBottom" d="M 26 68 A 40 40 0 0 0 106 68"/>
+        </defs>
+        <circle cx="66" cy="66" r="59" fill="none" stroke="currentColor" stroke-width="1.1"/>
+        <circle cx="66" cy="66" r="42" fill="none" stroke="currentColor" stroke-width=".7" stroke-dasharray="1.5 3.8"/>
+        <text class="postmark__text postmark__text--top" aria-hidden="true"><textPath href="#pmTop" startOffset="50%" text-anchor="middle">STARLIT LETTERS · 25 DEC</textPath></text>
+        <text class="postmark__text postmark__text--bottom" aria-hidden="true"><textPath href="#pmBottom" startOffset="50%" text-anchor="middle">FROM THE WINTER NIGHT</textPath></text>
+        <path d="M66 51.6l4.5 9.3 10.2.9-7.7 6.8 2.3 10.1-9.3-5.4-9.3 5.4 2.3-10.1-7.7-6.8 10.2-.9z" fill="currentColor" stroke="none"/>
+        <circle cx="48.5" cy="77.5" r="1.2" fill="currentColor" stroke="none"/>
+        <circle cx="83.5" cy="77.5" r="1.2" fill="currentColor" stroke="none"/>
+      </svg>
+    </div>
+    <svg class="flourish" viewBox="0 0 268 22" aria-hidden="true">
+      <path d="M2 12.5c30-7 54 6 86 .6 27-4.6 44-8.6 74-3.6 27 4.4 50 6.6 76 1.6" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
+      <path d="M244 11l4-6 4 6-4 6z" fill="currentColor"/>
+      <circle cx="232" cy="11.2" r="1.3" fill="currentColor"/>
+      <circle cx="259" cy="10.6" r=".9" fill="currentColor" opacity=".55"/>
+    </svg>
+  </header>
+
+  <!-- ============ bottom capsule toolbar (six core actions) ============ -->
+  <nav class="toolbar dock-wrap" id="toolbar" aria-label="星愿工具栏">
+    <button class="dock-item" id="btnMorph" type="button" data-action="morph" aria-label="聚散：在圣诞树与星河之间切换" title="聚散 · 树与星河">
+      <svg class="dock-icon" aria-hidden="true"><use href="#i-morph"/></svg>
+      <span class="dock-label" data-morph-label>聚散</span>
+    </button>
+    <button class="dock-item" id="btnStudio" type="button" data-action="studio" aria-label="打开回忆相册" title="回忆相册">
+      <svg class="dock-icon" aria-hidden="true"><use href="#i-studio"/></svg>
+      <span class="dock-label">回忆</span>
+    </button>
+    <button class="dock-item" id="btnWish" type="button" data-action="wish" aria-label="写下一张心愿签" title="许一个心愿">
+      <svg class="dock-icon" aria-hidden="true"><use href="#i-wish"/></svg>
+      <span class="dock-label">许愿</span>
+    </button>
+    <span class="dock-rule" aria-hidden="true"></span>
+    <button class="dock-item dock-item--sound" id="btnPlay" type="button" data-action="sound" aria-label="播放或暂停音乐" title="声音 · 播放 / 暂停">播放</button>
+    <button class="dock-item" id="btnPanel" type="button" aria-label="打开或收起设置抽屉" aria-controls="panel" aria-expanded="true" title="星愿工坊设置">
+      <svg class="dock-icon" aria-hidden="true"><use href="#i-settings"/></svg>
+      <span class="dock-label">设置</span>
+    </button>
+    <span class="dock-rule" aria-hidden="true"></span>
+    <button class="dock-item dock-item--primary" id="btnPostcard" type="button" data-action="postcard" aria-label="把这一刻制成一张明信片" title="寄一张明信片">
+      <svg class="dock-icon" aria-hidden="true"><use href="#i-postcard"/></svg>
+      <span class="dock-label">明信片</span>
+    </button>
+  </nav>
+
+  <!-- ============ right drawer / mobile bottom sheet ============ -->
+  <aside class="panel" id="panel" aria-label="星愿工坊">
+    <header class="panel__head">
+      <div class="panel__titles">
+        <span class="panel__eyebrow">THE STARLIT ATELIER</span>
+        <div class="panel__name">星愿工坊</div>
+        <p class="panel__sub">把回忆挂上枝头，把愿望寄往星夜。</p>
+      </div>
+      <button class="panel__close" id="btnPanelClose" type="button" data-action="settings" aria-label="收起设置" title="收起设置">
+        <svg aria-hidden="true"><use href="#i-close"/></svg>
+      </button>
+    </header>
+    <div class="panel__rule" aria-hidden="true"><i></i><svg><use href="#i-star4"/></svg><i></i></div>
+
+    <div class="panel__body">
+      <!-- 场景 -->
+      <section class="drawer-section" aria-labelledby="secScene" data-section="scene">
+        <div class="sec-head">
+          <span class="sec-ico" aria-hidden="true"><svg><use href="#i-scene"/></svg></span>
+          <h2 class="sec-title" id="secScene"><span data-i18n="sceneTitle">场景</span></h2>
+          <span class="sec-en" aria-hidden="true">SCENE</span>
+        </div>
+        <div class="row two">
+          <button class="btn btn-mode btn-mode--tree" id="btnTree" type="button" data-i18n="tree">聚成圣诞树</button>
+          <button class="btn btn-mode btn-mode--galaxy" id="btnGalaxy" type="button" data-i18n="galaxy">散成星河</button>
+        </div>
+        <!-- 主题切换已由新版整合方案移除；保留空容器 #themes 仅作旧版 ID 兼容 -->
+        <div class="themes" id="themes" hidden></div>
+      </section>
+
+      <!-- 回忆照片 -->
+      <section class="drawer-section" aria-labelledby="secPhotos" data-section="memories">
+        <div class="sec-head">
+          <span class="sec-ico" aria-hidden="true"><svg><use href="#i-photos"/></svg></span>
+          <h2 class="sec-title" id="secPhotos"><span data-i18n="photosTitle">回忆照片</span></h2>
+          <em class="sec-meta" id="photoCount"></em>
+        </div>
+        <label class="upload-zone" for="inputPhotos">
+          <input class="file-ghost" type="file" id="inputPhotos" accept="image/*" multiple />
+          <span class="upload-zone__ico" aria-hidden="true"><svg><use href="#i-plus"/></svg></span>
+          <span class="upload-zone__text">
+            <span class="upload-zone__main" data-i18n="uploadPhotos">上传照片（可多选）</span>
+            <small>JPG / PNG / WebP · 只留在此设备</small>
+          </span>
+          <svg class="upload-zone__arrow" aria-hidden="true"><use href="#i-chevron"/></svg>
+        </label>
+        <div class="row two">
+          <button class="btn" id="btnRandom" type="button">
+            <svg aria-hidden="true"><use href="#i-shuffle"/></svg><span data-i18n="randomPhoto">抽一张回忆</span>
+          </button>
+          <button class="btn" id="btnBack" type="button">
+            <svg aria-hidden="true"><use href="#i-back"/></svg><span data-i18n="putBack">放回去</span>
+          </button>
+        </div>
+        <button class="link" id="btnClear" type="button">
+          <svg aria-hidden="true"><use href="#i-trash"/></svg><span data-i18n="clearPhotos">清空我上传的照片</span>
+        </button>
+        <div class="note-row">
+          <svg aria-hidden="true"><use href="#i-lock"/></svg>
+          <p class="note" data-i18n="privacyNote">照片只保存在你自己的浏览器里，不会上传到任何服务器。</p>
+        </div>
+      </section>
+
+      <!-- 音乐 -->
+      <section class="drawer-section" aria-labelledby="secMusic">
+        <div class="sec-head">
+          <span class="sec-ico" aria-hidden="true"><svg><use href="#i-music"/></svg></span>
+          <h2 class="sec-title" id="secMusic"><span data-i18n="musicTitle">音乐</span></h2>
+          <em class="sec-meta sec-meta--track" id="trackName"></em>
+        </div>
+        <div class="track-card">
+          <span class="track-card__art" aria-hidden="true"><svg><use href="#i-star4"/></svg></span>
+          <div class="track-card__meta">
+            <span class="track-card__label">NOW IN THE AIR</span>
+            <span class="track-card__hint">八音盒在雪夜里慢慢转动</span>
+          </div>
+          <span class="equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        </div>
+        <div class="opt-row range-row">
+          <svg class="range-row__ico" aria-hidden="true"><use href="#i-volume"/></svg>
+          <label class="range-row__label" for="volumeRange">音量</label>
+          <input class="range" type="range" id="volumeRange" min="0" max="100" step="1" value="70" aria-label="音量" />
+          <svg class="range-row__ico range-row__ico--hi" aria-hidden="true"><use href="#i-volume-hi"/></svg>
+        </div>
+        <div class="row">
+          <label class="btn upload wide" for="inputMusic">
+            <input class="file-ghost" type="file" id="inputMusic" accept="audio/*" />
+            <svg aria-hidden="true"><use href="#i-music"/></svg><span data-i18n="uploadMusic">换成我的音乐</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- 手势 -->
+      <section class="drawer-section" aria-labelledby="secGesture">
+        <div class="sec-head">
+          <span class="sec-ico" aria-hidden="true"><svg><use href="#i-gesture"/></svg></span>
+          <h2 class="sec-title" id="secGesture"><span data-i18n="gestureTitle">手势控制</span></h2>
+          <span class="sec-en" aria-hidden="true">GESTURES</span>
+        </div>
+        <button class="btn btn-cam wide" id="btnCam" type="button" data-i18n="camOn">打开摄像头</button>
+        <p class="status" id="camStatus" role="status"></p>
+        <ul class="legend">
+          <li><span class="legend__ico" aria-hidden="true"><svg><use href="#i-hand-fist"/></svg></span><span data-i18n="gFist">握拳：聚成圣诞树</span></li>
+          <li><span class="legend__ico" aria-hidden="true"><svg><use href="#i-hand-open"/></svg></span><span data-i18n="gOpen">张开手：散成星河</span></li>
+          <li><span class="legend__ico" aria-hidden="true"><svg><use href="#i-hand-move"/></svg></span><span data-i18n="gMove">移动手掌：旋转视角</span></li>
+          <li><span class="legend__ico" aria-hidden="true"><svg><use href="#i-hand-pinch"/></svg></span><span data-i18n="gPinch">捏合：抓一张照片放大，松开放回</span></li>
+        </ul>
+      </section>
+
+      <!-- 寄出这一晚（按钮打开整合 JS 的 exportModal：明信片 / 星动短片） -->
+      <section class="drawer-section" aria-labelledby="secRecord" data-section="export">
+        <div class="sec-head">
+          <span class="sec-ico" aria-hidden="true"><svg><use href="#i-mail"/></svg></span>
+          <h2 class="sec-title" id="secRecord"><span>寄出这一晚</span></h2>
+          <span class="sec-en" aria-hidden="true">KEEP THE NIGHT</span>
+        </div>
+        <p class="sublabel">把此刻的树与星河，做成一张高清明信片，或一段十秒的星动短片，寄给想念的人。</p>
+        <!-- legacy compatibility: app.js 旧版曾使用的角落显示选择器，保留 DOM 但不再展示 -->
+        <div class="themes rec-hand" id="recHand" role="group" aria-label="视频角落显示" hidden>
+          <button class="chip" type="button" data-hand="skeleton"><span data-i18n="recHandSkeleton">手势骨架</span></button>
+          <button class="chip" type="button" data-hand="video"><span data-i18n="recHandVideo">摄像头画面</span></button>
+          <button class="chip" type="button" data-hand="none"><span data-i18n="recHandNone">不显示</span></button>
+        </div>
+        <button class="btn wide record" id="btnRec" type="button">
+          <svg aria-hidden="true"><use href="#i-postcard"/></svg><span id="recLabel">制作明信片 / 星动短片</span>
+        </button>
+        <div class="note-row">
+          <svg aria-hidden="true"><use href="#i-lock"/></svg>
+          <p class="note">明信片与短片都在本机生成；照片、心愿与画面不会上传到任何服务器。</p>
+        </div>
+      </section>
+
+      <!-- 画面与体验偏好（新增静态控件，由整合 JS 绑定） -->
+      <section class="drawer-section" aria-labelledby="secPrefs" data-section="experience">
+        <div class="sec-head">
+          <span class="sec-ico" aria-hidden="true"><svg><use href="#i-sliders"/></svg></span>
+          <h2 class="sec-title" id="secPrefs"><span>体验偏好</span></h2>
+          <span class="sec-en" aria-hidden="true">EXPERIENCE</span>
+        </div>
+        <div class="opt-row">
+          <label class="opt-row__label" for="qualitySelect">
+            <span>画面质量</span>
+            <small>星光密度与渲染精度</small>
+          </label>
+          <span class="select-wrap">
+            <select class="select" id="qualitySelect" aria-label="画面质量">
+              <option value="auto" selected>自动</option>
+              <option value="high">精致 · 高</option>
+              <option value="balanced">均衡</option>
+              <option value="low">省电 · 低</option>
+            </select>
+            <svg aria-hidden="true"><use href="#i-chevron"/></svg>
+          </span>
+        </div>
+        <div class="opt-row">
+          <label class="opt-row__label" for="autoRotateToggle">
+            <span>自动环绕</span>
+            <small>让圣诞树缓缓转身</small>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="autoRotateToggle" checked />
+            <span class="switch__track" aria-hidden="true"><span class="switch__thumb"></span></span>
+          </label>
+        </div>
+      </section>
+    </div>
+
+    <footer class="panel__foot">
+      <svg aria-hidden="true"><use href="#i-lock"/></svg>
+      <span>回忆与心愿只留在此设备 · 无需联网上传</span>
+      <svg class="panel__foot-star" aria-hidden="true"><use href="#i-star4"/></svg>
+    </footer>
+  </aside>
+
+  <div class="drawer-scrim" data-action="settings" aria-hidden="true"></div>
+
+  <!-- ============ camera preview, hand cursor, toast ============ -->
+  <div class="cam" id="cam" hidden>
+    <video id="camVideo" playsinline muted></video>
+    <canvas id="camOverlay"></canvas>
+    <span class="cam__tag" aria-hidden="true"><i></i>LIVE</span>
+  </div>
+  <div class="hand-cursor" id="handCursor" aria-hidden="true"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- dynamic modals (JS) are appended here or to <body> -->
+  <div id="modalRoot"></div>
+
+  <!-- ============ first-load envelope scene ============ -->
+  <div class="loader" id="loader" role="status" aria-live="polite">
+    <div class="loader__inner">
+      <svg class="loader__scene" viewBox="0 0 320 320" aria-hidden="true">
+        <defs>
+          <radialGradient id="ldHalo" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#F2D39B" stop-opacity=".24"/>
+            <stop offset="46%" stop-color="#8DBDD5" stop-opacity=".10"/>
+            <stop offset="100%" stop-color="#8DBDD5" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="ldBody" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#1C3160"/>
+            <stop offset="1" stop-color="#0F1C40"/>
+          </linearGradient>
+          <linearGradient id="ldFlap" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#274176"/>
+            <stop offset="1" stop-color="#172A54"/>
+          </linearGradient>
+          <linearGradient id="ldPaper" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#FBF3E5"/>
+            <stop offset="1" stop-color="#EADCC4"/>
+          </linearGradient>
+          <linearGradient id="ldSeal" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#DE647C"/>
+            <stop offset="1" stop-color="#B33B55"/>
+          </linearGradient>
+        </defs>
+
+        <circle cx="160" cy="160" r="138" fill="url(#ldHalo)"/>
+        <circle cx="160" cy="160" r="126" fill="none" stroke="#8DBDD5" stroke-opacity=".14" stroke-width=".8"/>
+
+        <g class="loader__orbit loader__orbit--a">
+          <ellipse cx="160" cy="160" rx="132" ry="46" transform="rotate(-20 160 160)" fill="none" stroke="#8DBDD5" stroke-opacity=".42" stroke-width="1" stroke-dasharray="2 8"/>
+          <circle cx="272" cy="103" r="3.2" fill="#F2D39B"/>
+          <circle cx="272" cy="103" r="8" fill="#F2D39B" opacity=".14"/>
+        </g>
+        <g class="loader__orbit loader__orbit--b">
+          <ellipse cx="160" cy="160" rx="108" ry="32" transform="rotate(28 160 160)" fill="none" stroke="#F2D39B" stroke-opacity=".34" stroke-width="1" stroke-dasharray="1.5 7"/>
+          <circle cx="66" cy="202" r="2.4" fill="#8DBDD5"/>
+        </g>
+
+        <g class="loader__letter">
+          <path d="M113 154 160 116l47 38" fill="url(#ldFlap)" stroke="#F2D39B" stroke-opacity=".78" stroke-width="1.2" stroke-linejoin="round"/>
+          <g class="loader__note">
+            <rect x="128" y="98" width="64" height="66" rx="3" fill="url(#ldPaper)"/>
+            <path d="M138 111h34M138 118h44M138 125h28" stroke="#9C8A70" stroke-width="1.2" stroke-opacity=".6" stroke-linecap="round"/>
+            <path d="M174 136l2.5 5.5 5.8.6-4.3 3.9 1.2 5.7-5.2-3.1-5.2 3.1 1.2-5.7-4.3-3.9 5.8-.6z" fill="#C94C64" opacity=".88"/>
+          </g>
+          <path d="M112 152 160 190l48-38v60a7 7 0 0 1-7 7H119a7 7 0 0 1-7-7z" fill="url(#ldBody)" stroke="#F2D39B" stroke-opacity=".86" stroke-width="1.25" stroke-linejoin="round"/>
+          <path d="M113.5 153.5 160 189l46.5-35.5" fill="none" stroke="#F2D39B" stroke-opacity=".38" stroke-width="1"/>
+          <circle cx="160" cy="192" r="12" fill="url(#ldSeal)" stroke="#7E2437" stroke-opacity=".65" stroke-width="1"/>
+          <circle cx="160" cy="192" r="15.5" fill="none" stroke="#F2D39B" stroke-opacity=".25" stroke-width=".8"/>
+          <path d="M160 184.5l2.1 5.2 5.6.45-4.3 3.7 1.3 5.5-4.7-2.85-4.7 2.85 1.3-5.5-4.3-3.7 5.6-.45z" fill="#F8E3B8"/>
+        </g>
+
+        <g class="loader__stars" fill="#F2D39B">
+          <path class="ld-tw ld-tw--1" d="M76 96c.6-4.4 2.2-6 6.6-6.6-4.4-.6-6-2.2-6.6-6.6-.6 4.4-2.2 6-6.6 6.6 4.4.6 6 2.2 6.6 6.6Z"/>
+          <path class="ld-tw ld-tw--2" d="M248 84c.9-6.4 3.1-8.6 9.6-9.6-6.5-1-8.7-3.2-9.6-9.6-.9 6.4-3.1 8.6-9.6 9.6 6.5 1 8.7 3.2 9.6 9.6Z"/>
+          <path class="ld-tw ld-tw--3" d="M256 234c.5-3.6 1.9-5 5.5-5.5-3.6-.5-5-1.9-5.5-5.5-.5 3.6-1.9 5-5.5 5.5 3.6.5 5 1.9 5.5 5.5Z"/>
+          <path class="ld-tw ld-tw--4" d="M66 224c.55-4 2-5.5 6-6-4-.6-5.45-2.1-6-6-.55 3.9-2 5.4-6 6 4 .5 5.45 2 6 6Z"/>
+          <path class="ld-tw ld-tw--5" d="M160 42c.4-3 1.5-4.1 4.5-4.5-3-.4-4.1-1.5-4.5-4.5-.4 3-1.5 4.1-4.5 4.5 3 .4 4.1 1.5 4.5 4.5Z"/>
+          <circle cx="106" cy="62" r="1.5" opacity=".55"/>
+          <circle cx="222" cy="142" r="1.4" opacity=".5"/>
+          <circle cx="86" cy="166" r="1.2" opacity=".45"/>
+          <circle cx="206" cy="52" r="1.2" opacity=".45"/>
+        </g>
+      </svg>
+      <span class="loader__brand">星愿来信</span>
+      <p class="loader__text" data-i18n="loading">正在点亮星光</p>
+      <span class="loader__line" aria-hidden="true"><i></i></span>
+      <span class="loader__en" aria-hidden="true">LETTERS OF STARLIGHT</span>
+    </div>
+  </div>
+
+  <noscript>
+    <div class="noscript">《星愿来信》需要 JavaScript 与 WebGL 才能点亮这片星夜。</div>
+  </noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "starlit-letters",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "星愿来信 · A handcrafted 3D memory tree written in winter starlight.",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "check": "node --check js/app.js && node --check js/music.js && node --check js/hands.js && node --check js/demo-gallery.js && node --check js/gesture-core.js",
+    "test": "node --test tests"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

@@ -1,0 +1,228 @@
+{
+  "generatedAt": "2026-12-21T12:40:09.022Z",
+  "url": "http://127.0.0.1:4173",
+  "chrome": "installed Chrome (Playwright Core)",
+  "fps": 240.1,
+  "results": [
+    {
+      "name": "10 original demo memories are mounted",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "panel starts closed so the first view stays cinematic",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "six dock actions are visible",
+      "ok": true,
+      "detail": "散成星河 / 回忆 / 许愿 / 声音 / 设置 / 明信片"
+    },
+    {
+      "name": "no runtime errors after boot",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "high-quality render loop is fluid on this Chrome",
+      "ok": true,
+      "detail": "240.1 fps, ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "name": "the tree scatters into the galaxy",
+      "ok": true,
+      "detail": "{\"mode\":\"galaxy\",\"mix\":1}"
+    },
+    {
+      "name": "a mid-transition reversal turns cleanly back toward the galaxy",
+      "ok": true,
+      "detail": "{\"mode\":\"galaxy\",\"mix\":1}"
+    },
+    {
+      "name": "clicking a photo lifts it into the centre",
+      "ok": true,
+      "detail": "{\"caption\":\"松间一盏灯\",\"dock\":true}"
+    },
+    {
+      "name": "the photo dock turns to the next memory",
+      "ok": true,
+      "detail": "松间月色"
+    },
+    {
+      "name": "Escape closes the focused photo",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "an empty wish explains what to do",
+      "ok": true,
+      "detail": "先写下一句愿望，再把它挂到树上。"
+    },
+    {
+      "name": "submitting a wish adds a real wish star",
+      "ok": true,
+      "detail": "{\"wishes\":2,\"stars\":2,\"toast\":\"愿望已经挂上星梢\"}"
+    },
+    {
+      "name": "a wish can be reread from the star list",
+      "ok": true,
+      "detail": "愿这个冬天，有人替你捂热手心。"
+    },
+    {
+      "name": "uploading a photo replaces the demo set",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "a memory caption can be rewritten",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "photo, caption and wish survive a reload",
+      "ok": true,
+      "detail": "{\"caption\":\"一起看过的雪\",\"demo\":false,\"wishes\":2}"
+    },
+    {
+      "name": "a single photo can be removed and demos return",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "the removed photo is gone from IndexedDB too",
+      "ok": true,
+      "detail": "rows=0"
+    },
+    {
+      "name": "sound starts only after the button is pressed",
+      "ok": true,
+      "detail": "{\"playing\":true,\"state\":\"running\",\"label\":\"暂停\",\"pressed\":\"true\"}"
+    },
+    {
+      "name": "sound can be paused again",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "quality change rebuilds the particle set without error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "auto-rotate preference is controllable",
+      "ok": true,
+      "detail": "false"
+    },
+    {
+      "name": "landscape postcard downloads",
+      "ok": true,
+      "detail": "3921069 bytes"
+    },
+    {
+      "name": "portrait postcard downloads",
+      "ok": true,
+      "detail": "2445609 bytes"
+    },
+    {
+      "name": "landscape starfilm downloads",
+      "ok": true,
+      "detail": "13400583 bytes"
+    },
+    {
+      "name": "portrait starfilm downloads",
+      "ok": true,
+      "detail": "13634553 bytes"
+    },
+    {
+      "name": "the export flow leaves the renderer in a live state",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no runtime errors across desktop interactions",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "no third-party network requests at runtime",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile hero has no horizontal overflow",
+      "ok": true,
+      "detail": "{\"w\":390}"
+    },
+    {
+      "name": "mobile toolbar stays inside the viewport",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile studio opens as a contained bottom sheet",
+      "ok": true,
+      "detail": "{\"top\":207,\"bottom\":764}"
+    },
+    {
+      "name": "wish dialog fits on a phone",
+      "ok": true,
+      "detail": "{\"x\":8.012664794921875,\"y\":132.05276489257812,\"width\":373.97467041015625,\"height\":579.9920349121094}"
+    },
+    {
+      "name": "export dialog fits on a phone",
+      "ok": true,
+      "detail": "{\"x\":8.012710571289062,\"y\":156.66073608398438,\"width\":373.97459411621094,\"height\":530.7607727050781}"
+    },
+    {
+      "name": "no runtime errors on mobile",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "first visit begins with the stardust intro",
+      "ok": true,
+      "detail": "{\"intro\":0.2360000000042575,\"seen\":null}"
+    },
+    {
+      "name": "intro completes and marks the visit",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "repeat visit in the same session skips the intro",
+      "ok": true,
+      "detail": "{\"intro\":1,\"skipClass\":true}"
+    },
+    {
+      "name": "no runtime errors during the intro",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "camera opt-in loads the local gesture model and preview",
+      "ok": true,
+      "detail": "{\"running\":true,\"videoW\":640,\"status\":\"把掌心交给镜头，试试握拳\",\"label\":\"关闭手势\",\"hidden\":false}"
+    },
+    {
+      "name": "turning gestures off releases the camera and cleans the tracker",
+      "ok": true,
+      "detail": "{\"hidden\":true,\"label\":\"开启手势\",\"cursorOn\":false}"
+    },
+    {
+      "name": "camera lifecycle produces no runtime errors",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "passed": 42,
+  "failed": 0,
+  "errors": [],
+  "mobileErrors": [],
+  "introErrors": [],
+  "camErrors": [],
+  "artifacts": {
+    "screenshots": "E:\\圣诞树 3D 可交互版本\\artifacts\\screenshots",
+    "downloads": "E:\\圣诞树 3D 可交互版本\\artifacts\\deliverables"
+  }
+}
