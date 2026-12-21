@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-21T12:40:09.022Z",
-  "url": "http://127.0.0.1:4173",
+  "generatedAt": "2026-12-21T12:47:18.423Z",
+  "url": "https://1212-ajx.github.io/starlit-letters",
   "chrome": "installed Chrome (Playwright Core)",
   "fps": 240.1,
   "results": [
@@ -117,22 +117,22 @@
     {
       "name": "landscape postcard downloads",
       "ok": true,
-      "detail": "3921069 bytes"
+      "detail": "3921028 bytes"
     },
     {
       "name": "portrait postcard downloads",
       "ok": true,
-      "detail": "2445609 bytes"
+      "detail": "2447120 bytes"
     },
     {
       "name": "landscape starfilm downloads",
       "ok": true,
-      "detail": "13400583 bytes"
+      "detail": "13443279 bytes"
     },
     {
       "name": "portrait starfilm downloads",
       "ok": true,
-      "detail": "13634553 bytes"
+      "detail": "13679415 bytes"
     },
     {
       "name": "the export flow leaves the renderer in a live state",
@@ -167,12 +167,12 @@
     {
       "name": "wish dialog fits on a phone",
       "ok": true,
-      "detail": "{\"x\":8.012664794921875,\"y\":132.05276489257812,\"width\":373.97467041015625,\"height\":579.9920349121094}"
+      "detail": "{\"x\":8.009231567382812,\"y\":132.03421020507812,\"width\":373.98155212402344,\"height\":580.0026550292969}"
     },
     {
       "name": "export dialog fits on a phone",
       "ok": true,
-      "detail": "{\"x\":8.012710571289062,\"y\":156.66073608398438,\"width\":373.97459411621094,\"height\":530.7607727050781}"
+      "detail": "{\"x\":8.009170532226562,\"y\":156.64208984375,\"width\":373.98167419433594,\"height\":530.7708129882812}"
     },
     {
       "name": "no runtime errors on mobile",
@@ -182,7 +182,7 @@
     {
       "name": "first visit begins with the stardust intro",
       "ok": true,
-      "detail": "{\"intro\":0.2360000000042575,\"seen\":null}"
+      "detail": "{\"intro\":0.2263928571343422,\"seen\":null}"
     },
     {
       "name": "intro completes and marks the visit",
