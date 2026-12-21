@@ -570,5 +570,135 @@ body #btnLang { display: none !important; }
   .xw-film-stars i { animation: none !important; }
   .xw-export-bar i { transition: none !important; }
   body #xwModals .btn-primary:hover,
-  .xw-export-card:hover:not(:disabled) { transform: none; }
+    .xw-export-card:hover:not(:disabled) { transform: none; }
+}
+
+/* ==========================================================================
+   FIRST-VISIT FILM — quiet cinema before the tree wakes
+   The canvas tells the story; the editorial UI waits for its cue.
+   ========================================================================== */
+body.intro-active .brandbar,
+body.intro-active .hint,
+body.intro-active .topbar,
+body.intro-active .countdown,
+body.intro-active .title-block,
+body.intro-active .toolbar {
+  transition: opacity 0.95s cubic-bezier(0.22, 0.68, 0.24, 1), visibility 0.95s, filter 0.95s ease;
+}
+body.intro-active .title-block { transition-delay: 0.14s; }
+body.intro-active .toolbar { transition-delay: 0.27s; }
+body.intro-active.intro-waiting .brandbar,
+body.intro-active.intro-waiting .hint,
+body.intro-active.intro-waiting .topbar,
+body.intro-active.intro-waiting .countdown,
+body.intro-active.intro-waiting .title-block,
+body.intro-active.intro-waiting .toolbar {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  filter: blur(5px);
+}
+body.intro-active .loader.done {
+  transition: opacity 0.45s var(--ease-soft), visibility 0s linear 0.45s;
+}
+body.intro-active .intro-skip {
+  transition-delay: 0.2s;
+}
+.intro-skip {
+  position: fixed;
+  top: max(22px, calc(env(safe-area-inset-top) + 14px));
+  right: max(24px, calc(env(safe-area-inset-right) + 14px));
+  z-index: 140;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 8px 18px;
+  border: 1px solid rgba(242, 221, 181, 0.3);
+  border-radius: 999px;
+  color: rgba(255, 246, 229, 0.86);
+  background: rgba(7, 11, 29, 0.44);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  font: 500 12px/1 "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+}
+.intro-skip[hidden] { display: none !important; }
+.intro-skip:hover,
+.intro-skip:focus-visible {
+  color: #fff7e6;
+  border-color: rgba(255, 226, 170, 0.66);
+  background: rgba(20, 30, 57, 0.62);
+  outline: none;
+}
+.intro-skip:focus-visible { box-shadow: 0 0 0 3px rgba(242, 211, 155, 0.24); }
+.intro-replay {
+  margin-top: 18px;
+  justify-content: center;
+  gap: 8px;
+  color: #f6e7ca;
+  border: 1px solid rgba(242, 211, 155, 0.28);
+  background: linear-gradient(180deg, rgba(242, 211, 155, 0.11), rgba(242, 211, 155, 0.045));
+  letter-spacing: 0.06em;
+}
+.intro-replay:hover { border-color: rgba(242, 211, 155, 0.58); background: rgba(242, 211, 155, 0.15); }
+@media (max-width: 620px) {
+  .intro-skip { top: max(14px, calc(env(safe-area-inset-top) + 8px)); right: 14px; min-height: 34px; padding: 7px 14px; font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.intro-active .brandbar,
+  body.intro-active .hint,
+  body.intro-active .topbar,
+  body.intro-active .countdown,
+  body.intro-active .title-block,
+  body.intro-active .toolbar { transition: none; }
+  .intro-skip { transition: none; }
+}
+
+/* Galaxy state: a soft midnight pool keeps the calligraphy crisp over the gold field. */
+body[data-scene="galaxy"] .title-block { isolation: isolate; }
+body[data-scene="galaxy"] .title-block::after {
+  content: "";
+  position: absolute;
+  inset: -46px -130px -48px -88px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 42% 52%, rgba(4, 8, 21, 0.78) 0%, rgba(4, 8, 21, 0.52) 36%, rgba(4, 8, 21, 0.16) 64%, rgba(4, 8, 21, 0) 80%);
+  transition: opacity 0.8s ease;
+}
+body[data-scene="galaxy"] .brandbar,
+body[data-scene="galaxy"] .topbar,
+body[data-scene="galaxy"] .countdown { text-shadow: 0 2px 16px rgba(4, 8, 21, 0.86); }
+@media (max-width: 760px) {
+  body[data-scene="galaxy"] .title-block::after {
+    inset: -24px -48px -18px -26px;
+    background: radial-gradient(ellipse at 42% 54%, rgba(4, 8, 21, 0.76) 0%, rgba(4, 8, 21, 0.45) 42%, rgba(4, 8, 21, 0) 78%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-scene="galaxy"] .title-block::after { transition: none; }
+}
+
+/* The skip pill bows out as soon as the editorial UI starts fading in. */
+body.intro-revealed .intro-skip { display: none !important; }
+
+/* Mobile edit hint: a small midnight-glass capsule so it stays legible over the gifts. */
+@media (max-width: 620px) {
+  #titleBlock::before {
+    top: -24px;
+    left: 2px;
+    padding: 3px 9px 4px;
+    border: 1px solid rgba(242, 211, 155, 0.2);
+    border-radius: 999px;
+    background: rgba(5, 9, 22, 0.78);
+    color: rgba(255, 242, 218, 0.86);
+    font-size: 10px;
+    line-height: 1.25;
+    letter-spacing: 0.06em;
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
 }

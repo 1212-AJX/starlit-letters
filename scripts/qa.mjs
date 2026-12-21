@@ -52,12 +52,28 @@ let snapshot = await page.evaluate(() => {
     toolbarButtons: [...document.querySelectorAll("#toolbar button")].map((b) => b.innerText.replace(/\s+/g, " ").trim()),
     photosReadable: s.photos.map((p) => p.caption),
     body: document.body.className,
+    particles: s.particles.geometry.attributes.position.count,
+    sparkles: s.sparkles.geometry.attributes.position.count,
+    ornaments: s.ornamentKit.counts,
+    meteorParent: s.meteorField.group.parent === s.camera,
+    cameraInScene: s.camera.parent === s.scene,
     gpu: (() => { const gl = s.renderer.getContext(); const e = gl.getExtension("WEBGL_debug_renderer_info"); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : "unknown"; })(),
   };
 });
 check("10 original demo memories are mounted", snapshot.photos === 10 && snapshot.demos === 10);
 check("panel starts closed so the first view stays cinematic", snapshot.panelClosed);
 check("six dock actions are visible", snapshot.toolbarButtons.length === 6, snapshot.toolbarButtons.join(" / "));
+check(
+  "jewel layers are mounted: dense dust, glints, glass ornaments and behind-tree meteors",
+  snapshot.particles === 52000 &&
+    snapshot.sparkles === 1700 &&
+    snapshot.ornaments.balls === 28 &&
+    snapshot.ornaments.hearts === 12 &&
+    snapshot.ornaments.bows === 8 &&
+    snapshot.meteorParent &&
+    snapshot.cameraInScene,
+  JSON.stringify({ particles: snapshot.particles, sparkles: snapshot.sparkles, ornaments: snapshot.ornaments, meteorParent: snapshot.meteorParent, cameraInScene: snapshot.cameraInScene }),
+);
 check("no runtime errors after boot", errors.length === 0, errors.slice(0, 2).join(" | "));
 
 const fps = await page.evaluate(async () => {
@@ -79,6 +95,26 @@ await page.screenshot({ path: join(shots, "02-morphing-mid-1440.png") });
 await page.waitForTimeout(1750);
 let mix = await page.evaluate(() => ({ mode: window.__starlit.state.mode, mix: window.__starlit.state.mix }));
 check("the tree scatters into the galaxy", mix.mode === "galaxy" && mix.mix > 0.96, JSON.stringify(mix));
+const galaxyDress = await page.evaluate(() => {
+  const s = window.__starlit;
+  return {
+    halo: s.photos[0].halo.visible,
+    haloOpacity: s.photos[0].haloMat.opacity,
+    haloCount: s.photos.filter((p) => p.halo.visible).length,
+    ornamentVisible: s.ornamentKit.group.visible,
+    activeMeteors: s.meteorField.activeCount,
+  };
+});
+check(
+  "scatter dresses every photo in a gold memory-bubble halo and swaps ornaments for stardust",
+  galaxyDress.halo && galaxyDress.haloCount === 10 && galaxyDress.haloOpacity > 0.5 && !galaxyDress.ornamentVisible,
+  JSON.stringify(galaxyDress),
+);
+// A forced background meteor gives the critic a deterministic capture.
+await page.evaluate(() => window.__starlit.meteorField.spawn(2));
+await page.waitForTimeout(260);
+check("background meteors spawn and stay alive in the far sky", await page.evaluate(() => window.__starlit.meteorField.activeCount >= 1));
+await page.screenshot({ path: join(shots, "04-meteors-1440.png") });
 await page.screenshot({ path: join(shots, "03-galaxy-1440.png") });
 await page.click("#btnMorph");
 await page.waitForTimeout(520);
@@ -89,6 +125,11 @@ check("a mid-transition reversal turns cleanly back toward the galaxy", mix.mode
 await page.click("#btnMorph");
 await page.waitForFunction(() => window.__starlit.state.mode === "tree");
 await page.waitForTimeout(2050);
+const returned = await page.evaluate(() => {
+  const s = window.__starlit;
+  return { halos: s.photos.filter((p) => p.halo.visible).length, ornaments: s.ornamentKit.group.visible, mix: s.state.mix };
+});
+check("gold halos fade and solid ornaments return when the fir gathers", returned.halos === 0 && returned.ornaments && returned.mix < 0.04, JSON.stringify(returned));
 
 // ── tapping a polaroid opens it, arrows turn pages, Escape puts it back ─────
 let photoPoint = await page.evaluate(() => {
@@ -282,25 +323,105 @@ await mobile.keyboard.press("Escape");
 check("no runtime errors on mobile", mobileErrors.length === 0, mobileErrors.slice(0, 2).join(" | "));
 await mobile.close();
 
-// ── first-visit intro: plays once, then is skipped within the session ────────
+// ── first-visit film: meteor → frost sigil → spiral ribbon → fir → UI ───────
 const introContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
 const introPage = await introContext.newPage();
 const introErrors = [];
 introPage.on("pageerror", (e) => introErrors.push(e.message));
+introPage.on("console", (m) => { if (m.type() === "error") introErrors.push(m.text()); });
 await introPage.goto(`${base}/?debug=1&intro=1&qa=intro`, { waitUntil: "load" });
 await introPage.waitForFunction(() => window.__starlit && document.body.classList.contains("is-ready"));
-await introPage.waitForTimeout(650);
-const early = await introPage.evaluate(() => ({ intro: window.__starlit.state.intro, seen: sessionStorage.getItem("xw-intro-seen") }));
-check("first visit begins with the stardust intro", early.intro > 0.08 && early.intro < 0.95, JSON.stringify(early));
-await introPage.screenshot({ path: join(shots, "15-intro-mid-1440.png") });
-await introPage.waitForFunction(() => window.__starlit.state.intro >= 1, null, { timeout: 7000 });
-check("intro completes and marks the visit", await introPage.evaluate(() => sessionStorage.getItem("xw-intro-seen") === "1"));
+await introPage.waitForFunction(() => window.__starlit.state.introElapsed >= 0.95, null, { timeout: 15000 });
+const early = await introPage.evaluate(() => {
+  const s = window.__starlit;
+  return {
+    elapsed: s.state.introElapsed, intro: s.state.intro,
+    seen: sessionStorage.getItem("xw-intro-seen"),
+    waiting: document.body.classList.contains("intro-waiting"),
+    brandVisibility: getComputedStyle(document.querySelector("#brand")).visibility,
+    skipVisible: !document.querySelector("#introSkip").hidden,
+    photosVisible: s.photos.filter((p) => p.mesh.visible).length,
+    activeMeteors: s.meteorField.activeCount,
+    treeGrown: s.particles.material.uniforms.uIntro.value,
+  };
+});
+check(
+  "first visit opens on a frost comet with the editorial UI still waiting",
+  early.elapsed > 0.5 && early.elapsed < 2.5 && early.waiting && early.brandVisibility === "hidden" && early.skipVisible && early.treeGrown < 0.02,
+  JSON.stringify(early),
+);
+await introPage.screenshot({ path: join(shots, "15-intro-comet-1440.png") });
+for (const [at, name] of [[1.62, "15-intro-sigil-1440.png"], [4.25, "15-intro-spiral-1440.png"], [6.15, "15-intro-crown-1440.png"], [7.35, "15-intro-reveal-1440.png"]]) {
+  await introPage.waitForFunction((threshold) => window.__starlit.state.introElapsed >= threshold, at, { timeout: 20000 });
+  await introPage.screenshot({ path: join(shots, name) });
+}
+const reveal = await introPage.evaluate(() => ({
+  elapsed: window.__starlit.state.introElapsed,
+  intro: window.__starlit.state.intro,
+  revealed: document.body.classList.contains("intro-revealed"),
+  brandVisibility: getComputedStyle(document.querySelector("#brand")).visibility,
+  titleOpacity: Number(getComputedStyle(document.querySelector("#titleBlock")).opacity),
+  photos: window.__starlit.photos.filter((p) => p.mesh.visible).length,
+}));
+check(
+  "title and toolbar wake only after the crown has lit the tree",
+  reveal.revealed && reveal.intro < 1 && reveal.brandVisibility === "visible" && reveal.photos === 10,
+  JSON.stringify(reveal),
+);
+await introPage.waitForFunction(() => window.__starlit.state.intro >= 1, null, { timeout: 12000 });
+const finished = await introPage.evaluate(() => ({
+  intro: window.__starlit.state.intro,
+  seen: sessionStorage.getItem("xw-intro-seen"),
+  skipClass: document.body.classList.contains("skip-intro"),
+  active: document.body.classList.contains("intro-active"),
+}));
+check("the frost film completes cleanly and marks the visit", finished.intro === 1 && finished.seen === "1" && finished.skipClass && !finished.active, JSON.stringify(finished));
+await introPage.evaluate(() => window.__starlit.replayIntro());
+await introPage.waitForFunction(() => window.__starlit.state.introElapsed >= 0.95, null, { timeout: 5000 });
+const replaying = await introPage.evaluate(() => ({
+  intro: window.__starlit.state.intro, elapsed: window.__starlit.state.introElapsed,
+  waiting: document.body.classList.contains("intro-waiting"), skipVisible: !document.querySelector("#introSkip").hidden,
+}));
+check("the Experience setting can replay the film", replaying.intro < 0.3 && replaying.waiting && replaying.skipVisible, JSON.stringify(replaying));
+await introPage.click("#introSkip");
+await introPage.waitForFunction(() => window.__starlit.state.intro >= 1 && !document.body.classList.contains("intro-waiting"), null, { timeout: 3000 });
+const skipped = await introPage.evaluate(() => ({
+  intro: window.__starlit.state.intro,
+  brandVisibility: getComputedStyle(document.querySelector("#brand")).visibility,
+  skipHidden: document.querySelector("#introSkip").hidden,
+}));
+check("skip returns the full interface immediately", skipped.intro === 1 && skipped.brandVisibility === "visible" && skipped.skipHidden, JSON.stringify(skipped));
 await introPage.goto(`${base}/?debug=1&qa=intro-revisit`, { waitUntil: "load" });
 await introPage.waitForFunction(() => window.__starlit && document.body.classList.contains("is-ready"));
 const revisit = await introPage.evaluate(() => ({ intro: window.__starlit.state.intro, skipClass: document.body.classList.contains("skip-intro") }));
 check("repeat visit in the same session skips the intro", revisit.intro === 1 && revisit.skipClass, JSON.stringify(revisit));
 check("no runtime errors during the intro", introErrors.length === 0, introErrors.join(" | "));
 await introContext.close();
+
+// ── the same film on a phone: glass controls stay inside the viewport ─────────
+const phoneIntro = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+const phonePage = await phoneIntro.newPage();
+const phoneErrors = [];
+phonePage.on("pageerror", (e) => phoneErrors.push(e.message));
+await phonePage.goto(`${base}/?debug=1&intro=1&qa=mobile-intro`, { waitUntil: "load" });
+await phonePage.waitForFunction(() => window.__starlit && document.body.classList.contains("is-ready"));
+await phonePage.waitForFunction(() => window.__starlit.state.introElapsed >= 3.2, null, { timeout: 15000 });
+const phoneIntroState = await phonePage.evaluate(() => {
+  const skip = document.querySelector("#introSkip").getBoundingClientRect();
+  return { scrollW: document.documentElement.scrollWidth, innerW: innerWidth, skip: { left: skip.left, right: skip.right, top: skip.top, bottom: skip.bottom }, intro: window.__starlit.state.intro };
+});
+check(
+  "mobile intro has no overflow and keeps its skip control reachable",
+  phoneIntroState.scrollW === phoneIntroState.innerW && phoneIntroState.skip.left >= 0 && phoneIntroState.skip.right <= 390 && phoneIntroState.skip.top >= 0 && phoneIntroState.skip.bottom <= 844 && phoneIntroState.intro < 1,
+  JSON.stringify(phoneIntroState),
+);
+await phonePage.screenshot({ path: join(shots, "15-intro-mobile-spiral-390.png") });
+await phonePage.keyboard.press("Escape");
+await phonePage.waitForFunction(() => window.__starlit.state.intro >= 1, null, { timeout: 3000 });
+await phonePage.waitForTimeout(650);
+await phonePage.screenshot({ path: join(shots, "15-hero-mobile-final-390.png") });
+check("mobile intro can be skipped without runtime errors", phoneErrors.length === 0, phoneErrors.join(" | "));
+await phoneIntro.close();
 
 // ── camera permission / model lifecycle with a fake camera (no hands) ────────
 const camBrowser = await chromium.launch({

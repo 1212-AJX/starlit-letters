@@ -9,6 +9,9 @@ import { savePhoto, loadPhotos, clearPhotos, deletePhoto } from "./store.js";
 import { Music } from "./music.js";
 import { HandTracker } from "./hands.js";
 import { createDemoMemories } from "./demo-gallery.js";
+import { createMeteorField } from "./meteor-field.js";
+import { createOrnamentKit } from "./ornament-kit.js";
+import { ENTRANCE, createEntranceFx } from "./entrance.js";
 
 // ─────────────────────────────────────────────────────────────
 // 星愿来信 · Starlit Letters
@@ -34,9 +37,9 @@ const MAX_WISHES = 12;
 const UPLOAD_LIMIT = 24 * 1024 * 1024;
 
 const QUALITY = {
-  high: { count: 42000, snow: 1800, dpr: 2 },
-  balanced: { count: 23000, snow: 1200, dpr: 1.4 },
-  low: { count: 11000, snow: 650, dpr: 1 },
+  high: { count: 52000, snow: 2000, sparkles: 1700, dpr: 2 },
+  balanced: { count: 27000, snow: 1300, sparkles: 800, dpr: 1.4 },
+  low: { count: 12500, snow: 700, sparkles: 360, dpr: 1 },
 };
 
 const COL = {
@@ -50,7 +53,40 @@ const COL = {
   amber: new THREE.Color("#ffb96c"),
   rose: new THREE.Color("#ff7599"),
   berry: new THREE.Color("#cc4d6c"),
+  champagne: new THREE.Color("#ffe7b6"),
+  ruby: new THREE.Color("#ff536f"),
+  cyan: new THREE.Color("#79e5ff"),
+  turquoise: new THREE.Color("#3dd8c0"),
+  emerald: new THREE.Color("#43dc9c"),
+  orchid: new THREE.Color("#bb9bff"),
+  orange: new THREE.Color("#ff9a54"),
+  pineDeep: new THREE.Color("#075a38"),
+  pineMid: new THREE.Color("#169b58"),
+  pineLight: new THREE.Color("#5ad98a"),
 };
+
+const INTRO_TIMELINE = {
+  duration: ENTRANCE.duration,
+  treeStart: 2.15,
+  treeEnd: 5.95,
+  crownStart: 5.38,
+  crownEnd: 6.3,
+  giftStart: 5.95,
+  giftEnd: 7.02,
+  photoStart: 6.0,
+  photoEnd: 7.5,
+  wishStart: 6.35,
+  wishEnd: 7.4,
+  uiStart: 7.0,
+  controlsAt: 8.15,
+};
+
+const introInitiallyWanted = !(
+  params.has("skipintro") ||
+  params.has("clean") ||
+  prefersReduced() ||
+  (sessionStorage.getItem("xw-intro-seen") === "1" && !params.has("intro"))
+);
 
 let qualityMode = localStorage.getItem("xw-quality") || "auto";
 let activeTierName = qualityMode === "auto" ? (mobileAtBoot ? "balanced" : "high") : qualityMode;
@@ -62,9 +98,15 @@ let autoDprScale = 1;
 const state = {
   mode: params.get("mode") === "galaxy" ? "galaxy" : "tree",
   mix: params.get("mode") === "galaxy" ? 1 : 0,
-  intro: params.has("skipintro") || params.has("clean") || prefersReduced() || (sessionStorage.getItem("xw-intro-seen") === "1" && !params.has("intro")) ? 1 : 0,
+  intro: introInitiallyWanted ? 0 : 1,
+  introElapsed: introInitiallyWanted ? 0 : INTRO_TIMELINE.duration,
+  forceIntro: false,
+  introUiShown: !introInitiallyWanted,
+  introChromeOn: introInitiallyWanted,
+  introSeenMarked: !introInitiallyWanted,
+  introWishReveal: 1,
   introStarted: performance.now(),
-  introDuration: 2.8,
+  introDuration: INTRO_TIMELINE.duration,
   focused: null,
   hovered: null,
   heldPhoto: null,
@@ -82,6 +124,8 @@ const state = {
   wishBurstAt: 0,
   filmWish: 0,
   beat: 0,
+  scatterPulse: 0,
+  lastModeForPulse: params.get("mode") === "galaxy" ? "galaxy" : "tree",
   uiClean: false,
   lastFocus: null,
 };
@@ -344,6 +388,7 @@ const particleUniforms = {
   uIntro: { value: state.intro },
   uPointer: { value: new THREE.Vector3(0, 0, 0) },
   uPointerStrength: { value: 0 },
+  uFlash: { value: 0 },
 };
 
 const particleMaterial = new THREE.ShaderMaterial({
@@ -358,7 +403,8 @@ const particleMaterial = new THREE.ShaderMaterial({
     attribute vec3 aColorB;
     attribute float aSize;
     attribute float aRand;
-    uniform float uMix, uTime, uBeat, uScale, uTilt, uIntro, uPointerStrength;
+    attribute float aHeight;
+    uniform float uMix, uTime, uBeat, uScale, uTilt, uIntro, uPointerStrength, uFlash;
     uniform vec3 uPointer;
     varying vec3 vColor;
     varying float vAlpha;
@@ -373,13 +419,18 @@ const particleMaterial = new THREE.ShaderMaterial({
       float m = d * d * (3.0 - 2.0 * d);
       vec3 p = mix(aTree, g, m);
       float wave = sin(m * 3.14159265);
-      p.xz = rot(wave * (0.55 + aRand * 1.65)) * p.xz;
-      p.y += wave * (aRand - 0.5) * 4.6;
+      p.xz = rot(wave * (0.55 + aRand * 1.65) + wave * wave * (aRand - 0.5) * 1.35) * p.xz;
+      p.xz *= 1.0 + wave * (0.11 + 0.16 * aRand);
+      p.y += wave * (aRand - 0.36) * (5.0 + 2.0 * aRand) + wave * wave * 1.25;
 
-      // Intro: stardust climbs from beneath the ice and finds the tree.
-      float grow = clamp(uIntro * 1.42 - aRand * 0.42, 0.0, 1.0);
-      grow = grow * grow * (3.0 - 2.0 * grow);
-      vec3 seedPos = vec3(aTree.x * 1.48 + sin(aRand * 61.0 + uTime * 0.7) * 0.58, -5.15 - aRand * 5.2, aTree.z * 1.48);
+      // Intro: the frost star climbs from the base; each branch tier wakes
+      // bottom-up, its dust spiralling inward out of a loose column of light.
+      float sg = clamp(uIntro * 1.34 - (aHeight * 0.80 + aRand * 0.20), 0.0, 1.0);
+      float grow = sg * sg * (3.0 - 2.0 * sg);
+      float seedSpin = (1.0 - grow) * (1.8 + aRand * 2.7) * (0.25 + aHeight);
+      vec3 seedPos = aTree;
+      seedPos.xz = rot(seedSpin) * aTree.xz * (1.22 + (1.0 - grow) * 0.25);
+      seedPos.y = aTree.y - (1.0 - grow) * (1.8 + aRand * 2.4);
       p = mix(seedPos, p, grow);
 
       // Idle breath.
@@ -393,10 +444,11 @@ const particleMaterial = new THREE.ShaderMaterial({
 
       vec4 mv = modelViewMatrix * vec4(p, 1.0);
       float tw = 0.62 + 0.38 * sin(uTime * (1.0 + aRand * 3.3) + aRand * 63.0);
-      gl_PointSize = min(34.0, aSize * uScale * (0.80 + 0.36 * tw) * (1.0 + uBeat * 0.52 * aRand) / max(1.0, -mv.z));
+      float pop = 1.0 + m * (0.10 + 0.18 * aRand) + uFlash * 0.22 * aRand;
+      gl_PointSize = min(38.0, aSize * uScale * (0.80 + 0.36 * tw) * (1.0 + uBeat * 0.46 * aRand) * pop / max(1.0, -mv.z));
       gl_Position = projectionMatrix * mv;
-      vColor = mix(aColorA, aColorB, m);
-      vAlpha = (0.44 + 0.56 * tw) * (0.30 + 0.70 * grow);
+      vColor = mix(aColorA, aColorB, m) * (1.0 + m * 0.10 + uFlash * 0.18);
+      vAlpha = (0.44 + 0.56 * tw) * (0.30 + 0.70 * grow) * smoothstep(0.0, 0.22, grow) * (1.0 + uFlash * 0.15);
     }
   `,
   fragmentShader: /* glsl */ `
@@ -408,7 +460,7 @@ const particleMaterial = new THREE.ShaderMaterial({
       if (r > 0.5) discard;
       float halo = pow(smoothstep(0.5, 0.0, r), 1.7);
       float core = pow(smoothstep(0.19, 0.0, r), 2.2);
-      vec3 col = vColor * (0.70 + 1.08 * core);
+      vec3 col = vColor * (0.70 + 1.14 * core);
       gl_FragColor = vec4(col, halo * vAlpha * uDim * (0.64 + 0.36 * core));
     }
   `,
@@ -428,18 +480,22 @@ function buildParticleGeometry(count) {
   const aColorB = new Float32Array(count * 3);
   const aSize = new Float32Array(count);
   const aRand = new Float32Array(count);
+  const aHeight = new Float32Array(count);
 
   const ornRng = mulberry32(710025);
-  const ornaments = Array.from({ length: 54 }, (_, i) => {
-    const u = 0.055 + ornRng() * 0.81;
+  const ornaments = Array.from({ length: 68 }, (_, i) => {
+    const u = 0.055 + ornRng() * 0.82;
     const a = i * 2.39996 + 0.68;
     const rr = TREE.radius * Math.pow(1 - u, 0.96) * (0.82 + 0.16 * ornRng());
     return { x: Math.cos(a) * rr, y: TREE.base + u * TREE.height, z: Math.sin(a) * rr, u };
   });
-  const galaxyPaletteOuter = [COL.deep, COL.violet, COL.blue, COL.sky];
-  const galaxyPaletteMid = [COL.sky, COL.ice, COL.rose, COL.gold];
-  const baublePalette = [COL.rose, COL.gold, COL.sky, COL.snow, COL.berry];
+  const galaxyWarm = [COL.gold, COL.champagne, COL.amber, COL.rose, COL.snow];
+  const galaxyJewel = [COL.cyan, COL.emerald, COL.turquoise, COL.orchid, COL.ruby];
+  const galaxyOuter = [COL.turquoise, COL.emerald, COL.cyan, COL.blue, COL.violet, COL.berry, COL.gold];
+  const galaxyHalo = [COL.orchid, COL.cyan, COL.rose, COL.gold, COL.turquoise, COL.blue];
+  const baublePalette = [COL.ruby, COL.gold, COL.champagne, COL.cyan, COL.emerald, COL.orchid, COL.rose, COL.orange];
   const tmpColor = new THREE.Color();
+  const pick = (arr, r) => arr[Math.max(0, Math.min(arr.length - 1, Math.floor(r * arr.length)))];
 
   for (let i = 0; i < count; i++) {
     const i3 = i * 3;
@@ -447,8 +503,8 @@ function buildParticleGeometry(count) {
     let x = 0, y = 0, z = 0, size = 0.5;
     let color = COL.ice, bright = 0.8;
 
-    if (kindRoll < 0.66) {
-      // Drooping, whorled fir branches: each tier springs from its own ring.
+    if (kindRoll < 0.655) {
+      // Whorled, drooping fir branches: jewel-green body with frost tips and tiny colour lights.
       const ti = Math.floor(rng() * TREE.tiers);
       const u = (ti + 0.075 + rng() * 0.82) / TREE.tiers;
       const tierR = TREE.radius * Math.pow(1 - u * 0.95, 0.94) * (0.95 + 0.055 * Math.sin(ti * 2.1));
@@ -462,19 +518,30 @@ function buildParticleGeometry(count) {
       y = TREE.base + u * TREE.height - 0.3 * s * s + gaussFrom(rng) * 0.055;
       size = 0.34 + rng() * 0.58 + (s > 0.84 ? rng() * 0.3 : 0);
       const cr = rng();
-      if (cr < 0.065) {
-        color = COL.gold; bright = 0.9 + rng() * 0.35;
-      } else if (cr < 0.105) {
-        color = COL.rose; bright = 0.8 + rng() * 0.35;
-      } else if (cr < 0.28) {
-        color = COL.sky; bright = 0.58 + rng() * 0.52;
-      } else if (cr < 0.57) {
-        color = COL.ice; bright = 0.64 + rng() * 0.46;
+      const tip = s > 0.84;
+      if (cr < 0.855) {
+        const gr = rng();
+        color = gr < 0.34 ? COL.pineDeep : gr < 0.8 ? COL.pineMid : COL.pineLight;
+        bright = 0.54 + rng() * 0.44 + (tip ? 0.08 : 0);
+      } else if (cr < 0.898) {
+        color = COL.ice; bright = 0.50 + rng() * 0.34;
+      } else if (cr < 0.926) {
+        color = COL.snow; bright = 0.56 + rng() * 0.34;
+      } else if (cr < 0.952) {
+        color = COL.gold; bright = 0.80 + rng() * 0.28;
+      } else if (cr < 0.970) {
+        color = COL.cyan; bright = 0.62 + rng() * 0.28;
+      } else if (cr < 0.983) {
+        color = COL.ruby; bright = 0.62 + rng() * 0.28;
+      } else if (cr < 0.991) {
+        color = COL.emerald; bright = 0.62 + rng() * 0.28;
+      } else if (cr < 0.996) {
+        color = COL.orchid; bright = 0.58 + rng() * 0.26;
       } else {
-        color = COL.snow; bright = 0.68 + rng() * 0.46;
+        color = COL.champagne; bright = 0.82 + rng() * 0.24;
       }
     } else if (kindRoll < 0.79) {
-      // Inner volume — gives the silhouette some depth instead of a hollow shell.
+      // Deep fir interior — keeps the body grounded in green even when the lights bloom.
       const u = 1 - Math.sqrt(rng());
       const a = rng() * TAU;
       const rr = TREE.radius * (1 - u) * (0.2 + 0.68 * Math.sqrt(rng()));
@@ -482,39 +549,43 @@ function buildParticleGeometry(count) {
       z = Math.sin(a) * rr;
       y = TREE.base + u * TREE.height + gaussFrom(rng) * 0.06;
       size = 0.28 + rng() * 0.44;
-      color = rng() < 0.46 ? COL.sky : rng() < 0.72 ? COL.ice : COL.gold;
-      bright = 0.34 + rng() * 0.38;
+      const gr = rng();
+      color = gr < 0.42 ? COL.pineDeep : gr < 0.9 ? COL.pineMid : gr < 0.96 ? COL.pineLight : gr < 0.985 ? COL.gold : COL.ice;
+      bright = 0.28 + rng() * 0.34;
     } else if (kindRoll < 0.925) {
-      // Three strands of light winding up the fir — two frost, one candle-gold.
-      const strand = i % 3;
+      // Four strands of tiny lights: candle-gold, champagne, ice-cyan and berry ribbon.
+      const strand = i % 4;
       const s = Math.pow(rng(), 0.9);
-      const a = s * TAU * 5.75 + strand * (TAU / 3);
+      const a = s * TAU * 5.75 + strand * (TAU / 4);
       const rr = TREE.radius * (1 - s) * 1.035 + 0.065;
       x = Math.cos(a) * rr + gaussFrom(rng) * 0.045;
       z = Math.sin(a) * rr + gaussFrom(rng) * 0.045;
       y = TREE.base + s * TREE.height + gaussFrom(rng) * 0.038;
-      size = 0.62 + rng() * 0.68;
-      color = strand === 1 ? COL.gold : strand === 2 ? COL.ice : COL.amber;
-      bright = 0.85 + rng() * 0.52;
-    } else if (kindRoll < 0.973) {
-      // Tiny clusters of bright glass baubles.
+      size = 0.62 + rng() * 0.70;
+      if (strand === 0) { color = COL.gold; bright = 0.85 + rng() * 0.30; }
+      else if (strand === 1) { color = COL.champagne; bright = 0.86 + rng() * 0.30; }
+      else if (strand === 2) { color = i % 3 === 0 ? COL.cyan : COL.ice; bright = 0.68 + rng() * 0.30; }
+      else { color = i % 5 === 0 ? COL.rose : COL.orange; bright = 0.76 + rng() * 0.3; }
+    } else if (kindRoll < 0.976) {
+      // Dense little jewel clusters — ruby, champagne, cyan, emerald, violet, orange.
       const o = ornaments[Math.floor(rng() * ornaments.length)];
-      x = o.x + gaussFrom(rng) * 0.11;
-      y = o.y + gaussFrom(rng) * 0.11;
-      z = o.z + gaussFrom(rng) * 0.11;
-      size = 0.88 + rng() * 0.94;
-      color = baublePalette[Math.floor(rng() * baublePalette.length)];
-      bright = 1.0 + rng() * 0.65;
+      x = o.x + gaussFrom(rng) * 0.115;
+      y = o.y + gaussFrom(rng) * 0.115;
+      z = o.z + gaussFrom(rng) * 0.115;
+      size = 0.94 + rng() * 1.14;
+      color = pick(baublePalette, rng());
+      bright = 0.92 + rng() * 0.52;
     } else {
-      // A dotted orbit around the gift boxes.
+      // Dotted light halo around the gift boxes.
       const a = rng() * TAU;
       const rr = 1.7 + Math.pow(rng(), 0.58) * 6.15;
       x = Math.cos(a) * rr;
       z = Math.sin(a) * rr;
       y = TREE.base - 0.31 + gaussFrom(rng) * 0.045;
       size = 0.34 + rng() * 0.5;
-      color = rng() < 0.64 ? COL.gold : COL.ice;
-      bright = 0.55 + rng() * 0.44;
+      const fc = rng();
+      color = fc < 0.34 ? COL.gold : fc < 0.55 ? COL.cyan : fc < 0.75 ? COL.emerald : fc < 0.88 ? COL.ruby : COL.ice;
+      bright = 0.46 + rng() * 0.34;
     }
 
     aTree[i3] = x;
@@ -522,40 +593,62 @@ function buildParticleGeometry(count) {
     aTree[i3 + 2] = z;
     aSize[i] = size;
     aRand[i] = rng();
+    aHeight[i] = clamp((y - TREE.base) / TREE.height, 0, 1.12);
     writeColor(aColorA, i3, color, bright);
 
-    // Scatter destination: a three-armed spiral + a soft halo.
+    // Scatter destination: 4-arm jewel spiral + huge warm-gold haze disc + soft halo.
     const haloRoll = rng();
-    if (haloRoll < 0.145) {
-      const rr = 6 + rng() * 19;
+    if (haloRoll < 0.15) {
+      const rr = 8 + rng() * 19.5;
       const az = rng() * TAU;
       const phi = Math.acos(2 * rng() - 1);
       aGalaxy[i3] = Math.cos(az) * Math.sin(phi) * rr;
-      aGalaxy[i3 + 1] = Math.cos(phi) * rr * 0.42;
+      aGalaxy[i3 + 1] = Math.cos(phi) * rr * 0.5;
       aGalaxy[i3 + 2] = Math.sin(az) * Math.sin(phi) * rr;
-      tmpColor.copy(rng() < 0.55 ? COL.violet : COL.sky).multiplyScalar(0.42 + rng() * 0.32);
+      tmpColor.copy(pick(galaxyHalo, rng()));
+      bright = 0.40 + rng() * 0.30;
+    } else if (haloRoll < 0.43) {
+      // A warm diffuse disc that fills the whole sky with gold dust (not just thin arms).
+      const rn = Math.pow(rng(), 0.72);
+      const rr = rn * 17.2;
+      const az = rng() * TAU;
+      aGalaxy[i3] = Math.cos(az) * rr + gaussFrom(rng) * 0.36;
+      aGalaxy[i3 + 1] = gaussFrom(rng) * (1.25 - 0.5 * rn);
+      aGalaxy[i3 + 2] = Math.sin(az) * rr + gaussFrom(rng) * 0.36;
+      const d = clamp(rr / 17.2, 0.01, 0.99) + 0.04;
+      if (d < 0.32) { tmpColor.copy(pick(galaxyWarm, rng())); bright = 0.72 + rng() * 0.34; }
+      else if (d < 0.68) { tmpColor.copy(rng() < 0.62 ? pick(galaxyWarm, rng()) : pick(galaxyJewel, rng())); bright = 0.58 + rng() * 0.32; }
+      else { tmpColor.copy(pick(galaxyOuter, rng())); bright = 0.44 + rng() * 0.30; }
     } else {
-      const d = Math.pow(rng(), 0.86);
-      const rr = 0.25 + d * 15.5;
-      const arm = i % 3;
-      const a = arm * (TAU / 3) + rr * 0.4 + gaussFrom(rng) * 0.28 * (1.15 - d * 0.5);
-      aGalaxy[i3] = Math.cos(a) * rr + gaussFrom(rng) * 0.33 * d;
-      aGalaxy[i3 + 1] = gaussFrom(rng) * 0.5 * (1.15 - d);
-      aGalaxy[i3 + 2] = Math.sin(a) * rr + gaussFrom(rng) * 0.33 * d;
-      const cr = rng();
-      if (d < 0.08) {
-        tmpColor.copy(COL.snow);
-        bright = 0.93 + rng() * 0.4;
-      } else if (d < 0.4) {
-        tmpColor.copy(cr < 0.56 ? COL.ice : cr < 0.82 ? COL.gold : COL.rose);
-        bright = 0.72 + rng() * 0.46;
-      } else if (d < 0.72) {
-        tmpColor.copy(galaxyPaletteMid[Math.floor(cr * galaxyPaletteMid.length)]);
-        bright = 0.58 + rng() * 0.46;
+      const d0 = Math.pow(rng(), 0.82);
+      const rr = 0.25 + d0 * 16.5;
+      const arm = i % 4;
+      const a = arm * (TAU / 4) + rr * 0.36 + gaussFrom(rng) * 0.33 * (1.12 - d0 * 0.55);
+      aGalaxy[i3] = Math.cos(a) * rr + gaussFrom(rng) * 0.45 * d0;
+      aGalaxy[i3 + 1] = gaussFrom(rng) * 0.72 * (1.1 - d0 * 0.55);
+      aGalaxy[i3 + 2] = Math.sin(a) * rr + gaussFrom(rng) * 0.45 * d0;
+      if (d0 < 0.1) {
+        tmpColor.copy(rng() < 0.7 ? COL.snow : COL.champagne);
+        bright = 0.88 + rng() * 0.30;
+      } else if (d0 < 0.4) {
+        const cr = rng();
+        if (cr < 0.48) tmpColor.copy(pick(galaxyWarm, rng()));
+        else if (cr < 0.68) tmpColor.copy(rng() < 0.55 ? COL.cyan : COL.emerald);
+        else if (cr < 0.82) tmpColor.copy(COL.rose);
+        else tmpColor.copy(COL.champagne);
+        bright = 0.70 + rng() * 0.34;
+      } else if (d0 < 0.72) {
+        tmpColor.copy(rng() < 0.57 ? pick(galaxyWarm, rng()) : pick(galaxyJewel, rng()));
+        bright = 0.56 + rng() * 0.32;
       } else {
-        tmpColor.copy(galaxyPaletteOuter[Math.floor(cr * galaxyPaletteOuter.length)]);
-        bright = 0.38 + rng() * 0.4;
+        tmpColor.copy(pick(galaxyOuter, rng()));
+        bright = 0.42 + rng() * 0.32;
       }
+    }
+    // White-gold burning core of the starfield.
+    if (aGalaxy[i3] * aGalaxy[i3] + aGalaxy[i3 + 2] * aGalaxy[i3 + 2] < 8.5) {
+      tmpColor.copy(rng() < 0.65 ? COL.snow : COL.champagne);
+      bright = 0.94 + rng() * 0.28;
     }
     writeColor(aColorB, i3, tmpColor, bright);
   }
@@ -568,7 +661,8 @@ function buildParticleGeometry(count) {
   geo.setAttribute("aColorB", new THREE.BufferAttribute(aColorB, 3));
   geo.setAttribute("aSize", new THREE.BufferAttribute(aSize, 1));
   geo.setAttribute("aRand", new THREE.BufferAttribute(aRand, 1));
-  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 42);
+  geo.setAttribute("aHeight", new THREE.BufferAttribute(aHeight, 1));
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 44);
   return geo;
 }
 
@@ -576,6 +670,227 @@ let particleGeo = buildParticleGeometry(activeTier.count);
 const particles = new THREE.Points(particleGeo, particleMaterial);
 particles.frustumCulled = false;
 scene.add(particles);
+
+// ─────────────────────────────────────────────────────────────
+// Second layer: four-point glints + big golden bokeh
+// The first layer gives the fir its body; this layer gives both states
+// their jewellery and the warm, full-screen starfield the scatter blooms into.
+// ─────────────────────────────────────────────────────────────
+const sparkleUniforms = {
+  uMix: particleUniforms.uMix,
+  uTime: particleUniforms.uTime,
+  uBeat: particleUniforms.uBeat,
+  uScale: particleUniforms.uScale,
+  uDim: particleUniforms.uDim,
+  uTilt: particleUniforms.uTilt,
+  uIntro: particleUniforms.uIntro,
+  uFlash: particleUniforms.uFlash,
+};
+
+const sparkleMaterial = new THREE.ShaderMaterial({
+  uniforms: sparkleUniforms,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  vertexShader: /* glsl */ `
+    attribute vec3 aTree;
+    attribute vec3 aGalaxy;
+    attribute vec3 aColorA;
+    attribute vec3 aColorB;
+    attribute float aSize;
+    attribute float aRand;
+    attribute float aKind;
+    attribute float aHeight;
+    uniform float uMix, uTime, uBeat, uScale, uTilt, uIntro, uFlash;
+    varying vec3 vColor;
+    varying float vAlpha;
+    varying float vKind;
+    mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
+    void main() {
+      vec3 g = aGalaxy;
+      float rr = length(g.xz);
+      g.xz = rot(uTime * (0.10 + aRand * 0.065) / (1.0 + rr * 0.07)) * g.xz;
+      g.yz = rot(uTilt) * g.yz;
+
+      float d = clamp(uMix * 1.62 - aRand * 0.62, 0.0, 1.0);
+      float m = d * d * (3.0 - 2.0 * d);
+      vec3 p = mix(aTree, g, m);
+      float wave = sin(m * 3.14159265);
+      p.xz = rot(wave * (0.36 + aRand * 1.2)) * p.xz;
+      p.y += wave * (aRand - 0.36) * (3.5 + aSize * 0.22);
+
+      float sg = clamp(uIntro * 1.34 - (aHeight * 0.80 + aRand * 0.20), 0.0, 1.0);
+      float grow = sg * sg * (3.0 - 2.0 * sg);
+      float spin = (1.0 - grow) * (1.8 + aRand * 2.5) * (0.25 + aHeight);
+      vec3 seedPos = aTree;
+      seedPos.xz = rot(spin) * aTree.xz * (1.22 + (1.0 - grow) * 0.25);
+      seedPos.y = aTree.y - (1.0 - grow) * (1.8 + aRand * 2.2);
+      p = mix(seedPos, p, grow);
+
+      p += 0.03 * vec3(sin(uTime * (0.7 + aRand * 0.6) + aRand * 40.0), cos(uTime * (0.6 + aRand * 0.7) + aRand * 31.0), sin(uTime * 0.5 + aRand * 22.0));
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      float tw = 0.55 + 0.45 * sin(uTime * (0.9 + aRand * 3.6) + aRand * 70.0);
+      // In the tree the glints are tiny spice; only after scattering do the bokeh
+      // and stars bloom to their full jewel-like, full-sky dress.
+      float treePop = aKind < 0.5 ? 0.68 : 0.34;
+      float treeAlpha = aKind < 0.5 ? 0.62 : 0.20;
+      float galaxyPop = mix(treePop, 1.0 + m * 0.24, m) + uFlash * 0.18;
+      float alphaPop = mix(treeAlpha, 1.06, m) * (1.0 + uFlash * 0.13);
+      gl_PointSize = min(84.0, aSize * uScale * grow * galaxyPop * (0.82 + 0.30 * tw) / max(1.0, -mv.z));
+      gl_Position = projectionMatrix * mv;
+      vColor = mix(aColorA, aColorB, m) * (1.0 + m * 0.10 + uFlash * 0.18);
+      vAlpha = (0.4 + 0.6 * tw) * grow * alphaPop;
+      vKind = aKind;
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform float uDim;
+    varying vec3 vColor;
+    varying float vAlpha;
+    varying float vKind;
+    void main() {
+      vec2 q = gl_PointCoord - 0.5;
+      float r = length(q);
+      if (r > 0.5) discard;
+      if (vKind < 0.5) {
+        // Four-point diamond glint with a hot core.
+        float core = exp(-r * r * 96.0);
+        float h = exp(-abs(q.y) * 44.0) * exp(-abs(q.x) * 5.0);
+        float v = exp(-abs(q.x) * 44.0) * exp(-abs(q.y) * 5.0);
+        vec2 qd = vec2(q.x + q.y, q.x - q.y) * 0.7071;
+        float diag = (exp(-abs(qd.y) * 58.0) * exp(-abs(qd.x) * 10.0) + exp(-abs(qd.x) * 58.0) * exp(-abs(qd.y) * 10.0)) * 0.5;
+        float alpha = clamp(core * 1.1 + (h + v) * 0.80 + diag * 0.22, 0.0, 1.0);
+        vec3 col = vColor * (0.86 + 1.05 * core + (h + v) * 0.50 + diag * 0.12);
+        gl_FragColor = vec4(col, alpha * vAlpha * uDim);
+      } else {
+        // Large soft golden bokeh: translucent disc with a fine bright ring.
+        float fill = smoothstep(0.5, 0.35, r);
+        float ring = smoothstep(0.046, 0.010, abs(r - 0.35));
+        float halo = pow(smoothstep(0.5, 0.0, r), 1.8);
+        float alpha = (fill * 0.10 + ring * 0.58 + halo * 0.07) * vAlpha;
+        vec3 col = vColor * (0.76 + ring * 0.56 + fill * 0.12);
+        gl_FragColor = vec4(col, alpha * uDim * 0.64);
+      }
+    }
+  `,
+});
+
+function buildSparkleGeometry(count) {
+  const rng = mulberry32(0x51a7e1 ^ count);
+  const aTree = new Float32Array(count * 3);
+  const aGalaxy = new Float32Array(count * 3);
+  const aColorA = new Float32Array(count * 3);
+  const aColorB = new Float32Array(count * 3);
+  const aSize = new Float32Array(count);
+  const aRand = new Float32Array(count);
+  const aKind = new Float32Array(count);
+  const aHeight = new Float32Array(count);
+  const starColors = [COL.gold, COL.champagne, COL.snow, COL.gold, COL.champagne, COL.cyan, COL.emerald, COL.ruby, COL.rose, COL.orchid];
+  const bokehTreeColors = [COL.gold, COL.champagne, COL.amber, COL.gold, COL.champagne, COL.rose, COL.cyan, COL.emerald];
+  const sparkGalaxyColors = [COL.gold, COL.champagne, COL.snow, COL.gold, COL.champagne, COL.snow, COL.gold, COL.cyan, COL.emerald, COL.rose, COL.ruby, COL.orchid, COL.turquoise, COL.orange];
+  const bokehGalaxyColors = [COL.gold, COL.champagne, COL.amber, COL.gold, COL.champagne, COL.gold, COL.rose, COL.cyan];
+  const pick = (arr, r) => arr[Math.max(0, Math.min(arr.length - 1, Math.floor(r * arr.length)))];
+  const starCount = Math.round(count * 0.72);
+  const tmpColor = new THREE.Color();
+
+  for (let i = 0; i < count; i++) {
+    const i3 = i * 3;
+    const isStar = i < starCount;
+    const kind = isStar ? 0 : 1;
+    aKind[i] = kind;
+
+    // Tree positions sit on the outer shell (glints) or hover as warm bokeh.
+    const ti = Math.floor(rng() * TREE.tiers);
+    const u = (ti + 0.06 + rng() * 0.88) / TREE.tiers;
+    const a = rng() * TAU + ti * 0.4;
+    const shell = TREE.radius * Math.pow(1 - u * 0.95, 0.94) * (0.84 + rng() * 0.2);
+    let x = Math.cos(a) * shell;
+    let z = Math.sin(a) * shell;
+    let y = TREE.base + u * TREE.height + gaussFrom(rng) * (isStar ? 0.17 : 0.45);
+    let size, colorA, brightA;
+    if (isStar) {
+      x *= 1.02; z *= 1.02;
+      colorA = pick(starColors, rng());
+      brightA = 0.72 + rng() * 0.42;
+      size = 2.4 + Math.pow(rng(), 1.4) * 5.2;
+      if (rng() < 0.12) { size *= 1.42; brightA += 0.12; }
+    } else {
+      // In the fir, bokeh floats between the branches like soft glass bubbles.
+      const rr = TREE.radius * (1 - u) * (0.45 + rng() * 0.7);
+      x = Math.cos(a) * rr; z = Math.sin(a) * rr;
+      y = TREE.base + u * TREE.height + gaussFrom(rng) * 0.42;
+      colorA = pick(bokehTreeColors, rng());
+      brightA = 0.42 + rng() * 0.3;
+      size = 4.4 + rng() * 4.6;
+    }
+    aTree[i3] = x; aTree[i3 + 1] = y; aTree[i3 + 2] = z;
+    aSize[i] = size;
+    aRand[i] = rng();
+    aHeight[i] = clamp((y - TREE.base) / TREE.height, 0, 1.12);
+    writeColor(aColorA, i3, colorA, brightA);
+
+    // Galaxy positions: a full-sky golden glitter field with rainbow jewel accents.
+    let gx, gy, gz, colorB, brightB;
+    if (isStar) {
+      const drop = rng();
+      if (drop < 0.58) {
+        const rn = Math.pow(rng(), 0.66);
+        const rr = rn * 18.8;
+        const ga = rng() * TAU;
+        gx = Math.cos(ga) * rr + gaussFrom(rng) * 0.65;
+        gy = gaussFrom(rng) * (1.25 - 0.55 * rn);
+        gz = Math.sin(ga) * rr + gaussFrom(rng) * 0.65;
+      } else if (drop < 0.87) {
+        const d0 = Math.pow(rng(), 0.82);
+        const rr = 0.8 + d0 * 17.6;
+        const arm = i % 4;
+        const ga = arm * (TAU / 4) + rr * 0.36 + gaussFrom(rng) * 0.47 * (1.1 - d0 * 0.5);
+        gx = Math.cos(ga) * rr + gaussFrom(rng) * 0.6;
+        gy = gaussFrom(rng) * 0.85 * (1.05 - d0 * 0.45);
+        gz = Math.sin(ga) * rr + gaussFrom(rng) * 0.6;
+      } else {
+        const rr = 7.5 + rng() * 16.0;
+        const az = rng() * TAU;
+        const phi = Math.acos(2 * rng() - 1);
+        gx = Math.cos(az) * Math.sin(phi) * rr;
+        gy = Math.cos(phi) * rr * 0.65;
+        gz = Math.sin(az) * Math.sin(phi) * rr;
+      }
+      colorB = pick(sparkGalaxyColors, rng());
+      brightB = 0.70 + rng() * 0.42;
+    } else {
+      const rn = Math.pow(rng(), 0.7);
+      const rr = 2.3 + rn * 16.8;
+      const ga = rng() * TAU;
+      gx = Math.cos(ga) * rr;
+      gy = gaussFrom(rng) * (1.5 - 0.45 * rn);
+      gz = Math.sin(ga) * rr;
+      colorB = pick(bokehGalaxyColors, rng());
+      brightB = 0.56 + rng() * 0.34;
+    }
+    aGalaxy[i3] = gx; aGalaxy[i3 + 1] = gy; aGalaxy[i3 + 2] = gz;
+    if (gx * gx + gz * gz < 9 && isStar) { tmpColor.copy(rng() < 0.65 ? COL.champagne : COL.snow); colorB = tmpColor; brightB = 0.94 + rng() * 0.26; }
+    writeColor(aColorB, i3, colorB, brightB);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(aTree, 3));
+  geo.setAttribute("aTree", new THREE.BufferAttribute(aTree, 3));
+  geo.setAttribute("aGalaxy", new THREE.BufferAttribute(aGalaxy, 3));
+  geo.setAttribute("aColorA", new THREE.BufferAttribute(aColorA, 3));
+  geo.setAttribute("aColorB", new THREE.BufferAttribute(aColorB, 3));
+  geo.setAttribute("aSize", new THREE.BufferAttribute(aSize, 1));
+  geo.setAttribute("aRand", new THREE.BufferAttribute(aRand, 1));
+  geo.setAttribute("aKind", new THREE.BufferAttribute(aKind, 1));
+  geo.setAttribute("aHeight", new THREE.BufferAttribute(aHeight, 1));
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 46);
+  return geo;
+}
+
+let sparkleGeo = buildSparkleGeometry(activeTier.sparkles);
+const sparkles = new THREE.Points(sparkleGeo, sparkleMaterial);
+sparkles.frustumCulled = false;
+scene.add(sparkles);
 
 // ─────────────────────────────────────────────────────────────
 // Floor, real gift boxes, star topper, lights
@@ -643,6 +958,22 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(17.5, 17.5), groundMat);
 ground.rotation.x = -Math.PI / 2;
 ground.position.y = TREE.base - 0.36;
 scene.add(ground);
+
+// One expanding ring marks the instant the fir lets go and blooms into stars.
+const scatterWaveMat = new THREE.MeshBasicMaterial({
+  color: new THREE.Color("#ffd28a").multiplyScalar(1.12),
+  transparent: true,
+  opacity: 0,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  side: THREE.DoubleSide,
+  toneMapped: false,
+});
+const scatterWave = new THREE.Mesh(new THREE.RingGeometry(0.935, 1.0, 128), scatterWaveMat);
+scatterWave.rotation.x = -Math.PI / 2;
+scatterWave.position.y = TREE.base - 0.17;
+scatterWave.visible = false;
+scene.add(scatterWave);
 
 // Gentle studio lighting for the solid gifts and the star.
 scene.add(new THREE.AmbientLight(0x9fb9e8, 0.72));
@@ -832,6 +1163,109 @@ const farStars = new THREE.Points(farGeo, new THREE.PointsMaterial({
 scene.add(farStars);
 
 // ─────────────────────────────────────────────────────────────
+// New jewel layers: solid ornaments, behind-the-tree meteors and the
+// frost-film entrance. Each lives in its own module and shares the scene.
+// ─────────────────────────────────────────────────────────────
+const ornamentKit = createOrnamentKit({
+  THREE,
+  tree: TREE,
+  seed: 20261225,
+  quality: activeTierName,
+});
+scene.add(ornamentKit.group);
+
+const entranceFx = createEntranceFx({
+  THREE,
+  tree: TREE,
+  camera,
+  seed: 20261225,
+});
+scene.add(entranceFx.group);
+
+// Meteors are camera children, so they follow orbit and zoom like a far sky layer.
+scene.add(camera);
+const meteorField = createMeteorField({ THREE, camera, seed: 5078, poolSize: 8 });
+camera.add(meteorField.group);
+
+// A gold “memory bubble” ring that wakes up only after the tree scatters.
+function makePhotoHaloTexture() {
+  const s = 512;
+  const c = document.createElement("canvas");
+  c.width = c.height = s;
+  const g = c.getContext("2d");
+  g.translate(s / 2, s / 2);
+  let glow = g.createRadialGradient(0, 0, s * 0.25, 0, 0, s * 0.49);
+  glow.addColorStop(0, "rgba(255,201,115,0)");
+  glow.addColorStop(0.62, "rgba(255,197,108,0.03)");
+  glow.addColorStop(0.83, "rgba(255,216,150,0.28)");
+  glow.addColorStop(0.94, "rgba(255,227,174,0.08)");
+  glow.addColorStop(1, "rgba(255,227,174,0)");
+  g.fillStyle = glow;
+  g.beginPath();
+  g.arc(0, 0, s * 0.49, 0, TAU);
+  g.fill();
+
+  g.save();
+  g.shadowColor = "rgba(255,207,124,0.95)";
+  g.shadowBlur = 16;
+  g.strokeStyle = "rgba(255,225,169,0.95)";
+  g.lineWidth = 5.2;
+  g.beginPath();
+  g.arc(0, 0, s * 0.416, 0, TAU);
+  g.stroke();
+  g.restore();
+  g.strokeStyle = "rgba(255,236,196,0.46)";
+  g.lineWidth = 1.6;
+  g.beginPath();
+  g.arc(0, 0, s * 0.394, 0, TAU);
+  g.stroke();
+  g.strokeStyle = "rgba(255,211,139,0.30)";
+  g.lineWidth = 1.1;
+  g.setLineDash([2, 9]);
+  g.beginPath();
+  g.arc(0, 0, s * 0.445, 0, TAU);
+  g.stroke();
+  g.setLineDash([]);
+  // small compass diamonds + four bead stars around the ring
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * TAU;
+    const rr = s * (i % 6 === 0 ? 0.416 : 0.43);
+    g.save();
+    g.rotate(a);
+    g.translate(rr, 0);
+    g.rotate(Math.PI / 4);
+    const sz = i % 6 === 0 ? 5.0 : 2.0;
+    g.fillStyle = i % 6 === 0 ? "rgba(255,237,198,0.94)" : "rgba(255,214,143,0.58)";
+    g.fillRect(-sz / 2, -sz / 2, sz, sz);
+    g.restore();
+  }
+  // Four warm sparkle rays at the cardinal points.
+  g.strokeStyle = "rgba(255,233,188,0.78)";
+  g.lineCap = "round";
+  for (let k = 0; k < 4; k++) {
+    g.save();
+    g.rotate((k * Math.PI) / 2);
+    g.lineWidth = 2.6;
+    g.beginPath();
+    g.moveTo(s * 0.416, 0);
+    g.lineTo(s * 0.482, 0);
+    g.stroke();
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(s * 0.416, -5);
+    g.lineTo(s * 0.448, 0);
+    g.lineTo(s * 0.416, 5);
+    g.stroke();
+    g.restore();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  return tex;
+}
+const PHOTO_HALO_TEX = makePhotoHaloTexture();
+
+// ─────────────────────────────────────────────────────────────
 // Photo cards — each one a real, individual memory
 // ─────────────────────────────────────────────────────────────
 const photos = [];
@@ -961,6 +1395,20 @@ class Photo {
     this.mesh = new THREE.Mesh(PHOTO_PLANE, this.material);
     this.mesh.scale.set(this.aspect, 1, 1);
     this.mesh.userData.photo = this;
+    this.haloMat = new THREE.MeshBasicMaterial({
+      map: PHOTO_HALO_TEX,
+      color: new THREE.Color("#ffd38e"),
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      depthTest: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+    });
+    this.halo = new THREE.Mesh(PHOTO_PLANE, this.haloMat);
+    this.halo.visible = false;
+    this.halo.renderOrder = -2;
+    this.halo.userData.photo = this;
     this.treePos = new THREE.Vector3();
     this.galRad = 4;
     this.galAng = 0;
@@ -968,8 +1416,11 @@ class Photo {
     this.baseH = 1.18;
     this.focus = 0;
     this.hover = 0;
+    this.introReveal = 1;
+    this.revealAt = 0;
     this.phase = this.index * 1.618;
     this.offset = new THREE.Vector3();
+    photoScene.add(this.halo);
     photoScene.add(this.mesh);
   }
   refreshCard() {
@@ -987,8 +1438,10 @@ class Photo {
   }
   dispose() {
     photoScene.remove(this.mesh);
+    photoScene.remove(this.halo);
     this.texture.dispose();
     this.material.dispose();
+    this.haloMat.dispose();
   }
 }
 
@@ -1037,6 +1490,7 @@ function layoutPhotos() {
     // the calligraphy at bottom-left or the toolbar.
     p.galY = 2.15 + ((k * 0.4142 + 0.2) % 1) * 1.8;
     p.baseH = (1.0 + ((k * 0.381966 + 0.23) % 1) * 0.38) * crowd;
+    p.revealAt = (k * 0.6180339 + 0.19) % 1;
   });
   updatePhotoCount();
 }
@@ -1531,7 +1985,11 @@ function updateWishVisuals(time, dt, m) {
     if (wishLine) wishLine.visible = false;
     return;
   }
-  if (wishLine) wishLine.visible = true;
+  const wr = state.introWishReveal ?? 1;
+  if (wishLine) {
+    wishLine.visible = wr > 0.01;
+    wishLine.material.opacity = 0.24 * wr;
+  }
   const lpos = wishLineGeo.attributes.position.array;
   for (let i = 0; i < wishStars.length; i++) {
     const ws = wishStars[i];
@@ -1547,9 +2005,9 @@ function updateWishVisuals(time, dt, m) {
     tmpPos.lerp(tmpV, m);
     ws.sprite.position.copy(tmpPos);
     const beat = state.beat * 0.22 + ws.burst * 0.7 + state.filmWish * 0.45;
-    const sc = ws.baseScale * Math.max(0.01, ea) * (1 + beat + Math.sin(time * 2.1 + ws.phase) * 0.05);
+    const sc = ws.baseScale * Math.max(0.01, ea) * (1 + beat + Math.sin(time * 2.1 + ws.phase) * 0.05) * Math.max(0.002, wr);
     ws.sprite.scale.setScalar(sc);
-    ws.sprite.material.opacity = 0.65 + 0.3 * Math.min(1, ea);
+    ws.sprite.material.opacity = (0.65 + 0.3 * Math.min(1, ea)) * wr;
     const j = i * 6;
     lpos[j] = star.position.x;
     lpos[j + 1] = star.position.y;
@@ -1731,6 +2189,15 @@ function injectDynamicUi() {
     '</div>',
   ].join("\n");
   document.body.append(photoDock);
+
+  const introSkip = document.createElement("button");
+  introSkip.type = "button";
+  introSkip.id = "introSkip";
+  introSkip.className = "intro-skip";
+  introSkip.textContent = "跳过开场";
+  introSkip.setAttribute("aria-label", "跳过入场动画");
+  introSkip.hidden = true;
+  document.body.append(introSkip);
 }
 
 let overlayState = { current: null, lastFocus: null };
@@ -2157,7 +2624,7 @@ function updateCountdown() {
   setText($("countdownLabel"), isChristmas ? "圣诞快乐 · 今夜有星" : "距离圣诞");
 }
 function updateAutoRotateUi() {
-  controls.autoRotate = state.autoRotate && !state.focused && !state.modalOpen && !state.film?.active;
+  controls.autoRotate = state.autoRotate && !state.focused && !state.modalOpen && !state.film?.active && state.intro >= 1;
   const el = $("autoRotateToggle");
   if (el) el.checked = state.autoRotate;
 }
@@ -2216,7 +2683,80 @@ function initSettingsUi() {
     localStorage.setItem("xw-autorotate", state.autoRotate ? "1" : "0");
     updateAutoRotateUi();
   });
+  const prefs = document.querySelector('[data-section="experience"]');
+  if (prefs) {
+    const replay = document.createElement("button");
+    replay.type = "button";
+    replay.id = "btnReplayIntro";
+    replay.className = "btn wide intro-replay";
+    replay.textContent = "重播入场动画";
+    prefs.append(replay);
+    replay.addEventListener("click", replayIntro);
+  }
+  $("introSkip")?.addEventListener("click", skipIntroNow);
   updateAutoRotateUi();
+}
+function syncIntroUi(introLive, elapsed) {
+  const shouldReveal = !introLive || elapsed >= INTRO_TIMELINE.uiStart;
+  if (state.introChromeOn !== introLive) {
+    state.introChromeOn = introLive;
+    document.body.classList.toggle("intro-active", introLive);
+    document.body.classList.toggle("skip-intro", !introLive);
+    if (!introLive) document.body.classList.remove("intro-waiting");
+  }
+  if (state.introUiShown !== shouldReveal) {
+    state.introUiShown = shouldReveal;
+    document.body.classList.toggle("intro-waiting", introLive && !shouldReveal);
+    document.body.classList.toggle("intro-revealed", shouldReveal);
+  }
+  const skipNow = introLive && elapsed > 0.85 && elapsed < INTRO_TIMELINE.uiStart - 0.05;
+  const b = $("introSkip");
+  if (b && b.hidden === skipNow) b.hidden = !skipNow;
+}
+function skipIntroNow() {
+  if (state.exporting || state.film?.active || state.intro >= 1) return;
+  state.intro = 1;
+  state.forceIntro = false;
+  state.introElapsed = state.introDuration;
+  state.introWishReveal = 1;
+  state.introSeenMarked = true;
+  try { sessionStorage.setItem("xw-intro-seen", "1"); } catch { /* private mode */ }
+  document.body.classList.remove("intro-active", "intro-waiting");
+  document.body.classList.add("intro-revealed", "skip-intro");
+  state.introChromeOn = false;
+  state.introUiShown = true;
+  const b = $("introSkip");
+  if (b) b.hidden = true;
+  if (entranceFx) entranceFx.update(999);
+}
+function replayIntro() {
+  if (state.exporting || state.film?.active || !entranceFx) return;
+  if (prefersReduced()) {
+    toast("已开启“减弱动态效果”，入场动画保持关闭。");
+    return;
+  }
+  setPanelOpen(false);
+  if (overlayState.current) hideOverlay(false);
+  if (state.focused) focusPhoto(null);
+  state.mode = "tree";
+  state.mix = 0;
+  state.lastModeForPulse = "tree";
+  state.scatterPulse = 0;
+  state.intro = 0;
+  state.introElapsed = 0;
+  state.forceIntro = true;
+  state.introSeenMarked = false;
+  state.introChromeOn = true;
+  state.introUiShown = false;
+  document.body.classList.add("intro-active", "intro-waiting");
+  document.body.classList.remove("intro-revealed", "skip-intro");
+  document.body.classList.remove("ui-hidden");
+  state.uiClean = false;
+  $("btnHide")?.setAttribute("aria-pressed", "false");
+  updateModeUi();
+  entranceFx?.reset?.();
+  state.wishBurstAt = 0;
+  if (particleUniforms.uFlash) particleUniforms.uFlash.value = 0;
 }
 function applyQuality(mode) {
   activeTierName = mode === "auto" ? (coarse || innerWidth < 760 ? "balanced" : "high") : mode;
@@ -2227,6 +2767,10 @@ function applyQuality(mode) {
   const oldGeo = particles.geometry;
   particles.geometry = buildParticleGeometry(activeTier.count);
   oldGeo.dispose();
+  const oldSparkleGeo = sparkles.geometry;
+  sparkles.geometry = buildSparkleGeometry(activeTier.sparkles);
+  oldSparkleGeo.dispose();
+  ornamentKit?.setQuality?.(activeTierName);
   buildSnow(activeTier.snow);
   applyRendererMetrics(innerWidth, innerHeight);
 }
@@ -2369,6 +2913,13 @@ function drawCoverTypography(ctx, w, h, { portrait = false, fadeWish = 1 } = {})
   ctx.textBaseline = "alphabetic";
   if (portrait) {
     ctx.textAlign = "center";
+    // A quiet salutation in the dark sky above the crown: it never competes
+    // with the jewel lights of the fir, and reads like the opening of a letter.
+    ctx.font = `500 ${Math.round(small * 0.031)}px "Cormorant Garamond", "STSong", "Songti SC", "SimSun", serif`;
+    ctx.fillStyle = "rgba(255,225,175,0.9)";
+    ctx.letterSpacing = "0.08em";
+    ctx.fillText(toLine, w / 2, small * 0.15);
+    ctx.letterSpacing = "0px";
     let scriptSize = Math.round(w * 0.185);
     ctx.font = `400 ${scriptSize}px "Great Vibes", cursive`;
     const title = fitCanvasText(ctx, copy.title, w - margin * 2, scriptSize, (fs) => `400 ${fs}px "Great Vibes", cursive`, 38);
@@ -2378,12 +2929,6 @@ function drawCoverTypography(ctx, w, h, { portrait = false, fadeWish = 1 } = {})
     ctx.shadowBlur = title.size * 0.12;
     ctx.fillText(title.text, w / 2, titleBaseline);
     ctx.shadowBlur = 0;
-    ctx.font = `500 ${Math.round(small * 0.031)}px "Cormorant Garamond", "STSong", "Songti SC", "SimSun", serif`;
-    ctx.fillStyle = "rgba(255,225,175,0.9)";
-    ctx.letterSpacing = "0.08em";
-    ctx.textAlign = "center";
-    ctx.fillText(toLine, w / 2, titleBaseline - title.size * 0.72 - small * 0.038);
-    ctx.letterSpacing = "0px";
     ctx.font = `400 ${Math.round(small * 0.029)}px "Cormorant Garamond", "STSong", "Songti SC", "Microsoft YaHei", serif`;
     ctx.fillStyle = "rgba(236,240,249,0.78)";
     const subLines = wrapCanvasText(ctx, copy.subtitle, w - margin * 2, 2);
@@ -2851,6 +3396,7 @@ function toggleMode() {
 }
 function updateModeUi() {
   const galaxy = state.mode === "galaxy";
+  document.body.dataset.scene = galaxy ? "galaxy" : "tree";
   $("btnTree")?.classList.toggle("active", !galaxy);
   $("btnGalaxy")?.classList.toggle("active", galaxy);
   const morph = $("btnMorph");
@@ -2875,6 +3421,7 @@ const pointerRay = new THREE.Raycaster();
 const pointerWorldTarget = new THREE.Vector3(0, 0, 0);
 
 canvas.addEventListener("pointerdown", (e) => {
+  if (state.intro < 1 && !state.exporting && !state.film?.active) return;
   activePointers.add(e.pointerId);
   if (activePointers.size === 1) downInfo = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
   else downInfo = null;
@@ -2894,7 +3441,7 @@ canvas.addEventListener("pointerup", (e) => {
 canvas.addEventListener("pointercancel", (e) => { activePointers.delete(e.pointerId); downInfo = null; canvas.classList.remove("is-dragging"); });
 canvas.addEventListener("pointerleave", () => { state.pointerActive = false; state.hovered = null; canvas.style.cursor = ""; });
 canvas.addEventListener("pointermove", (e) => {
-  if (state.exporting || state.film?.active) return;
+  if (state.exporting || state.film?.active || (state.intro < 1 && !state.film?.active)) return;
   state.pointerActive = true;
   ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   pointerRay.setFromCamera(ndc, camera);
@@ -2913,13 +3460,13 @@ canvas.addEventListener("pointermove", (e) => {
     canvas.style.cursor = p ? "pointer" : state.focused ? "zoom-out" : "grab";
   }
 });
-canvas.addEventListener("pointerenter", () => { state.pointerActive = true; });
+canvas.addEventListener("pointerenter", () => { if (state.intro >= 1 || state.exporting) state.pointerActive = true; });
 canvas.addEventListener("dblclick", (e) => {
-  if (state.film?.active) return;
+  if (state.film?.active || (state.intro < 1 && !state.exporting)) return;
   if (!photoAt(e.clientX, e.clientY) && !wishAt(e.clientX, e.clientY)) toggleMode();
 });
 function handleClick(x, y) {
-  if (state.film?.active) return;
+  if (state.film?.active || (state.intro < 1 && !state.exporting)) return;
   const p = photoAt(x, y);
   if (p) {
     focusPhoto(state.focused === p ? null : p);
@@ -3032,7 +3579,7 @@ function setupStaticUiBindings() {
   });
   // Drop photos into the page.
   addEventListener("dragover", (e) => {
-    if (state.film?.active) return;
+    if (state.film?.active || (state.intro < 1 && !state.exporting)) return;
     e.preventDefault();
     document.body.classList.add("is-dragover");
   });
@@ -3042,7 +3589,7 @@ function setupStaticUiBindings() {
   addEventListener("drop", (e) => {
     e.preventDefault();
     document.body.classList.remove("is-dragover");
-    if (state.film?.active) return;
+    if (state.film?.active || (state.intro < 1 && !state.exporting)) return;
     if (e.dataTransfer?.files?.length) {
       addFiles(e.dataTransfer.files);
       openStudio(true);
@@ -3050,6 +3597,10 @@ function setupStaticUiBindings() {
   });
   addEventListener("keydown", (e) => {
     if (state.film?.active) return;
+    if (state.intro < 1 && !state.exporting) {
+      if (e.key === "Escape" && state.introElapsed > 0.85) skipIntroNow();
+      return;
+    }
     if (e.key === "Escape") {
       if (overlayState.current) {
         if (overlayState.current.id === "confirmModal") {
@@ -3129,10 +3680,33 @@ let lastUiBeat = -1;
 
 function renderFrame(dt, force = false) {
   const time = (elapsedTime += dt);
-  state.intro = state.exporting ? 1 : params.has("skipintro") || params.has("clean") || prefersReduced() ? 1 : clamp(state.intro + dt / state.introDuration, 0, 1);
-  if (state.intro >= 1 && !params.has("skipintro") && !prefersReduced()) {
-    try { sessionStorage.setItem("xw-intro-seen", "1"); } catch { /* private mode */ }
+
+  // ── First-visit film: frost comet → sigil → spiral → fir wakes → UI ──
+  const introMandated = state.forceIntro || params.has("intro");
+  const introBlocked = state.exporting || prefersReduced() || params.has("skipintro") || params.has("clean") || (!introMandated && sessionStorage.getItem("xw-intro-seen") === "1");
+  if (introBlocked) {
+    state.intro = 1;
+    if (!state.exporting) state.forceIntro = false;
+  } else if (state.intro < 1) {
+    state.intro = clamp(state.intro + dt / state.introDuration, 0, 1);
   }
+  state.introElapsed = state.exporting ? state.introDuration : state.intro * state.introDuration;
+  if (state.intro >= 1 && !state.exporting) {
+    state.forceIntro = false;
+    if (!state.introSeenMarked) {
+      state.introSeenMarked = true;
+      try { sessionStorage.setItem("xw-intro-seen", "1"); } catch { /* private mode */ }
+    }
+  }
+  const introLive = !state.exporting && state.intro < 0.999999;
+  const ie = state.introElapsed;
+  const treeGrow = introLive ? smoothstep(clamp((ie - INTRO_TIMELINE.treeStart) / (INTRO_TIMELINE.treeEnd - INTRO_TIMELINE.treeStart), 0, 1)) : 1;
+  const crownReveal = introLive ? smoothstep(clamp((ie - INTRO_TIMELINE.crownStart) / (INTRO_TIMELINE.crownEnd - INTRO_TIMELINE.crownStart), 0, 1)) : 1;
+  const giftIntro = introLive ? smoothstep(clamp((ie - INTRO_TIMELINE.giftStart) / (INTRO_TIMELINE.giftEnd - INTRO_TIMELINE.giftStart), 0, 1)) : 1;
+  const groundReveal = introLive ? smoothstep(clamp((ie - 0.95) / 1.15, 0, 1)) : 1;
+  const wishReveal = introLive ? smoothstep(clamp((ie - INTRO_TIMELINE.wishStart) / (INTRO_TIMELINE.wishEnd - INTRO_TIMELINE.wishStart), 0, 1)) : 1;
+  state.introWishReveal = wishReveal;
+
   const targetMix = state.mode === "galaxy" ? 1 : 0;
   const transitDuration = prefersReduced() ? 0.5 : state.exporting ? 1.45 : 1.85;
   const step = dt / transitDuration;
@@ -3141,13 +3715,23 @@ function renderFrame(dt, force = false) {
   state.beat += ((music.level?.() || 0) - state.beat) * Math.min(1, dt * 9);
   music.setMood?.(state.filmWish > 0.18 ? "wish" : m > 0.55 ? "galaxy" : "winter");
 
+  // One synchronized flash + shockwave whenever tree ↔ galaxy begins, whichever
+  // input (button, gesture or film timeline) asked for it.
+  if (state.mode !== state.lastModeForPulse) {
+    state.lastModeForPulse = state.mode;
+    state.scatterPulse = 1;
+  }
+  if (dt > 0) state.scatterPulse = Math.max(0, state.scatterPulse - dt / 1.15);
+  const scatterPulse = state.scatterPulse;
+
   particleUniforms.uMix.value = state.mix;
   particleUniforms.uTime.value = time;
   particleUniforms.uBeat.value = state.beat;
-  particleUniforms.uIntro.value = state.intro;
+  particleUniforms.uIntro.value = treeGrow;
+  particleUniforms.uFlash.value = scatterPulse;
   const dimTarget = state.focused ? 0.26 : 1;
   particleUniforms.uDim.value += (dimTarget - particleUniforms.uDim.value) * Math.min(1, dt * 5);
-  const wantPointer = state.pointerActive && !state.focused && !state.exporting ? 1 : 0;
+  const wantPointer = state.pointerActive && !state.focused && !state.exporting && !introLive ? 1 : 0;
   state.pointerStrength += (wantPointer - state.pointerStrength) * Math.min(1, dt * 5);
   particleUniforms.uPointerStrength.value = state.pointerStrength;
 
@@ -3167,43 +3751,57 @@ function renderFrame(dt, force = false) {
     }
   }
 
-  // top star travels from the fir crown into the galaxy's core
+  // top star is revealed by the crown flash, then travels to the galaxy's core
   star.position.lerpVectors(STAR_TREE, STAR_GALAXY, m);
   star.rotation.y = time * 0.7;
-  const introEase = smoothstep(state.intro);
   const burst = Math.max(0, 1 - (performance.now() - state.wishBurstAt) / 1400);
-  const starPulse = 0.22 * state.beat + 0.24 * burst + 0.3 * state.filmWish;
-  const starScale = introEase * (1 + m * 0.55 + starPulse);
+  const starPulse = 0.22 * state.beat + 0.24 * burst + 0.3 * state.filmWish + 0.16 * scatterPulse;
+  const starScale = crownReveal * (1 + m * 0.55 + starPulse);
   star.scale.setScalar(Math.max(0.001, starScale));
-  star.visible = introEase > 0.005;
-  starMat.opacity = introEase;
+  star.visible = crownReveal > 0.005;
+  starMat.opacity = crownReveal;
   starGlow.position.copy(star.position);
-  starGlow.scale.setScalar(Math.max(0.001, introEase * (1.55 + m * 2.3 + starPulse * 1.6 + Math.sin(time * 2.0) * 0.1)));
+  starGlow.scale.setScalar(Math.max(0.001, crownReveal * (1.55 + m * 2.3 + starPulse * 1.6 + Math.sin(time * 2.0) * 0.1)));
   starFlare.position.copy(star.position);
-  const flare = Math.max(0.001, introEase * (2.5 + m * 2.0 + starPulse * 1.4 + Math.sin(time * 1.35) * 0.12));
+  const flare = Math.max(0.001, crownReveal * (2.5 + m * 2.0 + starPulse * 1.4 + Math.sin(time * 1.35) * 0.12));
   starFlare.scale.set(flare, flare, 1);
   starFlare.material.rotation = Math.sin(time * 0.38) * 0.075;
-  starGlow.material.opacity = (0.34 + m * 0.14 + starPulse * 0.14) * introEase;
+  starGlow.material.opacity = (0.34 + m * 0.14 + starPulse * 0.14) * crownReveal;
+  starFlare.material.opacity = (0.62 + 0.1 * m) * crownReveal;
 
-  groundMat.opacity = 0.88 - m * 0.52;
+  groundMat.opacity = (0.88 - m * 0.52) * groundReveal;
+  ground.visible = groundReveal > 0.002;
   ground.rotation.z = time * 0.015;
-  const giftVisibility = smoothstep(clamp(m * 4.2, 0, 1));
-  giftGroup.scale.setScalar(Math.max(0.001, 1 - giftVisibility));
-  giftGroup.visible = giftVisibility < 0.995;
-  warmGlow.intensity = 18 * (1 - giftVisibility) + 3;
-  bloom.strength = 0.47 + state.beat * 0.18 + starPulse * 0.3 - m * 0.055;
-  bloom.threshold = 0.27;
 
-  // Snow: slower and wider in the galaxy, a little quicker when the tree swirls.
+  // One golden shockwave rings outward from the roots on every scatter.
+  if (scatterPulse > 0.001) {
+    const gone = 1 - scatterPulse;
+    scatterWave.visible = true;
+    scatterWave.scale.setScalar(2.7 + (1 - Math.pow(1 - gone, 2.2)) * 10.4);
+    scatterWaveMat.opacity = Math.pow(scatterPulse, 1.6) * 0.56;
+  } else {
+    scatterWave.visible = false;
+    scatterWaveMat.opacity = 0;
+  }
+
+  const giftVisibility = smoothstep(clamp(m * 4.2, 0, 1));
+  const giftFactor = Math.max(0.001, (1 - giftVisibility) * giftIntro);
+  giftGroup.scale.setScalar(giftFactor);
+  giftGroup.visible = giftFactor > 0.002;
+  warmGlow.intensity = 18 * (1 - giftVisibility) * giftIntro + 3 * giftIntro;
+  bloom.strength = 0.44 + state.beat * 0.12 + starPulse * 0.20 + scatterPulse * 0.20 - m * 0.02;
+  bloom.threshold = 0.43;
+
+  // Snow: slower and wider in the galaxy, a little brisker while the tree swirls.
   for (const layer of snowLayers) {
     const attr = layer.points.geometry.attributes.position;
     const arr = attr.array;
     for (let i = 0; i < layer.count; i++) {
       const j = i * 3;
       const d = layer.drift[i];
-      arr[j] += (Math.sin(time * 0.35 + d) * 0.055 + state.mix * 0.16) * dt;
-      arr[j + 1] -= layer.speeds[i] * dt * (1 + state.mix * 0.55);
-      arr[j + 2] += Math.cos(time * 0.27 + d) * 0.025 * dt;
+      arr[j] += (Math.sin(time * 0.35 + d) * 0.055 + state.mix * 0.14 + scatterPulse * 0.82 * Math.sin(d * 2.1)) * dt;
+      arr[j + 1] -= layer.speeds[i] * dt * (1 + state.mix * 0.55 - scatterPulse * 0.32);
+      arr[j + 2] += (Math.cos(time * 0.27 + d) * 0.025 + scatterPulse * 0.46 * Math.cos(d * 1.7)) * dt;
       if (arr[j + 1] < -9.5) {
         arr[j + 1] = 22 + (i % 11) * 0.25;
         arr[j] = Math.sin(d * 17.3) * 29;
@@ -3216,22 +3814,37 @@ function renderFrame(dt, force = false) {
   // Update animated lights.
   keyLight.intensity = 1.7 + state.beat * 0.25;
 
+  if (ornamentKit) {
+    const ornamentIntro = state.exporting ? 1 : clamp((state.introElapsed - 5.25) / 2.1, 0, 1);
+    ornamentKit.update({ time, beat: state.beat, mix: state.mix, intro: ornamentIntro });
+  }
+  // Background shooting stars: sparse while the tree rests, richer while the galaxy glows.
+  if (meteorField) meteorField.update(dt, time, { galaxy: m, enabled: !introLive && !prefersReduced() });
+  // First-visit effects (comet, frost sigil, spiral ribbon, crown flash).
+  if (entranceFx) entranceFx.update(introLive ? ie : 999);
+
   updatePhotos(time, dt, m);
   updateWishVisuals(time, dt, m);
   updateWishField(time);
   if (state.film?.hook) state.film.hook();
+  syncIntroUi(introLive, ie);
 
-  // Orbit controls: pause while looking at a memory or steering by hand.
+  // Orbit controls: pause while the intro plays, looking at a memory, or steering by hand.
   const handSteering = performance.now() - state.lastHandAt < 2400;
   if (!state.exporting || state.film?.active) {
     if (state.film?.active) {
       controls.autoRotate = true;
+      controls.enabled = false;
+      controls.update(dt);
+    } else if (introLive) {
+      controls.autoRotate = false;
+      controls.enabled = false;
     } else {
       controls.autoRotate = state.autoRotate && !state.focused && !state.modalOpen && !handSteering;
       controls.autoRotateSpeed = state.mode === "galaxy" ? 0.3 : 0.4;
+      controls.enabled = !state.modalOpen;
+      controls.update(dt);
     }
-    controls.enabled = !state.modalOpen && !state.film?.active;
-    controls.update(dt);
   }
 
   composer.render();
@@ -3249,6 +3862,7 @@ function renderFrame(dt, force = false) {
     setTimeout(() => { $("loader")?.setAttribute("aria-hidden", "true"); }, 1000);
   }
 }
+
 
 function updateWishField(time) {
   // A small burst when a new wish is hung, plus a gentle pulsing crown.
@@ -3288,6 +3902,8 @@ function updatePhotos(time, dt, m) {
   tmpFwd.set(0, 0, -1).applyQuaternion(camera.quaternion);
   tmpUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
   focusPos.copy(camera.position).addScaledVector(tmpFwd, 6.1).addScaledVector(tmpUp, visH * 0.035);
+  const introNow = state.introElapsed;
+  const introLive = introNow < state.introDuration - 0.001;
   for (const p of photos) {
     const targetFocus = state.focused === p ? 1 : 0;
     p.focus += (targetFocus - p.focus) * (1 - Math.exp(-dt * (targetFocus ? 7.5 : 8.8)));
@@ -3305,17 +3921,39 @@ function updatePhotos(time, dt, m) {
     tmpPos.add(p.offset);
     tmpPos.lerp(focusPos, smoothstep(p.focus));
     p.mesh.position.copy(tmpPos);
+    let reveal = 1;
+    if (introLive) {
+      const start = INTRO_TIMELINE.photoStart + p.revealAt * 1.08;
+      reveal = smoothstep(clamp((introNow - start) / 0.56, 0, 1));
+    }
+    p.introReveal = reveal;
     const heldK = state.heldPhoto === p ? 0.13 : 0;
     const baseH = p.baseH * (1 + p.hover * 0.085 + heldK);
     const focusH = Math.min(visH * 0.64, (visH * 0.8 * camera.aspect) / p.aspect);
     const h = lerp(baseH, focusH, smoothstep(p.focus));
-    p.mesh.scale.set(p.aspect * h, h, 1);
+    const shownH = Math.max(0.002, h * Math.max(0.002, reveal));
+    p.mesh.visible = reveal > 0.002;
+    p.mesh.scale.set(p.aspect * shownH, shownH, 1);
     p.mesh.quaternion.copy(camera.quaternion);
     const tilt = Math.sin(time * 0.8 + p.phase) * 0.05 * (1 - p.focus) + p.hover * Math.sin(time * 2.8 + p.phase) * 0.014;
     tmpQ.setFromAxisAngle(Z_AXIS, tilt);
     p.mesh.quaternion.multiply(tmpQ);
     p.mesh.renderOrder = p.focus > 0.02 ? 10 : 0;
     p.material.depthTest = p.focus < 0.02;
+    // Galaxy-only golden medallion: each polaroid becomes a memory bubble.
+    const haloIn = smoothstep(clamp((m - 0.10) / 0.55, 0, 1)) * reveal * (1 - smoothstep(clamp(p.focus * 5, 0, 1)));
+    if (haloIn > 0.008) {
+      const hs = Math.max(p.aspect, 1) * h * 1.48;
+      p.halo.visible = true;
+      p.halo.position.copy(tmpPos);
+      p.halo.scale.set(hs, hs, 1);
+      p.halo.quaternion.copy(camera.quaternion);
+      tmpQ2.setFromAxisAngle(Z_AXIS, time * 0.16 + p.phase);
+      p.halo.quaternion.multiply(tmpQ2);
+      p.haloMat.opacity = haloIn * (0.86 + 0.12 * Math.sin(time * 1.3 + p.phase));
+    } else {
+      p.halo.visible = false;
+    }
   }
 }
 
@@ -3335,7 +3973,9 @@ document.body.classList.toggle("ui-hidden", params.has("clean"));
 state.uiClean = params.has("clean");
 if (params.has("clean")) $("btnHide")?.setAttribute("aria-pressed", "true");
 if (state.intro >= 1) {
-  document.body.classList.add("skip-intro");
+  document.body.classList.add("skip-intro", "intro-revealed");
+} else {
+  document.body.classList.add("intro-active", "intro-waiting");
 }
 // Volume preference is restored before the first click.
 const savedVolume = clamp((Number(localStorage.getItem("xw-volume") ?? 68) || 68) / 100, 0, 1);
@@ -3388,6 +4028,14 @@ if (params.has("debug")) {
     get music() { return music; },
     get wishStars() { return wishStars; },
     get tracker() { return tracker; },
+    particles,
+    sparkles,
+    ornamentKit,
+    entranceFx,
+    meteorField,
+    INTRO_TIMELINE,
+    skipIntroNow,
+    replayIntro,
     focusPhoto,
     openWishDialog,
   };

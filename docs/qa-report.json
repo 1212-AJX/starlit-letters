@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-21T12:47:18.423Z",
-  "url": "https://1212-ajx.github.io/starlit-letters",
+  "generatedAt": "2026-12-21T13:40:10.656Z",
+  "url": "http://127.0.0.1:4173",
   "chrome": "installed Chrome (Playwright Core)",
-  "fps": 240.1,
+  "fps": 237.4,
   "results": [
     {
       "name": "10 original demo memories are mounted",
@@ -20,6 +20,11 @@
       "detail": "散成星河 / 回忆 / 许愿 / 声音 / 设置 / 明信片"
     },
     {
+      "name": "jewel layers are mounted: dense dust, glints, glass ornaments and behind-tree meteors",
+      "ok": true,
+      "detail": "{\"particles\":52000,\"sparkles\":1700,\"ornaments\":{\"balls\":28,\"hearts\":12,\"bows\":8,\"halos\":74},\"meteorParent\":true,\"cameraInScene\":true}"
+    },
+    {
       "name": "no runtime errors after boot",
       "ok": true,
       "detail": ""
@@ -27,7 +32,7 @@
     {
       "name": "high-quality render loop is fluid on this Chrome",
       "ok": true,
-      "detail": "240.1 fps, ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      "detail": "237.4 fps, ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
     },
     {
       "name": "the tree scatters into the galaxy",
@@ -35,9 +40,24 @@
       "detail": "{\"mode\":\"galaxy\",\"mix\":1}"
     },
     {
+      "name": "scatter dresses every photo in a gold memory-bubble halo and swaps ornaments for stardust",
+      "ok": true,
+      "detail": "{\"halo\":true,\"haloOpacity\":0.9314722230767947,\"haloCount\":10,\"ornamentVisible\":false,\"activeMeteors\":2}"
+    },
+    {
+      "name": "background meteors spawn and stay alive in the far sky",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "a mid-transition reversal turns cleanly back toward the galaxy",
       "ok": true,
       "detail": "{\"mode\":\"galaxy\",\"mix\":1}"
+    },
+    {
+      "name": "gold halos fade and solid ornaments return when the fir gathers",
+      "ok": true,
+      "detail": "{\"halos\":0,\"ornaments\":true,\"mix\":0}"
     },
     {
       "name": "clicking a photo lifts it into the centre",
@@ -117,22 +137,22 @@
     {
       "name": "landscape postcard downloads",
       "ok": true,
-      "detail": "3921028 bytes"
+      "detail": "3948389 bytes"
     },
     {
       "name": "portrait postcard downloads",
       "ok": true,
-      "detail": "2447120 bytes"
+      "detail": "2479265 bytes"
     },
     {
       "name": "landscape starfilm downloads",
       "ok": true,
-      "detail": "13443279 bytes"
+      "detail": "13195243 bytes"
     },
     {
       "name": "portrait starfilm downloads",
       "ok": true,
-      "detail": "13679415 bytes"
+      "detail": "13630738 bytes"
     },
     {
       "name": "the export flow leaves the renderer in a live state",
@@ -167,12 +187,12 @@
     {
       "name": "wish dialog fits on a phone",
       "ok": true,
-      "detail": "{\"x\":8.009231567382812,\"y\":132.03421020507812,\"width\":373.98155212402344,\"height\":580.0026550292969}"
+      "detail": "{\"x\":8.010879516601562,\"y\":132.04312133789062,\"width\":373.97825622558594,\"height\":579.9975280761719}"
     },
     {
       "name": "export dialog fits on a phone",
       "ok": true,
-      "detail": "{\"x\":8.009170532226562,\"y\":156.64208984375,\"width\":373.98167419433594,\"height\":530.7708129882812}"
+      "detail": "{\"x\":8.007766723632812,\"y\":156.63467407226562,\"width\":373.98448181152344,\"height\":530.7748718261719}"
     },
     {
       "name": "no runtime errors on mobile",
@@ -180,14 +200,29 @@
       "detail": ""
     },
     {
-      "name": "first visit begins with the stardust intro",
+      "name": "first visit opens on a frost comet with the editorial UI still waiting",
       "ok": true,
-      "detail": "{\"intro\":0.2263928571343422,\"seen\":null}"
+      "detail": "{\"elapsed\":0.9534999999403969,\"intro\":0.11351190475480916,\"seen\":null,\"waiting\":true,\"brandVisibility\":\"hidden\",\"skipVisible\":true,\"photosVisible\":0,\"activeMeteors\":0,\"treeGrown\":0}"
     },
     {
-      "name": "intro completes and marks the visit",
+      "name": "title and toolbar wake only after the crown has lit the tree",
       "ok": true,
-      "detail": ""
+      "detail": "{\"elapsed\":7.551599999964259,\"intro\":0.8989999999957451,\"revealed\":true,\"brandVisibility\":\"visible\",\"titleOpacity\":0.882184,\"photos\":10}"
+    },
+    {
+      "name": "the frost film completes cleanly and marks the visit",
+      "ok": true,
+      "detail": "{\"intro\":1,\"seen\":\"1\",\"skipClass\":true,\"active\":false}"
+    },
+    {
+      "name": "the Experience setting can replay the film",
+      "ok": true,
+      "detail": "{\"intro\":0.11309523809523832,\"elapsed\":0.950000000000002,\"waiting\":true,\"skipVisible\":true}"
+    },
+    {
+      "name": "skip returns the full interface immediately",
+      "ok": true,
+      "detail": "{\"intro\":1,\"brandVisibility\":\"visible\",\"skipHidden\":true}"
     },
     {
       "name": "repeat visit in the same session skips the intro",
@@ -196,6 +231,16 @@
     },
     {
       "name": "no runtime errors during the intro",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mobile intro has no overflow and keeps its skip control reachable",
+      "ok": true,
+      "detail": "{\"scrollW\":390,\"innerW\":390,\"skip\":{\"left\":295.828125,\"right\":376,\"top\":14,\"bottom\":48},\"intro\":0.38113095238095207}"
+    },
+    {
+      "name": "mobile intro can be skipped without runtime errors",
       "ok": true,
       "detail": ""
     },
@@ -215,7 +260,7 @@
       "detail": ""
     }
   ],
-  "passed": 42,
+  "passed": 51,
   "failed": 0,
   "errors": [],
   "mobileErrors": [],
