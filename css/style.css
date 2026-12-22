@@ -1127,6 +1127,10 @@ input[type="range"].range:focus-visible { outline: 2px solid var(--candle); outl
   border: 1px solid rgba(141, 189, 213, 0.13);
 }
 .legend__ico svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.gesture-diag { margin-top: 9px; padding: 8px 10px; border-color: rgba(141, 189, 213, 0.1); border-radius: 11px; background: rgba(4, 9, 22, 0.34); }
+.gesture-diag summary { cursor: pointer; color: rgba(239, 245, 241, 0.58); font-size: 12px; line-height: 1.5; letter-spacing: 0.03em; }
+.gesture-diag summary:hover { color: rgba(242, 211, 155, 0.86); }
+.gesture-diag pre { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid rgba(141, 189, 213, 0.1); color: rgba(239, 245, 241, 0.72); font: 12px/1.65 ui-monospace, "Cascadia Mono", Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .legend__ico--pinch svg { width: 18px; height: 18px; stroke-width: 1.55; }
 
 /* camera button keeps app.js textContent swap, icon in ::before */

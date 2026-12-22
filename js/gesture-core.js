@@ -4,7 +4,8 @@
 // the exact same code runs in the browser (through js/hands.js) and under `node --test`.
 //
 // Pipeline:
-//   landmarks ──describeHandLandmarks()──▶ { openness, pinch, palmWidth, x, y, pinchX, pinchY }
+//   landmarks ──describeHandLandmarks()──▶ { openness, pinch, palmWidth, x, y, pinchX, pinchY,
+//                                            wristX, wristY, supportReach, extendedSupport }
 //             ──GestureGate.update()─────▶ stable gesture + One Euro filtered features
 //
 // Time convention: OneEuroFilter.filter(value, t) takes **seconds**; GestureGate timestamps are
@@ -117,6 +118,18 @@ export const DEFAULT_THRESHOLDS = Object.freeze({
   // needs the hand to be open enough that it is not a fist; exit < enter keeps a held pinch alive.
   pinchMinOpennessEnter: 1.52,
   pinchMinOpennessExit: 1.38,
+  // OK-aware pinch. Only used when the features carry supportReach + extendedSupport (real
+  // landmarks). An OK circle often leaves a tiny 2D gap between the pads, and the curled index
+  // lowers `openness` and drags the gap wider while the wrist moves. The generic rule above is
+  // left untouched for legacy callers; this second route trades the openness test for evidence
+  // that the middle/ring/pinky support fingers are extended, which a fist or a nervous half-curl
+  // cannot fake. A plain open hand (no thumb/index contact) is never matched because the OK gap
+  // stays far below the thumb-to-index spread of an open palm.
+  okPinchEnter: 0.38,
+  okPinchExit: 0.56,
+  okMinSupportExtended: 2,
+  okSupportReachEnter: 1.50,
+  okSupportReachExit: 1.42,
   // Mean wrist-to-fingertip reach (in palm widths). Exit bands overlap the enter bands on purpose
   // so a value sitting at a threshold cannot chatter between gestures.
   fistEnter: 1.4,
@@ -133,9 +146,28 @@ const INDEX_TIP = 8;
 const PINKY_MCP = 17;
 const FINGER_TIPS = [8, 12, 16, 20];
 const PALM_IDS = [0, 5, 9, 13, 17];
+// The three fingers that stay extended in an OK sign: middle, ring and pinky (index is curled
+// into the circle with the thumb, so it is deliberately excluded from the support metrics).
+const SUPPORT_FINGERS = [
+  { mcp: MIDDLE_MCP, pip: 10, tip: 12 },
+  { mcp: 13, pip: 14, tip: 16 },
+  { mcp: PINKY_MCP, pip: 18, tip: 20 },
+];
 // Wrist→middle-MCP is about 1.18 palm widths on a typical hand; used only if 5 and 17 degenerate.
 const PALM_WIDTH_FROM_ARM = 0.85;
 const MIN_PALM_WIDTH = 1e-4;
+
+// A support finger counts as extended when BOTH rotation-invariant 2D checks pass:
+//   - wrist→tip is at least 1.35× wrist→MCP (curled fingers in a fist measure ~0.97–1.08);
+//   - the PIP joint (MCP–PIP–TIP) is at least 160° (a fist folds it to ~20–35°).
+// Extended synthetic fingers measure ~1.69–1.87× and ~175–180°. Halfway between open and fist
+// they measure ~1.38–1.44× and ~151–162°, so at most one counts as extended there; this keeps
+// the open<->fist transition out of the OK branch. The angle also separates truly extended
+// fingers viewed at a tilt (still ~180°) from relaxed, genuinely curled ones.
+export const SUPPORT_EXTENSION_RULES = Object.freeze({
+  minReachRatio: 1.35,
+  minPipDegrees: 160,
+});
 
 function numberOr(value, fallback) {
   return Number.isFinite(value) ? value : fallback;
@@ -168,13 +200,36 @@ export function classifyHandShape(features, previous = GESTURE.NONE, thresholds 
   const wasPinch = previous === GESTURE.PINCH;
   const pinchLimit = wasPinch ? t.pinchExit : t.pinchEnter;
   const pinchOpenMin = wasPinch ? t.pinchMinOpennessExit : t.pinchMinOpennessEnter;
-  // 1. Pinch: thumb and index tips are close, and the hand is not closed into a fist.
+  // 1. Generic pinch (legacy rule): thumb and index tips are close and the hand is not a fist.
+  //    Features without OK support metrics always take this path, exactly as before.
   if (pinch <= pinchLimit && openness >= pinchOpenMin) return GESTURE.PINCH;
+  // 1b. OK-aware pinch: support fingers (middle/ring/pinky) are extended, their mean reach is
+  //     open-like, and thumb + index form a ring inside the slightly wider OK gap band. This
+  //     catches OK poses whose curled index keeps `openness` under the generic minimum and keeps
+  //     the lock when motion briefly stretches the visible gap; a fist has no extended support.
+  if (isOkPinch(features, wasPinch, t)) return GESTURE.PINCH;
   // 2. Fist: all four fingertips fold back toward the wrist.
   if (openness <= (previous === GESTURE.FIST ? t.fistExit : t.fistEnter)) return GESTURE.FIST;
   // 3. Open: the fingertips reach far away from the wrist.
   if (openness >= (previous === GESTURE.OPEN ? t.openExit : t.openEnter)) return GESTURE.OPEN;
   return GESTURE.NONE;
+}
+
+/** True when real-landmark OK support metrics are present and well-formed. */
+function hasSupportMetrics(features) {
+  return Number.isFinite(features?.supportReach) && Number.isFinite(features?.extendedSupport);
+}
+
+/** OK-aware pinch route; never fires for legacy features that lack the support metrics. */
+function isOkPinch(features, wasPinch, t) {
+  if (!hasSupportMetrics(features)) return false;
+  const pinchLimit = wasPinch ? t.okPinchExit : t.okPinchEnter;
+  const supportReachMin = wasPinch ? t.okSupportReachExit : t.okSupportReachEnter;
+  return (
+    features.pinch <= pinchLimit &&
+    features.supportReach >= supportReachMin &&
+    features.extendedSupport >= t.okMinSupportExtended
+  );
 }
 
 function isFinitePoint(point) {
@@ -185,6 +240,18 @@ function dist2(a, b) {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
+/** Interior angle MCP–PIP–TIP in degrees (180° = straight); NaN for a degenerate joint. */
+function pipAngleDegrees(mcp, pip, tip) {
+  const ax = mcp.x - pip.x;
+  const ay = mcp.y - pip.y;
+  const bx = tip.x - pip.x;
+  const by = tip.y - pip.y;
+  const norm = Math.hypot(ax, ay) * Math.hypot(bx, by);
+  if (!(norm > 0)) return NaN;
+  const cosine = Math.max(-1, Math.min(1, (ax * bx + ay * by) / norm));
+  return (Math.acos(cosine) * 180) / Math.PI;
+}
+
 /**
  * Turn 21 MediaPipe hand landmarks into the continuous features used by the gesture pipeline.
  *
@@ -193,6 +260,11 @@ function dist2(a, b) {
  * `openness` is the mean wrist→fingertip reach over the four non-thumb fingers; `pinch` is
  * thumb-tip→index-tip distance. Both are in palm widths. `x/y` is the palm centre (mean of wrist
  * and the four MCP joints) and `pinchX/pinchY` is the midpoint between thumb and index tips.
+ * `wristX/wristY` is landmark 0 (the wrist) with the same mirroring as x. `supportReach` is the
+ * mean wrist→tip reach of the three support fingers (12, 16, 20) in palm widths, and
+ * `extendedSupport` counts how many of those three fingers are straight at the PIP joint and
+ * reach clearly beyond their MCP joint (0..3); `supportExtended` holds the three booleans
+ * (middle, ring, pinky) for diagnostics. Classification uses the raw values.
  *
  * Returns null for missing or non-finite landmarks, or when the hand is too degenerate to have a
  * usable palm width.
@@ -200,7 +272,8 @@ function dist2(a, b) {
  * @param {Array<{x: number, y: number, z?: number}>} landmarks
  * @param {{mirror?: boolean, thresholds?: object}} [options]
  * @returns {null | {x: number, y: number, pinchX: number, pinchY: number, openness: number,
- *   pinch: number, palmWidth: number, gesture: "none" | "fist" | "open" | "pinch"}}
+ *   pinch: number, palmWidth: number, wristX: number, wristY: number, supportReach: number,
+ *   extendedSupport: number, supportExtended: boolean[], gesture: "none" | "fist" | "open" | "pinch"}}
  */
 export function describeHandLandmarks(landmarks, options = {}) {
   if (!Array.isArray(landmarks) || landmarks.length < 21) return null;
@@ -222,6 +295,24 @@ export function describeHandLandmarks(landmarks, options = {}) {
   const openness = reach / (FINGER_TIPS.length * palmWidth);
   const pinch = dist2(lm[THUMB_TIP], lm[INDEX_TIP]) / palmWidth;
 
+  // Support-finger metrics: index 8 is excluded because it is curled into the OK ring.
+  let supportReach = 0;
+  let extendedSupport = 0;
+  const supportExtended = [];
+  for (const finger of SUPPORT_FINGERS) {
+    const tipDistance = dist2(lm[finger.tip], lm[WRIST]);
+    const mcpDistance = dist2(lm[finger.mcp], lm[WRIST]);
+    supportReach += tipDistance / palmWidth;
+    const reachRatio = mcpDistance > MIN_PALM_WIDTH ? tipDistance / mcpDistance : 0;
+    const straightDegrees = pipAngleDegrees(lm[finger.mcp], lm[finger.pip], lm[finger.tip]);
+    const extended =
+      reachRatio >= SUPPORT_EXTENSION_RULES.minReachRatio &&
+      straightDegrees >= SUPPORT_EXTENSION_RULES.minPipDegrees;
+    supportExtended.push(extended);
+    if (extended) extendedSupport++;
+  }
+  supportReach /= SUPPORT_FINGERS.length;
+
   let palmX = 0;
   let palmY = 0;
   for (const index of PALM_IDS) {
@@ -240,9 +331,14 @@ export function describeHandLandmarks(landmarks, options = {}) {
     y: palmY,
     pinchX: flip(anchorX),
     pinchY: anchorY,
+    wristX: flip(lm[WRIST].x),
+    wristY: lm[WRIST].y,
     openness,
     pinch,
     palmWidth,
+    supportReach,
+    extendedSupport,
+    supportExtended,
     gesture: GESTURE.NONE,
   };
   features.gesture = classifyHandShape(features, GESTURE.NONE, thresholds);
@@ -254,12 +350,20 @@ export function describeHandLandmarks(landmarks, options = {}) {
 // ---------------------------------------------------------------------------------------------
 
 export const FEATURE_KEYS = Object.freeze(["x", "y", "pinchX", "pinchY", "openness", "pinch", "palmWidth"]);
+// Optional channels: present on real landmarks, absent from legacy feature fixtures. When missing
+// the gate feeds the wrist filters with the palm centre (x/y), so the outputs stay finite.
+export const OPTIONAL_FEATURE_KEYS = Object.freeze(["wristX", "wristY"]);
+const FILTER_KEYS = Object.freeze([...FEATURE_KEYS, ...OPTIONAL_FEATURE_KEYS]);
 
 /** One Euro settings per channel. Coordinates are normalized image units, shapes are ratios. */
 export const DEFAULT_FILTERS = Object.freeze({
   // Palm centre drives scene rotation: quick to follow, still firm when the hand is at rest.
   x: Object.freeze({ minCutoff: 1.2, beta: 2.0, dCutoff: 1.2 }),
   y: Object.freeze({ minCutoff: 1.2, beta: 2.0, dCutoff: 1.2 }),
+  // Raw wrist landmark 0, intended for photo swipes: a little quicker than the palm centre so a
+  // deliberate left/right wrist move arrives promptly, while resting jitter still shrinks by ~75%.
+  wristX: Object.freeze({ minCutoff: 1.6, beta: 3.0, dCutoff: 1.2 }),
+  wristY: Object.freeze({ minCutoff: 1.6, beta: 3.0, dCutoff: 1.2 }),
   // Pinch anchor drives the photo-grab cursor.
   pinchX: Object.freeze({ minCutoff: 1.4, beta: 2.4, dCutoff: 1.2 }),
   pinchY: Object.freeze({ minCutoff: 1.4, beta: 2.4, dCutoff: 1.2 }),
@@ -278,6 +382,18 @@ export const DEFAULT_GATE_CONFIG = Object.freeze({
   cooldownMs: 260,
   // After this much absence the filters are wiped, so a returning hand is not dragged by stale coordinates.
   lostResetMs: 240,
+  // Pinch is the gesture users hold through motion (grab + wrist slide), so it gets its own timing.
+  // Enter: 100 ms (≈3 frames at 30 fps, 6 at 60 fps) makes an OK ring commit sooner without
+  // turning a single-frame flicker into a pinch. Exit: once pinch is committed, any other target
+  // (open, fist or none) must persist for 200 ms before the lock is released, so a few unstable
+  // 2D landmark frames during movement cannot drop the photo. Cooldown: the 120 ms pinch cooldown
+  // applies to every commit that enters or leaves pinch, and a PINCH candidate only waits for
+  // pinchCooldownMs after the last commit — so pinching right after open/fist, or re-pinching
+  // after a release, never waits out the 260 ms general cooldown. A direct open <-> fist / none
+  // commit that does not involve pinch keeps the full cooldownMs.
+  pinchEnterHoldMs: 100,
+  pinchExitHoldMs: 200,
+  pinchCooldownMs: 120,
   ...DEFAULT_THRESHOLDS,
   filters: DEFAULT_FILTERS,
 });
@@ -291,10 +407,13 @@ export const DEFAULT_GATE_CONFIG = Object.freeze({
  *
  * Lifecycle:
  *   - idle / candidate / cooldown: committed gesture is "none" until a candidate has been held
- *     continuously for enterHoldMs and the cooldown window has passed.
+ *     continuously for enterHoldMs (pinchEnterHoldMs for a pinch candidate, where a pinch may
+ *     also commit after pinchCooldownMs rather than the general cooldown) and the cooldown
+ *     window has passed.
  *   - active: a gesture is committed. It stays committed through brief noise or ambiguous poses;
  *     a rival gesture only replaces it after its own hold time and once the cooldown has expired.
- *     When the hand relaxes to an ambiguous pose, "none" is committed after exitHoldMs.
+ *     Leaving a committed pinch (to open, fist or none) needs pinchExitHoldMs. When any other
+ *     gesture relaxes to an ambiguous pose, "none" is committed after exitHoldMs.
  *   - lost: a hand missing for less than exitHoldMs is coasted (visible: true, previous gesture and
  *     last filtered coordinates are kept) so a one-frame MediaPipe miss cannot break a pinch.
  *     After exitHoldMs the committed gesture drops to "none" (dropped: true), and after
@@ -302,9 +421,11 @@ export const DEFAULT_GATE_CONFIG = Object.freeze({
  *
  * All timestamps are milliseconds on one monotonic clock (performance.now()). Output:
  *   { visible, gesture, candidate, state, since, dropped, changed, rawGesture,
- *     x, y, pinchX, pinchY, openness, pinch, palmWidth }
+ *     x, y, wristX, wristY, pinchX, pinchY, openness, pinch, palmWidth }
  * `gesture` is the stable committed gesture; `rawGesture` is this frame's hysteresis-only candidate.
  * `changed` is true on the frame the committed gesture changed; `dropped` is true when it became "none".
+ * `wristX/wristY` are One Euro filtered landmark 0; legacy features without wristX/wristY fall
+ * back to filtering x/y so those channels remain finite.
  */
 export class GestureGate {
   /**
@@ -312,7 +433,7 @@ export class GestureGate {
    */
   constructor(options = {}) {
     const filters = {};
-    for (const key of FEATURE_KEYS) {
+    for (const key of FILTER_KEYS) {
       const base = DEFAULT_FILTERS[key];
       const custom = options.filters?.[key] || {};
       filters[key] = Object.freeze({
@@ -326,18 +447,30 @@ export class GestureGate {
       exitHoldMs: Math.max(0, numberOr(options.exitHoldMs, DEFAULT_GATE_CONFIG.exitHoldMs)),
       cooldownMs: Math.max(0, numberOr(options.cooldownMs, DEFAULT_GATE_CONFIG.cooldownMs)),
       lostResetMs: Math.max(0, numberOr(options.lostResetMs, DEFAULT_GATE_CONFIG.lostResetMs)),
+      pinchEnterHoldMs: Math.max(
+        0,
+        numberOr(options.pinchEnterHoldMs, DEFAULT_GATE_CONFIG.pinchEnterHoldMs),
+      ),
+      pinchExitHoldMs: Math.max(
+        0,
+        numberOr(options.pinchExitHoldMs, DEFAULT_GATE_CONFIG.pinchExitHoldMs),
+      ),
+      pinchCooldownMs: Math.max(
+        0,
+        numberOr(options.pinchCooldownMs, DEFAULT_GATE_CONFIG.pinchCooldownMs),
+      ),
       ...resolveThresholds(options),
       filters: Object.freeze(filters),
     });
     this.filters = {};
-    for (const key of FEATURE_KEYS) this.filters[key] = new OneEuroFilter(this.config.filters[key]);
+    for (const key of FILTER_KEYS) this.filters[key] = new OneEuroFilter(this.config.filters[key]);
     this._values = {};
     this.reset();
   }
 
   /** Full reset: committed gesture, candidate, cooldown clock, loss state and all filters. */
   reset() {
-    for (const key of FEATURE_KEYS) {
+    for (const key of FILTER_KEYS) {
       this.filters[key].reset();
       this._values[key] = 0;
     }
@@ -346,16 +479,24 @@ export class GestureGate {
     this.candidate = GESTURE.NONE;
     this.candidateSince = 0;
     this.cooldownUntil = 0;
+    this.pinchCooldownUntil = 0;
     this.lostAt = null;
     this.seen = false;
     this._clock = 0;
   }
 
   _resetFilters() {
-    for (const key of FEATURE_KEYS) {
+    for (const key of FILTER_KEYS) {
       this.filters[key].reset();
       this._values[key] = 0;
     }
+  }
+
+  /** Apply the commit cooldowns that start at `fromMs`. */
+  _setCooldown(fromMs, pinchRelated) {
+    const general = pinchRelated ? this.config.pinchCooldownMs : this.config.cooldownMs;
+    this.cooldownUntil = Math.max(this.cooldownUntil, fromMs + general);
+    this.pinchCooldownUntil = Math.max(this.pinchCooldownUntil, fromMs + this.config.pinchCooldownMs);
   }
 
   _stateAt(t) {
@@ -379,6 +520,8 @@ export class GestureGate {
       rawGesture,
       x: this._values.x,
       y: this._values.y,
+      wristX: this._values.wristX,
+      wristY: this._values.wristY,
       pinchX: this._values.pinchX,
       pinchY: this._values.pinchY,
       openness: this._values.openness,
@@ -399,7 +542,9 @@ export class GestureGate {
   /**
    * Feed one detected hand.
    *
-   * @param {{x: number, y: number, pinchX: number, pinchY: number, openness: number, pinch: number, palmWidth: number}} features
+   * @param {{x: number, y: number, pinchX: number, pinchY: number, openness: number, pinch: number,
+   *   palmWidth: number, wristX?: number, wristY?: number, supportReach?: number,
+   *   extendedSupport?: number}} features
    * @param {number} timestampMs
    * @returns {object} stable output snapshot (see class comment)
    */
@@ -421,12 +566,10 @@ export class GestureGate {
       const gap = t - this.lostAt;
       if (gap >= this.config.exitHoldMs) {
         if (this.committed !== GESTURE.NONE) {
+          const wasPinch = this.committed === GESTURE.PINCH;
           this.committed = GESTURE.NONE;
           this.committedAt = 0;
-          this.cooldownUntil = Math.max(
-            this.cooldownUntil,
-            this.lostAt + this.config.exitHoldMs + this.config.cooldownMs,
-          );
+          this._setCooldown(this.lostAt + this.config.exitHoldMs, wasPinch);
           changedByGap = true;
           droppedByGap = true;
         }
@@ -442,6 +585,10 @@ export class GestureGate {
     for (const key of FEATURE_KEYS) {
       this._values[key] = this.filters[key].filter(features[key], seconds);
     }
+    const wristXInput = Number.isFinite(features.wristX) ? features.wristX : features.x;
+    const wristYInput = Number.isFinite(features.wristY) ? features.wristY : features.y;
+    this._values.wristX = this.filters.wristX.filter(wristXInput, seconds);
+    this._values.wristY = this.filters.wristY.filter(wristYInput, seconds);
 
     const target = classifyHandShape(features, this.committed, this.config);
     let dropped = droppedByGap;
@@ -456,13 +603,24 @@ export class GestureGate {
       this.candidateSince = t;
     }
 
-    if (this.candidate !== this.committed && t >= this.cooldownUntil) {
-      const holdMs = this.candidate === GESTURE.NONE ? this.config.exitHoldMs : this.config.enterHoldMs;
+    const readyAt = this.candidate === GESTURE.PINCH ? this.pinchCooldownUntil : this.cooldownUntil;
+    if (this.candidate !== this.committed && t >= readyAt) {
+      let holdMs;
+      if (this.committed === GESTURE.PINCH) holdMs = this.config.pinchExitHoldMs;
+      else if (this.candidate === GESTURE.PINCH) holdMs = this.config.pinchEnterHoldMs;
+      else holdMs = this.candidate === GESTURE.NONE ? this.config.exitHoldMs : this.config.enterHoldMs;
       if (t - this.candidateSince >= holdMs) {
         const previous = this.committed;
         this.committed = this.candidate;
         this.committedAt = t;
-        this.cooldownUntil = t + this.config.cooldownMs;
+        // Transitions into or out of pinch use the lighter pinch cooldown; general transitions
+        // (open <-> fist, or a drop to none from open/fist) keep the full cooldownMs.
+        this.cooldownUntil =
+          t +
+          (previous === GESTURE.PINCH || this.committed === GESTURE.PINCH
+            ? this.config.pinchCooldownMs
+            : this.config.cooldownMs);
+        this.pinchCooldownUntil = t + this.config.pinchCooldownMs;
         this.candidateSince = t;
         changed = changed || previous !== this.committed;
         dropped = dropped || (previous !== GESTURE.NONE && this.committed === GESTURE.NONE);
@@ -486,9 +644,10 @@ export class GestureGate {
 
     if (gone >= this.config.exitHoldMs) {
       if (this.committed !== GESTURE.NONE) {
+        const wasPinch = this.committed === GESTURE.PINCH;
         this.committed = GESTURE.NONE;
         this.committedAt = 0;
-        this.cooldownUntil = t + this.config.cooldownMs;
+        this._setCooldown(t, wasPinch);
         dropped = true;
         changed = true;
       }

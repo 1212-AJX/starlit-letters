@@ -53,6 +53,7 @@
 - v1.2 新增（在本项目内原创实现）：`js/valley-sky.js` 的 Canvas2D 冬夜长卷与动态极光帘；`js/winter-fauna.js` 的原创小鹿与暖窗木屋；`js/gift-ribbon.js` 的永久香槟金刺绣缎带；`js/sky-fireworks.js` 的四花型烟花；`js/star-snowfall.js` 的雪晶／五角星徽记与散开星雪流；`js/app.js` 的 8 颗可点按/拖拽的互动星屑与分层染色 shader。
 - v1.4 新增（本项目原创）：`js/gift-export.js` 的纯本地自包含 HTML 打包器与数据转义/内联字体/映射实现；`js/gift-entry.js` 离线礼物入口；`js/film-showcase.js` 的短片逐张照片时间线、姿态与 Canvas2D 纸卡排版；对应 gift-export/film-showcase 测试。用户上传的本地音乐仅在用户主动导出且该曲为当前曲时写入其私人 HTML 文件，不进入仓库、不上传服务端。
 - v1.5 新增（本项目原创）：`js/gesture-swipe.js` 的捏住期间手腕横向滑动纯状态机与31项测试；`index.html #i-hand-pinch` 按用户实拍 OK 手势重新绘制的原创线描图标。用户照片只作姿势参考，未作为位图、纹理或代码素材进入仓库。参考抖音视频仅用于观看手势交互行为，未下载/复用其代码、图像或音频。
+- v1.6 新增（本项目原创）：`js/gesture-core.js` 的 OK-aware 支援三指几何特征与捏住滞回/专用时序，`js/gesture-swipe.js` v2 的手腕轨迹/速度状态机，`js/app.js` 本地手势诊断，以及对应手势测试与截图。方案研究参考 Google MediaPipe 官方文档与公开 GitHub 项目思路，但未复制/嵌入新的第三方代码、模型或素材，仍使用原 MediaPipe Tasks/WASM 与模型；无新增依赖。
 
 ## 4. 许可提示
 

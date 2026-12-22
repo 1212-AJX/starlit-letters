@@ -2942,12 +2942,83 @@ const hs = {
   pinchFocus: createPinchFocusState(),
   gestureSwipe: createPhotoSwipeState(),
   swipeNotice: null,
+  diag: {
+    startedAt: 0, frames: 0, handFrames: 0, lostFrames: 0,
+    rawPinchFrames: 0, pinchFrames: 0, transitions: 0, pinchDrops: 0, turns: 0,
+    lastGesture: null, lastRaw: null, lastState: null, lastRenderAt: 0,
+    last: null,
+  },
 };
 let tracker = null;
 let cameraBusy = false;
 
 function setHandStatus(text) {
   setText($("camStatus"), text);
+}
+function resetGestureDiag() {
+  hs.diag = {
+    startedAt: performance.now(), frames: 0, handFrames: 0, lostFrames: 0,
+    rawPinchFrames: 0, pinchFrames: 0, transitions: 0, pinchDrops: 0, turns: 0,
+    lastGesture: null, lastRaw: null, lastState: null, lastRenderAt: 0,
+    last: null, lastLost: true,
+  };
+  setText($("gestureDiagText"), t("gestureDiagIdle"));
+}
+function noteGestureDiagLost(now) {
+  const d = hs.diag;
+  d.frames++;
+  d.lostFrames++;
+  if (d.last && !d.lastLost) {
+    if (hs.pinchFocus.active) d.pinchDrops++;
+    d.lastLost = true;
+  }
+  renderGestureDiag(now);
+}
+function recordGestureDiag(h, g, now) {
+  const d = hs.diag;
+  d.frames++;
+  d.handFrames++;
+  const raw = h.rawGesture || "—";
+  const state = h.state || "—";
+  d.lastLost = false;
+  if (raw === "pinch") d.rawPinchFrames++;
+  if (g === "pinch") d.pinchFrames++;
+  if (d.lastGesture !== null && d.lastGesture !== g) d.transitions++;
+  if (d.lastGesture === "pinch" && g !== "pinch" && hs.pinchFocus.active) d.pinchDrops++;
+  d.lastGesture = g;
+  d.lastRaw = raw;
+  d.lastState = state;
+  d.last = {
+    gesture: g, raw, state,
+    pinch: Number.isFinite(h.rawPinch) ? h.rawPinch : h.pinch,
+    openness: Number.isFinite(h.rawOpenness) ? h.rawOpenness : h.openness,
+    supportReach: h.supportReach,
+    extendedSupport: h.extendedSupport,
+  };
+  renderGestureDiag(now);
+}
+function renderGestureDiag(now, force = false) {
+  const details = $("gestureDiag");
+  const out = $("gestureDiagText");
+  if (!details || !out || (!details.open && !force)) return;
+  const d = hs.diag;
+  if (!force && now - d.lastRenderAt < 140) return;
+  d.lastRenderAt = now;
+  if (!d.last) {
+    out.textContent = d.lostFrames
+      ? `未检测到手 · 采样 ${d.frames} 帧 · 未检测 ${d.lostFrames} 帧\n请将整只 OK 手放进画面，保持光线照到手掌。`
+      : t("gestureDiagIdle");
+    return;
+  }
+  const f = (v, n = 2) => Number.isFinite(v) ? v.toFixed(n) : "—";
+  const sw = hs.gestureSwipe;
+  out.textContent = [
+    `采样 ${d.frames} 帧 · 有手 ${d.handFrames} · 未检测 ${d.lostFrames} · 原始/稳定捏住帧 ${d.rawPinchFrames}/${d.pinchFrames}`,
+    `手势 ${d.last.gesture} · raw ${d.last.raw} · gate ${d.last.state} · 切换 ${d.transitions} 次 · 捏住时掉锁 ${d.pinchDrops} 次`,
+    `捏距 ${f(d.last.pinch)} · 四指平均伸展 ${f(d.last.openness)} · 支援三指均值 ${f(d.last.supportReach)} · 伸直 ${Number.isFinite(d.last.extendedSupport) ? d.last.extendedSupport : "—"}/3`,
+    `滑动 ${sw.phase} · dx ${f(sw.dx)} dy ${f(sw.dy)} · 已翻 ${d.turns} 次`,
+    `提示：${$("camStatus")?.textContent?.trim() || "—"}`,
+  ].join("\n");
 }
 
 // Pinch → enlarge, like the reference's "pull one photo up close" (upstream
@@ -3009,6 +3080,7 @@ function onHands(hands) {
     hs.lastX = hs.lastY = null;
     hs.gestureSwipe = createPhotoSwipeState();
     hs.swipeNotice = null;
+    noteGestureDiagLost(performance.now());
     cursor?.classList.remove("on", "pinch");
     if (tracker?.running) setHandStatus("把掌心交给镜头，试试握拳或捏住照片");
     return;
@@ -3029,12 +3101,15 @@ function onHands(hands) {
   const focusStep = handlePinchFocus(g, cx, cy);
   const now = performance.now();
   // Conservative swipe: only while the OK pinch is still held on an enlarged
-  // photo. The state machine needs the same hand's normalised palm centre and
-  // always y, so vertical movement cannot masquerade as a horizontal stroke.
+  // photo. Prefer the filtered wrist landmark for deliberate wrist travel;
+  // debug streams without it fall back to the palm centre. Always pass y so
+  // vertical movement cannot masquerade as a horizontal stroke.
+  const hasWrist = Number.isFinite(h.wristX) && Number.isFinite(h.wristY);
   const swipeStep = stepPhotoSwipe(hs.gestureSwipe, {
     active: g === "pinch" && !!state.focused && photos.length > 1 && canPinchFocusNow(),
     x: clamp(h.x, 0, 1),
     y: clamp(h.y, 0, 1),
+    ...(hasWrist ? { wristX: clamp(h.wristX, 0, 1), wristY: clamp(h.wristY, 0, 1) } : {}),
     t: now,
   });
   hs.gestureSwipe = swipeStep.state;
@@ -3048,6 +3123,7 @@ function onHands(hands) {
       focusPhoto(next);
       if (hs.pinchFocus.owned === old) hs.pinchFocus = { ...hs.pinchFocus, owned: next };
       hs.swipeNotice = { turn: swipeStep.turn, at: now };
+      hs.diag.turns++;
       playSfx("paper");
     }
   }
@@ -3079,6 +3155,7 @@ function onHands(hands) {
     else status = "捏住成圈 · 放大一张照片";
   }
   setHandStatus(status);
+  recordGestureDiag(h, g, now);
 }
 async function toggleCamera() {
   const btn = $("btnCam");
@@ -3105,6 +3182,7 @@ async function toggleCamera() {
   setHandStatus("正在本地加载手势模型…");
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error("此浏览器不支持摄像头");
+    resetGestureDiag();
     tracker = new HandTracker($("camVideo"), $("camOverlay"), onHands);
     await tracker.start();
     $("cam")?.removeAttribute("hidden");
@@ -3768,7 +3846,7 @@ async function collectGiftPayload(onProgress = null) {
   }
   return {
     schema: "starlit-gift/1",
-    appVersion: "1.5.0",
+    appVersion: "1.6.0",
     createdAt: new Date().toISOString(),
     lang: getLang() === "en" ? "en" : "zh",
     copy: currentCopy(),
@@ -4385,6 +4463,9 @@ function setupStaticUiBindings() {
   on("btnBack", "click", closePhoto);
   on("btnClear", "click", confirmClearPhotos);
   on("btnCam", "click", toggleCamera);
+  on("gestureDiag", "toggle", () => {
+    if ($("gestureDiag")?.open) renderGestureDiag(performance.now(), true);
+  });
   on("btnRec", "click", openPostcardDialog);
   on("inputPhotos", "change", async (e) => {
     await addFiles(e.target.files);
@@ -4898,6 +4979,7 @@ if (params.has("debug")) {
     get pinchFocus() { return hs.pinchFocus; },
     get gestureSwipe() { return hs.gestureSwipe; },
     get swipeNotice() { return hs.swipeNotice; },
+    get gestureDiag() { return hs.diag; },
     get handGesture() { return { gesture: hs.gesture, cursor: hs.cursor }; },
     simulateHands(hands) { onHands(Array.isArray(hands) ? hands : []); },
     particles,

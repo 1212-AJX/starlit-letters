@@ -1,21 +1,21 @@
 # 验收记录 · QA
 
-- 日期：2026-12-23 凌晨（Asia/Shanghai；v1.5.0「捏住一圈，翻到下一段回忆」）
+- 日期：2026-12-23 凌晨（Asia/Shanghai；v1.6.0「手势更懂你」）
 - 机器：Windows 11，NVIDIA RTX 4060 Laptop 8 GB，Chrome 159（系统安装版，Playwright Core 驱动，ANGLE D3D11），Node v26.15.0
-- 被测版本：**v1.5.0「OK 捏住手势 · 手腕滑动翻照片 · 逐张入镜星动短片 · HTML 回忆礼物」**
-- 版本文件：`package.json` / `package-lock.json` 均为 `1.5.0`
+- 被测版本：**v1.6.0「OK-aware 捏住 · 滤波手腕轨迹滑动 · 本地手势诊断 · 逐张入镜星动短片 · HTML 回忆礼物」**
+- 版本文件：`package.json` / `package-lock.json` 均为 `1.6.0`
 - 线上地址：<https://1212-ajx.github.io/starlit-letters/>
 
 ## 1. 最终结果总览（本机）
 
 | 检查 | 结果 |
 | --- | --- |
-| `npm run check`（23 个应用/构建模块语法） | **通过**：v1.4 的22模块 + `gesture-swipe.js`；另 `npm run check:gift` 预构建产物一致 |
-| `npm test`（Node 原生单测） | **264 / 264**：保留 v1.4.0 的233项；新增 `gesture-swipe` 31项（方向/阈值/回滞/防抖/异常输入/4000帧确定性混合会话） |
-| `npm run build:gift` | 通过：esbuild 预打包 **35 模块**，`gift-runtime.bundle.js` 1,606,060 B，external/dynamic import 0，SHA256 `6ef29413…`；新 `gesture-swipe` 与新版图标/文案都在其中 |
-| `node scripts/qa.mjs`（真实 Chrome 端到端，本机最终版） | **84 / 84**；0 runtime、0 console error、0 WebGL shader error、0 第三方请求、0 gift error；原80项回归保留并新增4项 v1.5断言 |
-| 同一套 QA 在 GitHub Pages 公网直接复跑 | **84 / 84**，0 failed；六类 error 全0、0 第三方请求；公网 headless rAF **214.9 fps**；OK手势图/左右滑/停稳回翻/张手不误触均通过，旧HTML礼物离线全链路保持；见 §7.2 与随仓 `docs/qa-report.json` |
-| 最终本地 QA（`artifacts/qa-local-v150.log`） | `generatedAt=2026-12-22T16:50:00.689Z`，`fps=208.5`，`passed=84 failed=0`；六类 error 全空；公网跑完后 `artifacts/qa-report.json` 与 `docs/qa-report.json` 保存最终公网原件 |
+| `npm run check`（23 个应用/构建模块语法） | **通过**：原模块 + 重写的手势轨迹；另 `npm run check:gift` 预构建产物一致 |
+| `npm test`（Node 原生单测） | **288 / 288**：保留 v1.5 的264项基础；新增 `gesture-pinch.test.mjs` 11项 OK 几何/时序/腕部测试，`gesture-swipe.test.mjs` 31→44项轨迹v2；0 failed |
+| `npm run build:gift` | 通过：esbuild 预打包 **35 模块**，`gift-runtime.bundle.js` **1,613,182 B**，external/dynamic import 0，SHA256 `ab46e3439d24f7ac36eab813f1848e989786f056f7a8d46d5c83945ed20328b9`；OK识别/手腕轨迹/诊断/指南都在其中，版本1.6.0 |
+| `node scripts/qa.mjs`（真实 Chrome 端到端，本机最终版） | **85 / 85**；0 runtime、0 console error、0 WebGL shader error、0 第三方请求、0 gift error；原84项回归保留并新增1项 v1.6手势诊断断言 |
+| 同一套 QA 在 GitHub Pages 公网直接复跑 | **PENDING_PUBLIC_ROW** |
+| 最终本地 QA（`artifacts/qa-local-v160.log`） | `generatedAt=2026-12-22T17:46:33.517Z`，`fps=214.9`，`passed=85 failed=0`；六类 error 全空；本地最终85/85同源；公网跑完后 `artifacts/qa-report.json` 与 `docs/qa-report.json` 保存最终公网原件 |
 | 未锁帧 rAF（同一最终场景，独立 perf，1440×900；轴向修正不改变粒子/绘制预算） | 高 **219.6 fps** / 均衡 **237.1 fps** / 低 **238.0 fps**；`gl.getError()` 全 0 |
 | 手机 390×844 性能（同一次 perf） | 均衡 **240.2 fps** / 低 **240.1 fps**；gl error 0 |
 | 数据单位/时间线 | 入场仍为 **8.4 s**；正常站本地照片/文字/愿望/星色键保持；`file://` 只读礼物读取内嵌 payload、不读写 IndexedDB；零第三方运行时请求 |
@@ -24,7 +24,19 @@
 
 最终本地 QA 报告：`errors=[]`、`mobileErrors=[]`、`introErrors=[]`、`calmErrors=[]`、`camErrors=[]`、`giftErrors=[]`（均为长度 0）；全部 runtime resource 均来自本站，无外链字体/CDN/遥测。离线礼物页独立的请求监测只有 `file://`/`data:`/`blob:`，无 HTTP(S) 请求。实际浏览器 `hero` 加载后 WebGL 纹理数仍为 **38**（v1.3.1 去灯后无新增独立贴图资源）。
 
-## 1.2 v1.5.0 本轮新增：OK 捏住图标 + 捏住时手腕横滑翻照片
+## 1.3 v1.6.0 本轮新增：更灵敏、更稳的 OK 捏住与手腕轨迹滑动
+
+- **用户反馈与原则**：v1.5上线后用户实际用摄像头体验，认为“最后的捏住和移动还是不太灵敏”，要求先调研成熟方案再动。复核 MediaPipe 官方文档、社区与 Kazuhito00 等开源实现后，没有直接替换成黑盒/重新训练模型，而是保留既有张手/握拳/散星河/旋转，针对失败点做三件事：更符合 OK 手型的几何特征、更合理的捏住时序与保护、基于短轨迹/速度的手腕滑动；同时加本地诊断，便于按用户真实手型/光线继续调，而不是凭感觉放宽到误触。
+- **OK-aware 捏住（`js/gesture-core.js`）**：保留旧 `pinchEnter=.32/pinchExit=.42`、`pinchMinOpennessEnter=1.52/exit=1.38` 的通用判定，旧调用没有新字段时完全走旧路径。`describeHandLandmarks()` 对真实21点额外计算：`supportReach`=中/环/小指腕→尖平均/掌宽；`extendedSupport`=三根支援指中同时满足“腕→尖/腕→MCP≥1.35且 PIP 内角≥160°”的数量；`wristX/wristY`=镜像手腕landmark0。OK new route：`pinch≤okPinchEnter .38`（已捏住≤`.56`）+ `extendedSupport≥2/3` + `supportReach≥1.50`（保持≥1.42）即判 PINCH，不要求包含弯曲食指的四指平均值。原理：正常OK其余三指伸直，握拳/蜷指不满足伸展数量，普通张手拇指食指距离大，V手势拇指不靠近。旧通用path仍可命中，所以没放宽到握拳。
+- **更及时又稳的 Gate 时序**：保留原 `enterHoldMs=160/exitHoldMs=140/cooldownMs=260` 给 open/fist/generic；新增仅 pinch 的 `pinchEnterHoldMs=100`（首次捏住更快）、`pinchExitHoldMs=200`（离开 pinch 要稳定更久才回位）、`pinchCooldownMs=120`（松后再捏不被260卡）。其他手势普通冷却仍260；pinch 候选可使用 pinch 专用ready时间。短暂丢手仍按原 `lost` exitHold=140 和240滤波重置保护；捏住移动中1–2帧噪声靠进入/退出带差+时序吃掉，真张开/手离开仍释放。OneEuro仍有 wristX/wristY 新通道 `{minCutoff:1.6,beta:3.0,dCutoff:1.2}`；原7特征滤波键不变，`HandTracker` hands新增 `wristX/wristY/rawOpenness/rawPinch/supportReach/extendedSupport`，旧 app/debug 字段保留。
+- **手部追踪配置**：`numHands:2→1`（app每次只消费一只手，少一手干扰和开销）、`minHandDetectionConfidence .6→.55`（官方默认.5，不动tracking .5）、显式 `minHandPresenceConfidence:.5`；still VIDEO+GPU→CPU回退不变。该配置也由 `tests/gift-export.test.mjs` 的嵌入式 HandTracker 断言锁定。
+- **v2 手腕滑动（`js/gesture-swipe.js`）**：app对真实追踪的 `h.wristX/wristY` clamp后传入（模拟流无wrist则fallback x/y，保持旧QA/单测兼容），只在 `g==='pinch' && focused && photos.length>1 && canPinchFocusNow()` 时 active。新默认 `PHOTO_SWIPE_DEFAULTS={armMs:70,distance:.085,stillTolerance:.03,rearmMs:100,cooldownMs:150,axisRatio:1.5,windowMs:360,minVelocity:.12,minConsistency:.6,stillSpeed:.08}`：起滑等待140→70ms、行程14%→8.5%屏宽、重锚220→100ms、冷却260→150ms。armed保留最多12样本/360ms扁平轨迹；最近3样本中值须离锚点≥.085且横向≥1.5纵向；近期带符号速度同向≥.12屏宽/s；窗口净横向位移/总路程≥.6（抑振荡）；单帧尖峰被中值挡住。明显纵向/45°斜向不翻，纯竖移以当前姿态重锚；继续同向滑动或快速回程时速度>.08永不rearm（`stillSpeed<minVelocity`强制，能翻的速度不可能被当静止），所以一次持续滑只翻一张，不反翻；速度回落到≤.08并静止≥rearmMs且距turn≥cooldownMs后重新armed以当前姿态为锚。不改变左=下一张/右=上一张、循环/owned重指向/释放归位/张手不翻。
+- **默认折叠的本地手势诊断**：`index.html#gestureDiag` details 默认关闭（summary中英文“手势诊断·仅本机显示”），`#gestureDiagText` 每次最多140ms更新，展示采样帧/有手/未检测、原始稳定捏住帧、当前手势/raw/gate/切换/捏住时掉锁、捏距/四指平均/支援三指均值与伸直数、滑动phase/dx/dy/翻页数。仅读内存与现有输出，无fetch/上传/本地持久；旧 live UI 无变化。离线礼物通过 `body.gift-mode .gesture-diag` 隐藏以保留收礼页简洁；`__starlit.gestureDiag`只读调试getter。`artifacts/tune/v16-*`/docs截图 `v16-gesture-diagnostics.png`（1440×900展开、OK示例值）与 `v16-gesture-diagnostics-mobile.png`（390×844，details x25..365宽340、pre x35..355宽320、panelScrollW=clientW=376、scrollW390无溢出0错误）。注意诊断数值来自模拟手帧示例仅作UI证明，实际真人需用诊断看自己数值；新特征/时序由Node单元测试与真实Chrome渲染器simulateHands路径验证，**没有采集用户真人视频**。
+- **测试增量**：`gesture-pinch.test.mjs` 11项（21点合成 OK/松拳/张手/V/只有拇指食指靠但支援指弯；rotation/mirror不变性；enter/exit边界、扣住稳定、失手释放、快速再捏、wrist滤波与回退、hands诊断字段）；`gesture-swipe.test.mjs` 44项（wrist优先/fallback、阈值/轴比边界、慢滑.15/s、极慢.1不翻、跳点、同向一致性、单滑一次/快返不反翻/停稳连翻、坏输入/时钟、自定义options迟滞约束、JSON/克隆/确定性、4000帧混合、fuzz/5000帧定长）。全量 **288/288**。旧v1.4/v1.5 GIF/影片/照片/愿望/礼物等测试保持。
+- **真实Chrome回归**：85/85本机通过（`artifacts/qa-local-v160.log`，fps214.9，六类error空）。原v1.5关键断言仍全过：OK DOM图标18×18/1.55/指南、小抖动与纵向不翻、左移下一张、继续同向不连翻、停稳重锚右移上一张、释放归零、张手不翻；新v1.6新增诊断DOM默认折叠、累计捏住帧、记录3次翻页且展开输出≥5行。两版21.5秒档短片、两版明信片、HTML礼物离线file://全链路、假摄像头启动/清理、390px手机和减弱动效等原回归不改。
+- **诚实边界**：新阈值/轨迹用合成21点人体工学姿态、单测和真实Chrome模拟手势流验证，**未用真人视频逐帧调参**；默认已更灵敏但真假摄像头/不同肤色/光照/手形仍可能差，用户可直接展开本地诊断，如仍不顺手可据“支援三指均值/伸直数、捏距、丢掉次数、滑动速度”继续定向调整。没有接入云端训练或上传任何手部数据；不改张手旋转阈值或视觉/动效；旧导出的HTML仍固定旧版，需用1.6重导才带新识别/诊断；Firefox/Safari未逐一测。
+
+## 1.2 v1.5.0 历史新增：OK 捏住图标 + 捏住时手腕横滑翻照片（已被v1.6取代阈值）
 
 - **用户目标与取舍**：用户指出参考视频后面还有「切换照片」手势，并给出自己实拍的 OK 手势（拇指尖与食指尖相接成圆，其余三指自然向上伸开），说这个姿势实测可以捏住；要求重画「捏住」图标。只读查看参考视频第二页后发现约3.5–4.3秒、5.2–6.4秒是张开手掌横向扫过切换放大照片。直接照搬会与现有「张开手掌散成星河＋移动手掌旋转视角」冲突，也会打断「捏住放大、松开放回」。用户确认采用更保守方案：**保留现有捏住判定，只在仍捏住时用手腕左右移动翻页；张手手势一律不变**。
 - **纯状态机 `js/gesture-swipe.js`**（不依赖DOM/THREE/计时器；`PHOTO_SWIPE_DEFAULTS`）：`armMs=140ms` 进入后 anchor 跟随手部，刚打开照片的定位游移不计位移；armed 后需 `|dx|≥0.14 归一化屏宽` 且 `|dx|≥1.5|dy|`；**手向左 dx<0 → turn +1 下一张，向右 dx>0 → turn -1 上一张**；无速度门槛，慢滑也可。明显纵向（`|dy|≥1.5|dx|` 且 dy≠0）只重设基线、不累计成横滑；模糊斜向不触发也不改基线。每次 turn 后进入 `rearm`：至少距上次 turn `260ms` 且连续静止 `≥220ms`（移动≥`0.03`就重置静止基准和计时）才重新 armed/锚定当前手位，因此一次持续横移只翻一张、立刻原路返回不会反翻；停稳后可在同一捏住会话继续左右翻。状态为纯函数、每次返回全新扁平snapshot、不修改入参；坏输入安全归 idle；仅非法 options 抛 RangeError。
@@ -110,13 +122,14 @@
 - **竖屏**：独立雪丘/极光/屋舍/灯路构图；390×844无横向溢出、HUD与星屑0相交；截图 [手机主视觉](media/hero-mobile.png)。
 - **性能/确定性**：同seed离线录制逐字节一致，宽/高/低及1920×1200、2400×1500、1440×900、1350×1688、390×844、887×1920、1920×1080绘制参数合法；静态只在resize/换档/导出重绘。真实浏览器整机性能见§1。
 
-## 4. 真实 Chrome 自动化验收范围（84项）
+## 4. 真实 Chrome 自动化验收范围（85项）
 
 最终 `scripts/qa.mjs` 实际走完同一Chrome的桌面/手机/首访/减弱动效/假摄像头上下文：
 
 - 启动/装载：10原创示例、六键工具栏、高画质82k单缓冲树、1,700星芒、28球/12心/8结、星坛高画质12.8k steady且父级为scene、7 camera-space fauna actor、aurora/fauna/ribbon/fireworks/starSnow/starAltar挂载及无`winterLanterns`/无灯饰camera子节点；无runtime错误；初始高画质实际220.8fps。
 - 原有回归：手放烟花、星屑点按入shader/localStorage、拖拽到精确高度、两层持久、恢复原色、点击照片/翻页/Esc、捏合放大2.68×/释放回位/按住不重开3条、空愿望/提交/重读/刷新、上传/改说明/持久化/单张删除/IndexedDB清行/示例恢复、声音手势启动/暂停、自动环绕偏好、三档切换。
 - v1.5手势：真实渲染器里先按住OK捏住打开一张（原focus逻辑）；等140ms armed后±.01抖动、纵向.20都保持同张不翻；保持捏住手腕向左移.20→下一张，继续左移不连翻；释放把新照片归位；重来左切→停稳再右移.18→回上一张再释放；翻页后pinchFocus owned始终等于当前显示照片；张手横向.20不切；实际DOM读取guide的三path/闭O环/18px/1.55px/方向文案，全部通过。
+- v1.6手势诊断：真实页面中默认折叠；前面真实模拟手势帧后累计捏住帧，记录翻页3次；`toggle` 展开后文本5行，包含采样/原始稳定捏住帧/滑动阶段/已翻次数，随后关上不影响其它回归。手机390×844额外实测details/widget无横向溢出（见§1.3）。新OK感知/时序/轨迹由288项Node测试与真实渲染器结合验证；Chrome测试的模拟流只给稳定gesture标签，不冒充真人MediaPipe轨迹。
 - v1.3 散开：mix≈.2/.5/.94/1检查星坛/鹿/挂饰退出；星海截图/强制流星；折返回星海；回树halos0/ornaments true/mix0/星坛steady/鹿可见/同一缓冲82k+30k。
 - 质量同切：high→balanced后points43,000、boughs16,000、altar8,200、fauna actors5，errors=[]。
 - 四类五份真实下载：两版PNG、两版MP4、1份自包含HTML落盘，正确文件名/大小；两版短片状态与完成提示均为21.5秒/10张回忆，成片实测21.42s；HTML结果卡显示图片/音乐/大小并可预览；Esc后renderer live。
@@ -128,7 +141,7 @@
 - 离线HTML礼物：通过`file://`打开刚从正常站真实导出的文件（Chrome fake-camera同实例新页），确认boot ready/visionReady/photos10、无外网请求；只读DOM边界；真实照片focus→next→close、随机抽出→放回；已有愿望只读不改；内嵌原曲点击播放；`#btnCam`主动开启后嵌入模型运行videoW640并再关闭；全流程giftErrors0/giftExternal0。另由ignored探针真实重测12照片+自定义WAV的整个导出/离线播放链路（见§2.1）。
 - 额外手机视口实测（ignored探针）：同一最终HTML在390×844 `isMobile`打开，scrollWidth=390无横向溢出，收礼底部sheet占x6..384/y207..764，抽一张/放回去两键各166px在屏内且可见，upload/advice均不存在，0错误；截图 `docs/media/v14-gift-mobile.png`。
 
-原始报告原件最终存 `docs/qa-report.json`；本机最终日志 `artifacts/qa-local-v150.log`；实拍 `artifacts/screenshots/01…18`（ignored），导出 `artifacts/deliverables/`（ignored），v1.5手势指南在 `docs/media/v15-gesture-guide.png`。自定义音乐/12张与24张边界验证报告在ignored `artifacts/gift/custom-12-report.json`、`artifacts/gift/` 的录屏；正式QA报告包括最终本机/公网84项。
+原始报告原件最终存 `docs/qa-report.json`；本机最终日志 `artifacts/qa-local-v160.log`；实拍 `artifacts/screenshots/01…18`（ignored），导出 `artifacts/deliverables/`（ignored），v1.5手势指南在 `docs/media/v15-gesture-guide.png`，v1.6手势诊断在`docs/media/v16-gesture-diagnostics*.png`。自定义音乐/12张与24张边界验证报告在ignored `artifacts/gift/custom-12-report.json`、`artifacts/gift/` 的录屏；正式QA报告包括最终本机/公网85项。
 
 ## 5. 导出实测（v1.4.0 基线；v1.5.0 回归导出沿用相同管线）
 
@@ -142,6 +155,7 @@
 
 - [新明信片横版](media/postcard-landscape.jpg)/[竖版](media/postcard-portrait.jpg) 由本次实际下载PNG转JPG展示；[短片横版抽帧](media/starfilm-landscape-sheet.jpg)/[竖版](media/starfilm-portrait-sheet.jpg) 取本次最终MP4约0.9/2.95/9.3/13.0/15.5/20.2s六幕：树→逐张照片放大/停留/飞回→星河→归树→愿望。额外实测12张与上传WAV时HTML约26.0MB、短片23.3s档31.3MB且离线声音正常；24张时长32.872s由单测锁定。录制帧率/大小随机器与随机星点/烟花瞬间略有差异，时长/编解码/尺寸稳定；连续导出第二段有音轨回归通过。
 - v1.5.0本机最终回归仍实际导出全部五件：两版明信片、两版约21.5秒档短片（29,313,543 / 29,820,922 B）与带新OK图标/翻页逻辑的HTML **26,652,433 B**；同一Chrome通过84/84。以上v1.4.0基线表用于说明导出规格，v1.5未改导出管线。
+- v1.6.0本机最终回归仍实际导出全部五件：两部短片29,599,923 / 29,877,184 B，带新识别/轨迹/诊断的HTML **26,660,547 B**；同机85/85。导出管线未改，阈值/滑动/诊断仅在浏览器内运行。
 
 ## 6. 视觉反馈、处理与局限
 
@@ -152,14 +166,14 @@
 - **独立审片**（v1.3.0时期只读审片）：确认星坛与极光灯谷方向成立、世界层次/材质/光提升；早期指出星坛糊白、鹿区串灯抢轮廓、灯饰/枝羽造型等，其中星坛聚形、串灯净空、鹿v2已调整；v1.3.1采用用户最终审美裁定移除灯饰。对“发光粒子针叶不是真实深绿实体枝、鹿偏镂空线框珠宝感”的取舍已在§3.1/3.3说明，不宣称写实/AAA。
 - **未测范围**：真实手部轨迹未实采（手势识别核心未改，v1.2.1捏合回归仍通过）；普通站Chrome/Edge桌面扩展已验，但Firefox/Safari/iOS及无SIMD浏览器的HTML礼物手势未逐一验；390×844普通站移动实测，最终v1.4礼物离线页功能实测在Chrome1440；未逐个在手机真实录制24张。性能为RTX4060 Laptop无锁帧headless rAF实测，前台刷新率/低端集显/4K/后台标签可能更低，自动档先降DPR。
 - **2.5D/插画取舍**：背景与暖窗为固定屏幕构图/相机对齐的绘制层，不随环绕产生世界视差；金鹿为原创Camera-space Sprite（7–9fps重绘），不是3D骨骼，不在雪地行走；星坛外环r6.05手机两侧只留前弧；极端超宽/折叠屏未逐一调校；旧 `docs/media/demo.mp4` 仍为v1.0未重录。
-- **历史**：v1.5.0本机/公网84/84、Node264/264；v1.4.0本机/公网80/80、Node233/233；v1.3.2 Node178/178、Chrome本机/公网72/72；v1.3.1 Node177/177、Chrome72/72；v1.3.0本机/公网72/72、Node191/191（含已移除灯饰）；v1.2.1 63/63、Node101/101；v1.2 60/60、84/84；v1.1 51/51。旧回归均保留并纳入本轮84与264。
+- **历史**：v1.6.0本机85/85（公网待回填）、Node288/288；v1.5.0本机/公网84/84、Node264/264；v1.4.0本机/公网80/80、Node233/233；v1.3.2 Node178/178、Chrome本机/公网72/72；v1.3.1 Node177/177、Chrome72/72；v1.3.0本机/公网72/72、Node191/191（含已移除灯饰）；v1.2.1 63/63、Node101/101；v1.2 60/60、84/84；v1.1 51/51。旧回归均保留并纳入本轮85与288。
 
 ## 7. 复现命令与公网部署复验
 
 ```powershell
 npm install            # 开发/QA需要 playwright-core + esbuild；日常页面运行不需要
 npm run check          # 23模块
-npm test               # 264项
+npm test               # 288项
 npm run check:gift     # 确认 js/gift-runtime.bundle.js 与当前源一致
 npm run build:gift     # 改 gift 运行时/app 后重新生成（不要手改 bundle）
 npm start              # 只开一个本地服务，http://127.0.0.1:4173；测完关闭
@@ -176,10 +190,14 @@ node scripts/qa.mjs    # 单个主Chrome，末段短暂假摄像头实例并开�
 - **公网最终导出实测**（FFprobe）：明信片横版 **2400×1500 PNG，5,079,719 B（约5.08MB）**；竖版 **1350×1688 PNG，3,222,651 B（约3.22MB）**；短片横版 **1920×1080，H.264+AAC，21.418125 s，29,512,532 B（约29.51MB）**；竖版 **1080×1920，H.264+AAC，21.417938 s，29,847,581 B（约29.85MB）**；HTML回忆礼物 **26,646,615 B（约25.4MiB）**。体积随随机烟花/星点瞬间、压缩与编码波动略变；尺寸/时长档/编解码稳定。
 - **最终文档**：公网结果回填 `docs/QA.md`、`README.md`、`HANDOFF.md` 并提交推送；此后不改产品代码。本轮新增HTML礼物与逐张照片短片，未改其他场景视觉。
 
-### 7.2 v1.5.0 公网最终复验
+### 7.2 v1.5.0 公网历史复验（归档）
 
 - **部署**：v1.5.0 功能提交 `e520799a291141db87b54066fa92c74579c53fbb`（`feat(v1.5.0): add OK pinch wrist-slide photo browsing and redraw gesture icon`）已推 `origin/main`；GitHub Actions workflow `pages build and deployment` run **51114920534** 对应该 SHA，`completed / success`（<https://github.com/1212-AJX/starlit-letters/actions/runs/51114920534>）。
 - **线上资源核对**：公网 `package.json` 为 **1.5.0**；`js/gesture-swipe.js` HTTP200（23,491 B，SHA256 `5d9e7c24…83c30`，与冻结模块一致）；重新完整下载 `js/gift-runtime.bundle.js` 为 1,606,060 B，与本机提交产物逐字节相等，SHA256 `6ef2941386884ddb7a52381cf02f930e2416a3a65de1a2efe4b71d89a583349b`；含35模块/新图标/新翻页代码。本机4173端口空闲。
 - **公网自动验收**：**84 / 84通过，0 failed**；`errors / mobileErrors / introErrors / calmErrors / camErrors / giftErrors`全空（长度0）；公网headless rAF **214.9 fps**（RTX4060 Laptop ANGLE D3D11）；最终原始报告：[docs/qa-report.json](qa-report.json)，生成时间 `2026-12-22T16:55:34.139Z` UTC。公网实际DOM/渲染器读到新图标3path闭O环/18×18/1.55与完整方向指南，以及向左下一张/向右上一张/单次滑动/rearm/释放归位/张手不误触全通过；两版短片、明信片、HTML礼物和离线file://全链路继续通过。
 - **公网最终导出实测**（FFprobe）：明信片横版 **2400×1500 PNG，5,079,070 B（约5.08MB）**；竖版 **1350×1688 PNG，3,212,151 B（约3.21MB）**；短片横版 **1920×1080，H.264+AAC，21.441100 s，29,587,746 B（约29.59MB）**；竖版 **1080×1920，H.264+AAC，21.417938 s，29,872,978 B（约29.87MB）**；HTML回忆礼物 **26,651,683 B（约25.4MiB）**。体积随随机烟花/星点瞬间与压缩略变；尺寸/时长档/编解码稳定。
 - **最终文档**：公网结果回填 `docs/QA.md`、`README.md`、`HANDOFF.md` 并提交推送；此后不改产品代码。本轮仅改手势图标/指南与捏住期间横滑翻照片，未改原捏合阈值、张手/握拳和场景视觉。
+
+### 7.3 v1.6.0 公网最终复验
+
+> PENDING_PUBLIC_SECTION：本机最终85/85后提交上线，用同一套85项公网复验并回填commit、Actions run、fps、报告时间与线上资源核对。

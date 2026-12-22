@@ -667,6 +667,17 @@ try {
   await page.waitForTimeout(150).catch(() => {});
 }
 for (const c of pinchChecks) check(c.name, c.ok, c.detail);
+const diagCheck = await page.evaluate(() => {
+  const d = document.querySelector("#gestureDiag");
+  const wasOpen = d.open;
+  d.open = true;
+  d.dispatchEvent(new Event("toggle"));
+  const text = document.querySelector("#gestureDiagText").textContent;
+  d.open = false;
+  const gd = window.__starlit.gestureDiag;
+  return { defaultClosed: wasOpen === false, hasPinchFrames: gd.pinchFrames > 0, turns: gd.turns, frames: gd.frames, lines: text.split("\n").length, text: text.slice(0, 520) };
+});
+check("the on-device gesture diagnostics stay collapsed by default, accumulate pinch frames, and report wrist-slide turns", diagCheck.defaultClosed && diagCheck.hasPinchFrames && diagCheck.turns >= 2 && diagCheck.frames > 0 && diagCheck.lines >= 5 && diagCheck.text.includes("已翻"), JSON.stringify(diagCheck));
 
 // ── wish: validation, submit, star, reread, persistence ──────────────────────
 await page.click("#btnWish");

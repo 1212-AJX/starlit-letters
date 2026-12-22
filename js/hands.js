@@ -8,6 +8,9 @@
 //
 // Every emitted hand keeps the object shape app.js already consumes:
 //   { x, y, pinchX, pinchY, gesture, openness, pinch }  (plus id / state / rawGesture for debugging)
+// and adds fields for the OK-aware pinch and wrist gestures: wristX/wristY (One Euro filtered
+// landmark 0, mirrored like x), supportReach/extendedSupport (raw support-finger shape metrics,
+// see gesture-core.js) and rawOpenness/rawPinch (this frame's unfiltered shape ratios).
 // `gesture` is the committed, stable state; `rawGesture` is the unfiltered per-frame candidate.
 //
 // The library, its WebAssembly and the model are served from this site, so it also works where
@@ -93,8 +96,11 @@ export class HandTracker {
         options = (delegate) => ({
           baseOptions: { modelAssetBuffer: modelBytes, delegate },
           runningMode: "VIDEO",
-          numHands: 2,
-          minHandDetectionConfidence: 0.6,
+          // Every gesture here is one-handed. Tracking one hand avoids a second hand
+          // stealing the result or resetting filters, and lowers per-frame work.
+          numHands: 1,
+          minHandDetectionConfidence: 0.55,
+          minHandPresenceConfidence: 0.5,
           minTrackingConfidence: 0.5,
         });
       } else if (typeof __STARLIT_GIFT_EMBEDDED__ === "undefined" || !__STARLIT_GIFT_EMBEDDED__) {
@@ -104,8 +110,9 @@ export class HandTracker {
         options = (delegate) => ({
           baseOptions: { modelAssetPath: moduleRelativeUrl("../models/hand_landmarker.task"), delegate },
           runningMode: "VIDEO",
-          numHands: 2,
-          minHandDetectionConfidence: 0.6,
+          numHands: 1,
+          minHandDetectionConfidence: 0.55,
+          minHandPresenceConfidence: 0.5,
           minTrackingConfidence: 0.5,
         });
       } else {
@@ -326,18 +333,29 @@ export class HandTracker {
     this.tracks = surviving;
     // Stable order by track age: hands[0] stays the same physical hand even if MediaPipe swaps order.
     frames.sort((a, b) => a.track.id - b.track.id);
-    const hands = frames.map(({ track, out }) => ({
-      x: out.x,
-      y: out.y,
-      pinchX: out.pinchX,
-      pinchY: out.pinchY,
-      gesture: out.gesture,
-      openness: out.openness,
-      pinch: out.pinch,
-      rawGesture: out.rawGesture,
-      state: out.state,
-      id: track.id,
-    }));
+    const hands = frames.map(({ track, out }) => {
+      // Last detected raw features power the diagnostic fields. During a coasted dropout they
+      // intentionally keep the last known values, just like the rest of the emitted hand.
+      const raw = track.lastFeatures || {};
+      return {
+        x: out.x,
+        y: out.y,
+        wristX: out.wristX,
+        wristY: out.wristY,
+        pinchX: out.pinchX,
+        pinchY: out.pinchY,
+        gesture: out.gesture,
+        openness: out.openness,
+        pinch: out.pinch,
+        rawGesture: out.rawGesture,
+        state: out.state,
+        rawOpenness: raw.openness,
+        rawPinch: raw.pinch,
+        supportReach: Number.isFinite(raw.supportReach) ? raw.supportReach : null,
+        extendedSupport: Number.isFinite(raw.extendedSupport) ? raw.extendedSupport : null,
+        id: track.id,
+      };
+    });
     const sketches = frames.map(({ landmarks, out }) => ({ landmarks, gesture: out.gesture }));
     return { hands, sketches };
   }

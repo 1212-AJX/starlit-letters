@@ -1,4 +1,4 @@
-# 星愿来信 · 新对话交接摘要（v1.5.0「捏住一圈，翻到下一段回忆」）
+# 星愿来信 · 新对话交接摘要（v1.6.0「手势更懂你」）
 
 > 新对话先读本文件，再按需读 [README.md](README.md)、[docs/QA.md](docs/QA.md)、[docs/DESIGN.md](docs/DESIGN.md)、[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。最后更新：2026-12-23（Asia/Shanghai）。数字来自最终实跑，不把计划当完成。
 
@@ -8,14 +8,23 @@
 | --- | --- |
 | 工作区 | `E:\圣诞树 3D 可交互版本`（Windows 11，PowerShell；本会话最终策略 danger-full-access） |
 | 远端/分支 | `origin` = `git@github.com:1212-AJX/starlit-letters.git` · `main` |
-| 当前版本 | **1.5.0**（`package.json`/`package-lock.json`） |
-| 当前提交 | v1.5.0 功能提交及公网验收文档提交见 `git log -5 --oneline`/HEAD；v1.4.0 为 `a50d541`/`94c4c8c`，v1.3.2 为 `eb1f1c7`/`c6fc1ef` |
+| 当前版本 | **1.6.0**（`package.json`/`package-lock.json`） |
+| 当前提交 | v1.6.0 功能提交及公网验收文档提交见 `git log -5 --oneline`/HEAD；v1.5.0 为 `e520799`/`50f4dbd`，v1.4.0 为 `a50d541`/`94c4c8c` |
 | 线上地址 | **https://1212-ajx.github.io/starlit-letters/**（GitHub Pages） |
-| 最新验收 | **Node 264/264（23模块check + runtime bundle check）；真实 Chrome QA 84/84本机＋84/84公网**；六类 error 全0；第三方请求0；[公网原件](docs/qa-report.json)生成于 `2026-12-22T16:55:34.139Z` UTC |
-| 性能 | v1.5最终完整QA高画质 headless rAF 本机 **208.5 fps**、公网 **214.9 fps**；v1.4基线本机220.8、公网224.8；场景/绘图预算未改，纹理38。旧 perf 保留：1440×900 高219.6/均237.1/低238.0，390×844 均240.2/低240.1 |
+| 最新验收 | **Node 288/288（23模块check + runtime bundle check）；真实 Chrome QA 85/85本机＋公网结果见docs/QA §7.3**；六类 error 全0；第三方请求0；`docs/qa-report.json`保存最终公网原件 |
+| 性能 | v1.6最终完整QA高画质 headless rAF 本机 **214.9 fps**（公网结果见QA §7.3）；v1.5最终本机208.5、公网214.9；场景/绘图预算未改，纹理38。旧 perf 保留：1440×900 高219.6/均237.1/低238.0，390×844 均240.2/低240.1 |
 | 本地测试服务 | 本机与公网复验均完成；4173端口空闲、无运行中的本地服务/后台浏览器。 |
-| 技能 | 常驻 frontend-design + impeccable；本轮启用并实际使用 threejs-game-ui-designer、threejs-gameplay-systems，并已读取 director/graphics/vfx/debug/qa-release；交付前关闭 threejs 组并确认。 |
-| 旧录屏 | `docs/media/demo.mp4` 仍是 v1.0，不是当前视觉；v1.5手势/v1.4礼物与导出实拍见 docs/media 与 `artifacts/` |
+| 技能 | 常驻 frontend-design + impeccable；本轮重新启用 threejs 组（10项）配合 gameplay/诊断/h5排版/发布验证；交付前已再次关闭 threejs 组并确认。 |
+| 旧录屏 | `docs/media/demo.mp4` 仍是 v1.0，不是当前视觉；v1.6手势诊断、v1.5图标/v1.4礼物导出实拍见 docs/media 与 `artifacts/` |
+
+### 1.0 v1.6 手势灵敏度与稳定性（本轮当前版本）
+
+- **用户反馈**：v1.5真机体验“最后的捏住和移动还是不太灵敏”；要求先调研成熟方案再修改、然后明确授权“开始修改，开启应该开的skill和团队协作”。调研参考：MediaPipe官方Hand Landmarker(21点、图像+世界坐标、VIDEO模式)、官方Gesture Recognizer（约7种固定手势无OK，不可直接替代）、Kazuhito00手部关键点分类/点历史项目、MediaPipe抖动issue。结论：保留手势识别模型和既有语义，不引黑盒/上传；改特征、时序、轨迹和诊断。
+- **核心 `gesture-core.js`**：原7个特征及旧阈值全部保留；`describeHandLandmarks`追加 wristX/wristY（镜像landmark0）、supportReach（中/环/小指腕→尖均值÷掌宽）、extendedSupport（0..3，腕→尖/腕→MCP≥1.35且PIP≥160°）、supportExtended[3]。新OK分支：pinch≤.38（已捏住≤.56）且extendedSupport≥2且supportReach≥1.50（保持≥1.42）→pinch，不要求含弯曲食指的openness；握拳支援指不伸不通过。原generic pinch/open/fist分支仍在。
+- **Gate时序**：`pinchEnterHoldMs=100`、`pinchExitHoldMs=200`、`pinchCooldownMs=120`仅用于pinch相关；普通enter160/exit140/cooldown260/lostReset240保持不变。`HandTracker`输出 hands: wristX/wristY/rawOpenness/rawPinch/supportReach/extendedSupport + 原字段，App诊断使用；OneEuro wrist filter(minCutoff1.6,beta3,dCutoff1.2)。Model配置numHands1、minHandDetectionConfidence.55、minHandPresenceConfidence.5，tracking.5保留；gift-export对应断言已更新。
+- **v2 `gesture-swipe.js`**：默认 `{armMs:70,distance:.085,stillTolerance:.03,rearmMs:100,cooldownMs:150,axisRatio:1.5,windowMs:360,minVelocity:.12,minConsistency:.6,stillSpeed:.08}`。app优先传`h.wristX/wristY` clamp；无wrist才fallback x/y。输入轨迹最多12点/360ms，中值3点确认、腕位移≥屏宽8.5%且横≥1.5纵、近期同向速度≥.12、净位移/总路程≥.6；竖移/45°斜向不翻。turn后仅当近期速度≤.08才计静稳，持续≥100ms且距turn≥150ms重arm；持续滑/快速返程不会重新armed所以一滑一张、不反翻。状态含 phase,anchorX,anchorY,since,stillSince,lastTurn,lastTurnAt,lastT,dx,dy,velocity,direction,history(≤36数字)；旧x/y/lastTurn等兼容。
+- **本地诊断UI**：`index.html#gestureDiag` details 默认折叠；summary双语“手势诊断·仅本机显示”，`#gestureDiagText`最多每140ms刷新，读数含frame/hand/lost、raw/stable pinch frames、gesture/raw/gate/transitions/drops、raw pinch/openness/supportReach/extendedSupport、swipe phase/dx/dy/turns/status。数据只在内存，无fetch/上传/持久；gift-mode隐藏；`__starlit.gestureDiag`只读。app `hs.diag`计数：camera start reset；onHands no-hand updated lost; turn increments。截图 docs/media/v16-gesture-diagnostics.png（1440×900示例值）、v16-gesture-diagnostics-mobile.png（390×844默认折叠态、无溢出）。
+- **测试**：新增 tests/gesture-pinch.test.mjs 11项；tests/gesture-swipe.test.mjs重写44项；现Node288/288。Chrome85/85（新增诊断1项，原84全部通过）。bundle 35模块 1,613,182B SHA256 ab46e3439d24f7ac36eab813f1848e989786f056f7a8d46d5c83945ed20328b9，appVersion/GIFT_APP_VERSION 1.6.0。**没有采用户真人视频，新默认是合成21点＋数学约束＋Chrome合成手势流验证**；用户真机若仍偏紧，可看诊断的supportReach/extendedSupport/pinchDrops/velocity再调。旧离线HTML需重导才更新。
 
 ## 2. v1.3 做了什么（含 v1.3.1 减法）
 
@@ -119,4 +128,4 @@ starAltar.update(introLive ? ie : 8.4, time, {steady:!introLive,mix:state.mix,di
 - **v1.4需记住**：HTML礼物单文件~25MB起，内嵌照片/文字/音乐即私密内容，别误发/别承诺匿名；只读边界由UI移除+action guards双重，上传/新愿望/改字/再次导出在礼物里不可用；保留场景/设置/音乐/手势/照片抽放/已有愿望读。只读HTML不持久化新愿望/照片；内嵌自定义音乐只取导出当时mode=file的曲，刷新/切内置/导出短片后回原曲。改app/gift-helper后必须重建bundle否则check:gift失败或旧runtime。file://已用Chrome159真实测通；未对其它浏览器做手势兼容承诺。v1.4实际24张仅排程单测32.872s，12张已真实全展示到12/12；没有假称实拍24张。
 - 用户偏好：中文回答；先盘点资源；复杂任务经同意可团队（本轮已授权5 teammate并行+独立审片）；对卡顿敏感，浏览器/服务器串行低并发、用完关；frontend-design/impeccable常驻，threejs组交付关。不复制参考视频素材/代码；新增归属说明已在THIRD_PARTY_NOTICES §5。
 
-**交接一句话**：v1.5.0「捏住一圈，翻到下一段回忆」已完成并上线（公网结果见docs/QA §7.2）：在v1.4的HTML礼物/照片短片基础上，把捏住图标重画成用户实拍的OK圈（拇指+食指成环、三指上伸），保持捏住时手腕左移下一张/右移上一张、停稳后再翻、松开把当前这张放回树。原捏合判定、张手散星河/旋转和所有视觉未动。本机Node264/264、Chrome84/84；最终文档/媒体与公网报告已提交，threejs组关闭、服务关闭、工作树干净。下一轮先读HANDOFF/README/QA/DESIGN，再说明方案等用户同意后动。
+**交接一句话**：v1.6.0「手势更懂你」针对用户真机反馈“捏住和移动不太灵敏”，在新OK-aware几何/保持滞回/更快pinch时序、手腕OneEuro短轨迹与速度门控滑动上完成升级，并加入默认折叠本地诊断；原张手散星河/旋转、握拳聚树与场景视觉不变。本机Node288/288、Chrome85/85；最终文档/媒体/公网报告提交、threejs关闭、服务关闭、工作树干净。下一轮先读HANDOFF/README/QA/DESIGN，先说明方案等用户同意再动；如用户真机仍觉不够灵敏，优先让其打开设置里的手势诊断按真实读数继续定向微调。

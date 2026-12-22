@@ -12,7 +12,7 @@
 // when the gift is opened, including from file://.
 
 export const GIFT_SCHEMA = "starlit-gift/1";
-export const GIFT_APP_VERSION = "1.5.0";
+export const GIFT_APP_VERSION = "1.6.0";
 export const GIFT_RUNTIME_FILE = "js/gift-runtime.bundle.js";
 export const GIFT_ENTRY_FILE = "js/gift-entry.js";
 export const GIFT_DATA_SCRIPT_ID = "starlit-gift-data";

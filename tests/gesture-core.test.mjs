@@ -419,7 +419,7 @@ test("GestureGate: real switches need the full candidate hold and commit without
   }
   assert.ok(switchAt !== null);
   const pinchLatency = switchAt - switchStart;
-  assert.ok(pinchLatency >= cfg.enterHoldMs && pinchLatency <= cfg.enterHoldMs + 2 * DT);
+  assert.ok(pinchLatency >= cfg.pinchEnterHoldMs && pinchLatency <= cfg.pinchEnterHoldMs + 2 * DT);
   assert.equal(out.gesture, "pinch");
   assert.deepEqual(
     changedAt.map((c) => c.gesture),
@@ -476,8 +476,8 @@ test("GestureGate: frame-by-frame label flips and sub-hold flashes never commit"
     assert.equal(out.gesture, "open");
   }
 
-  // 8-frame pinch flash is still shorter than the hold.
-  for (let i = 0; i < 8; i++) {
+  // A 5-frame pinch flash (83 ms) is still shorter than pinchEnterHoldMs (100 ms).
+  for (let i = 0; i < 5; i++) {
     out = gate2.update(feat("pinch"), t);
     t += DT;
     assert.equal(out.gesture, "open");
@@ -606,12 +606,13 @@ test("GestureGate: a committed pinch holds through wide gap jitter, a brief rele
   }
   assert.equal(out.gesture, "pinch");
   assert.deepEqual(commits, [{ t: commits[0].t, gesture: "pinch" }]);
-  assert.ok(commits[0].t >= DEFAULT_GATE_CONFIG.enterHoldMs);
+  assert.ok(commits[0].t >= DEFAULT_GATE_CONFIG.pinchEnterHoldMs);
   assert.equal(out.state, "active");
 
   // 120 frames (2 s) where pinch distance alternates 0.34 / 0.40 and openness is 1.60.
   // Both values are above pinchEnter (0.32) and below pinchExit (0.42): only the exit band keeps
   // this a pinch. Without it every frame would classify as open/none and release the photo.
+  // These are legacy hand-written features (no OK support metrics), so the generic rule applies.
   for (let i = 0; i < 120; i++) {
     out = gate.update(feat("pinch", { openness: i % 2 ? 1.60 : 1.56, pinch: i % 2 ? 0.4 : 0.34 }), t);
     t += DT;
@@ -644,8 +645,8 @@ test("GestureGate: a committed pinch holds through wide gap jitter, a brief rele
     t += DT;
   }
   assert.ok(releaseCommitAt !== null);
-  assert.ok(releaseCommitAt - releaseAt >= DEFAULT_GATE_CONFIG.enterHoldMs);
-  assert.ok(releaseCommitAt - releaseAt <= DEFAULT_GATE_CONFIG.enterHoldMs + 2 * DT);
+  assert.ok(releaseCommitAt - releaseAt >= DEFAULT_GATE_CONFIG.pinchExitHoldMs);
+  assert.ok(releaseCommitAt - releaseAt <= DEFAULT_GATE_CONFIG.pinchExitHoldMs + 2 * DT);
   assert.equal(out.gesture, "open");
   assert.equal(out.dropped, false);
   for (let i = 0; i < 30; i++) {
@@ -741,7 +742,7 @@ test("GestureGate: dropouts are coasted, then a real loss drops, resets filters 
   assert.equal(out.rawGesture, "pinch");
 
   let reacquireAt = null;
-  const earliest = Math.max(returnAt + cfg.enterHoldMs, dropTime + cfg.cooldownMs);
+  const earliest = Math.max(returnAt + cfg.pinchEnterHoldMs, dropTime + cfg.pinchCooldownMs);
   for (let i = 1; i < 40 && reacquireAt === null; i++) {
     const at = returnAt + i * DT;
     out = gate.update(feat("pinch", far), at);
