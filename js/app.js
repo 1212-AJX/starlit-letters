@@ -20,7 +20,6 @@ import { createStarSnowfall } from "./star-snowfall.js";
 import { createPinchFocusState, stepPinchFocus } from "./gesture-focus.js";
 import { buildBoughField, boughCountForTier } from "./fir-boughs.js";
 import { createStarAltar } from "./star-altar.js";
-import { createWinterLanterns } from "./winter-lanterns.js";
 
 // ─────────────────────────────────────────────────────────────
 // 星愿来信 · Starlit Letters
@@ -1308,9 +1307,6 @@ scene.add(auroraOverlay.mesh);
 
 const winterFauna = createWinterFauna({ THREE, camera, quality: activeTierName, seed: 20261225 });
 camera.add(winterFauna.group);
-
-const winterLanterns = createWinterLanterns({ THREE, camera, quality: activeTierName, seed: 20261225 });
-camera.add(winterLanterns.group);
 
 const giftRibbon = createGiftRibbon({ THREE, tree: TREE, quality: activeTierName, seed: 20261225 });
 scene.add(giftRibbon.group);
@@ -3280,7 +3276,6 @@ function applyQuality(mode) {
   starAltar?.setQuality?.(activeTierName);
   auroraOverlay?.setQuality?.(activeTierName);
   winterFauna?.setQuality?.(activeTierName);
-  winterLanterns?.setQuality?.(activeTierName);
   giftRibbon?.setQuality?.(activeTierName);
   skyFireworks?.setQuality?.(activeTierName);
   starSnowfall?.setQuality?.(activeTierName);
@@ -4357,10 +4352,6 @@ function renderFrame(dt, force = false) {
   });
   auroraOverlay?.update(time, { galaxy: m, dim: sceneDim, reduced: reducedNow });
   winterFauna?.update(dt, time, { galaxy: state.mix, intro: state.intro, dim: sceneDim, reduced: reducedNow });
-  // Let the new altar own the opening silence. The lamps catch only once the
-  // spiral has started waking the fir; steady-state paths (ie=8.4) are full on.
-  const lanternIntro = state.exporting ? 1 : clamp((ie - 3.6) / 2.8, 0, 1);
-  winterLanterns?.update(dt, time, { galaxy: state.mix, intro: lanternIntro, dim: sceneDim, reduced: reducedNow });
   const ribbonIntro = state.exporting ? 1 : clamp((ie - 5.75) / 2.0, 0, 1);
   giftRibbon?.update(time, { intro: ribbonIntro, mix: state.mix, beat: state.beat, dim: sceneDim });
   const fireworksOn = (!introLive || ie >= 6.35) && !state.focused;
@@ -4578,7 +4569,6 @@ if (params.has("debug")) {
     meteorField,
     auroraOverlay,
     winterFauna,
-    winterLanterns,
     giftRibbon,
     skyFireworks,
     starSnowfall,
