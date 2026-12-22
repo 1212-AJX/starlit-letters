@@ -14,7 +14,7 @@
 | `npm test`（Node 原生单测） | **264 / 264**：保留 v1.4.0 的233项；新增 `gesture-swipe` 31项（方向/阈值/回滞/防抖/异常输入/4000帧确定性混合会话） |
 | `npm run build:gift` | 通过：esbuild 预打包 **35 模块**，`gift-runtime.bundle.js` 1,606,060 B，external/dynamic import 0，SHA256 `6ef29413…`；新 `gesture-swipe` 与新版图标/文案都在其中 |
 | `node scripts/qa.mjs`（真实 Chrome 端到端，本机最终版） | **84 / 84**；0 runtime、0 console error、0 WebGL shader error、0 第三方请求、0 gift error；原80项回归保留并新增4项 v1.5断言 |
-| 同一套 QA 在 GitHub Pages 公网直接复跑 | **PENDING_PUBLIC_ROW** |
+| 同一套 QA 在 GitHub Pages 公网直接复跑 | **84 / 84**，0 failed；六类 error 全0、0 第三方请求；公网 headless rAF **214.9 fps**；OK手势图/左右滑/停稳回翻/张手不误触均通过，旧HTML礼物离线全链路保持；见 §7.2 与随仓 `docs/qa-report.json` |
 | 最终本地 QA（`artifacts/qa-local-v150.log`） | `generatedAt=2026-12-22T16:50:00.689Z`，`fps=208.5`，`passed=84 failed=0`；六类 error 全空；公网跑完后 `artifacts/qa-report.json` 与 `docs/qa-report.json` 保存最终公网原件 |
 | 未锁帧 rAF（同一最终场景，独立 perf，1440×900；轴向修正不改变粒子/绘制预算） | 高 **219.6 fps** / 均衡 **237.1 fps** / 低 **238.0 fps**；`gl.getError()` 全 0 |
 | 手机 390×844 性能（同一次 perf） | 均衡 **240.2 fps** / 低 **240.1 fps**；gl error 0 |
@@ -178,4 +178,8 @@ node scripts/qa.mjs    # 单个主Chrome，末段短暂假摄像头实例并开�
 
 ### 7.2 v1.5.0 公网最终复验
 
-> PENDING_PUBLIC_SECTION：本机最终通过后提交上线，用同一套84项公网复验并回填commit、Actions run、fps、报告时间与线上资源核对。
+- **部署**：v1.5.0 功能提交 `e520799a291141db87b54066fa92c74579c53fbb`（`feat(v1.5.0): add OK pinch wrist-slide photo browsing and redraw gesture icon`）已推 `origin/main`；GitHub Actions workflow `pages build and deployment` run **51114920534** 对应该 SHA，`completed / success`（<https://github.com/1212-AJX/starlit-letters/actions/runs/51114920534>）。
+- **线上资源核对**：公网 `package.json` 为 **1.5.0**；`js/gesture-swipe.js` HTTP200（23,491 B，SHA256 `5d9e7c24…83c30`，与冻结模块一致）；重新完整下载 `js/gift-runtime.bundle.js` 为 1,606,060 B，与本机提交产物逐字节相等，SHA256 `6ef2941386884ddb7a52381cf02f930e2416a3a65de1a2efe4b71d89a583349b`；含35模块/新图标/新翻页代码。本机4173端口空闲。
+- **公网自动验收**：**84 / 84通过，0 failed**；`errors / mobileErrors / introErrors / calmErrors / camErrors / giftErrors`全空（长度0）；公网headless rAF **214.9 fps**（RTX4060 Laptop ANGLE D3D11）；最终原始报告：[docs/qa-report.json](qa-report.json)，生成时间 `2026-12-22T16:55:34.139Z` UTC。公网实际DOM/渲染器读到新图标3path闭O环/18×18/1.55与完整方向指南，以及向左下一张/向右上一张/单次滑动/rearm/释放归位/张手不误触全通过；两版短片、明信片、HTML礼物和离线file://全链路继续通过。
+- **公网最终导出实测**（FFprobe）：明信片横版 **2400×1500 PNG，5,079,070 B（约5.08MB）**；竖版 **1350×1688 PNG，3,212,151 B（约3.21MB）**；短片横版 **1920×1080，H.264+AAC，21.441100 s，29,587,746 B（约29.59MB）**；竖版 **1080×1920，H.264+AAC，21.417938 s，29,872,978 B（约29.87MB）**；HTML回忆礼物 **26,651,683 B（约25.4MiB）**。体积随随机烟花/星点瞬间与压缩略变；尺寸/时长档/编解码稳定。
+- **最终文档**：公网结果回填 `docs/QA.md`、`README.md`、`HANDOFF.md` 并提交推送；此后不改产品代码。本轮仅改手势图标/指南与捏住期间横滑翻照片，未改原捏合阈值、张手/握拳和场景视觉。

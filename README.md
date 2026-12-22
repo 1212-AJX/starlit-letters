@@ -134,10 +134,10 @@ node scripts/qa.mjs    # 真实系统 Chrome：约 3 分钟，写 artifacts/ 截
 
 **v1.5.0 最终实测**（Windows 11，Chrome 159，NVIDIA RTX 4060 Laptop，ANGLE D3D11；详细数据见 [docs/QA.md](docs/QA.md)）：
 
-- **本机与公网 Node + Chrome**：`npm run check` 23 模块及 `check:gift` 通过；**Node 264 / 264**；真实 Chrome 本机 **84 / 84**、GitHub Pages 公网结果 **见 docs/QA §7.2 / PENDING_PUBLIC_SUMMARY**，`errors / mobileErrors / introErrors / calmErrors / camErrors / giftErrors` 全 0，无外部请求。v1.4 完整公网链路（真实导出的 HTML 从 `file://` 离线打开、内嵌音乐与模型手势）继续保留通过。
+- **本机与公网 Node + Chrome**：`npm run check` 23 模块及 `check:gift` 通过；**Node 264 / 264**；真实 Chrome 本机 **84 / 84**、GitHub Pages 公网 **84 / 84**，`errors / mobileErrors / introErrors / calmErrors / camErrors / giftErrors` 全 0，无外部请求。公网 headless rAF **214.9 fps**；v1.4 完整公网链路（真实导出的 HTML 从 `file://` 离线打开、内嵌音乐与模型手势）继续保留通过；公网实际DOM/手势流验证新 OK 图标与左右翻页。
 - **Node 264/264**：保留 v1.4 的233项（gift-export 21、film-showcase 32、音乐文件保真/准备态2等），新增 `gesture-swipe` 31项：方向/浮点阈值/慢滑/抖动/纵向斜向/单次持续只翻一张/快速回程不反翻/rearm与cooldown边界/连续多张/坏输入/纯度/4000帧确定性混合流与1500条垃圾fuzz。
 - **真实 Chrome 84/84**：保留 v1.4 的真实导出两版21.5秒档短片、明信片、离线HTML礼物/音乐/手势模型全链路；新增4项：实际DOM确认三-path闭O环图标/18×18/1.55px/方向指南，及真实渲染器 `onHands` 注入稳定捏住帧验证—打开照片→等140ms armed→±.01小抖动/纵向.20不翻→手腕向左.20切下一张且继续移动不连翻→释放归零→再次左切/停稳重锚/右移.18回上一张→释放归位；张手横移.20始终不翻、pinchFocus不激活、mode清理回tree。
-- **性能**：保留 v1.3 高/均衡/低 82k/43k/19.7k 主粒子与 30k/16k/7.2k 枝羽、星坛/灯谷/鹿/流星等视觉未改；本机最终完整QA高画质无锁帧 headless rAF **208.5 fps**（v1.4基线本机220.8、公网224.8；v1.5公网回填），仅headless相对回归，非前台保证。
+- **性能**：保留 v1.3 高/均衡/低 82k/43k/19.7k 主粒子与 30k/16k/7.2k 枝羽、星坛/灯谷/鹿/流星等视觉未改；v1.5最终完整QA高画质无锁帧 headless rAF 本机 **208.5 fps**、公网 **214.9 fps**（v1.4基线本机220.8、公网224.8），仅headless相对回归，非前台保证。
 - **导出实测**：v1.5.0本机回归仍真实导出五件：两版明信片、两版约21.5秒档短片（**29,313,543 / 29,820,922 B**），含新版图标/翻页的HTML **26,652,433 B（约25.4 MB）**。v1.4.0基线数据：本机明信片5,081,461 / 3,223,787 B、公网5,079,719 / 3,222,651 B；短片本机29,425,229 / 29,896,316 B、公网29,512,532 / 29,847,581 B；HTML公网26,646,615 B。另本机12张照片+自定义WAV实测HTML与23.296秒短片全通过，24张排程32.872秒。公网原始结果见 [docs/qa-report.json](docs/qa-report.json)。
 - **照片数规则**：短片时长 `10 + N × round3(0.815 + 0.62·e^(−N/16))` 秒，N=当前照片数且最多 24；0→10，1→11.397，3→13.987，10→21.47，12→23.296，24→32.872 秒。实际录制因起止约有几十毫秒差异，以成片为准。
 - **手机与降级**：390×844 无横向溢出、六键工具栏/底部 sheet/许愿/导出均不越界，8 颗星屑全在屏内且不压 HUD；竖屏用均衡纹理 + 16k 枝羽 + 8.2k 星坛。`prefers-reduced-motion` 直接显示完整静帧（星坛不转、不闪，鹿/枝羽齐全）；无 WebGL/无照片/无愿望/拒绝摄像头/存储满仍有清晰容错说明。

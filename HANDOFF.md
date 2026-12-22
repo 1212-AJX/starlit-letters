@@ -11,8 +11,8 @@
 | 当前版本 | **1.5.0**（`package.json`/`package-lock.json`） |
 | 当前提交 | v1.5.0 功能提交及公网验收文档提交见 `git log -5 --oneline`/HEAD；v1.4.0 为 `a50d541`/`94c4c8c`，v1.3.2 为 `eb1f1c7`/`c6fc1ef` |
 | 线上地址 | **https://1212-ajx.github.io/starlit-letters/**（GitHub Pages） |
-| 最新验收 | **Node 264/264（23模块check + runtime bundle check）；真实 Chrome QA 84/84本机＋公网结果见docs/QA §7**；六类 error 全0；第三方请求0；`docs/qa-report.json`保存最终公网原件 |
-| 性能 | v1.4基线完整QA高画质 headless rAF 本机220.8、公网224.8fps；v1.5最终本机结果待回填（场景/绘图预算未改，纹理38）。旧 perf 保留：1440×900 高219.6/均237.1/低238.0，390×844 均240.2/低240.1 |
+| 最新验收 | **Node 264/264（23模块check + runtime bundle check）；真实 Chrome QA 84/84本机＋84/84公网**；六类 error 全0；第三方请求0；[公网原件](docs/qa-report.json)生成于 `2026-12-22T16:55:34.139Z` UTC |
+| 性能 | v1.5最终完整QA高画质 headless rAF 本机 **208.5 fps**、公网 **214.9 fps**；v1.4基线本机220.8、公网224.8；场景/绘图预算未改，纹理38。旧 perf 保留：1440×900 高219.6/均237.1/低238.0，390×844 均240.2/低240.1 |
 | 本地测试服务 | 本机与公网复验均完成；4173端口空闲、无运行中的本地服务/后台浏览器。 |
 | 技能 | 常驻 frontend-design + impeccable；本轮启用并实际使用 threejs-game-ui-designer、threejs-gameplay-systems，并已读取 director/graphics/vfx/debug/qa-release；交付前关闭 threejs 组并确认。 |
 | 旧录屏 | `docs/media/demo.mp4` 仍是 v1.0，不是当前视觉；v1.5手势/v1.4礼物与导出实拍见 docs/media 与 `artifacts/` |
@@ -93,6 +93,7 @@ starAltar.update(introLive ? ie : 8.4, time, {steady:!introLive,mix:state.mix,di
 ## 5. 测试/性能/导出结果
 - **v1.5最终本机**：`npm run check` **23模块**、`npm run check:gift`通过（**35模块**，bundle1,606,060B，external/dynamic0，sha `6ef29413…`）；`npm test` **264/264**；`node scripts/qa.mjs` **84/84**，`artifacts/qa-local-v150.log`，报告generatedAt `2026-12-22T16:50:00.689Z` UTC，fps **208.5**，六类错数组全空，无第三方请求。新增4项：DOM图标/指南（3path闭O环/18px/1.55px/方向文案）+ 3项手势集成（左移下一张/owned重指向/继续不连翻/释放归零；停稳重锚后右移回上一张；张手不翻/不激活pinch）。真实项目截图 docs/media/v15-gesture-guide.png、v15-gesture-closeup.png。
 - **v1.5本机导出**：两版约21.5秒档短片29,313,543 / 29,820,922B；新版HTML26,652,433B；两版PNG同v1.4管线并再次生成。手势模块tests31/31冻结，app改后已重建bundle；真实手部视频未逐帧调参（诚实边界写QA1.2），默认阈值.14屏宽/140ms arm/220ms静稳后重锚，待用户试用。
+- **v1.5.0公网最终**：功能提交`e520799a291141db87b54066fa92c74579c53fbb`，Pages run **51114920534** completed/success，公网84/84、214.9fps、六类错0；公网导出短片横29,587,746B/21.4411s、竖29,872,978B/21.417938s，明信片5,079,070/3,212,151B，HTML26,651,683B；新图标/翻页断言与旧file://礼物全链路通过，remote runtime与本地字节相等。docs/qa-report.json为16:55:34.139Z原件。
 - **v1.4最终本机**：`npm run check` 22模块；`npm run check:gift`通过（bundle ~1.53MiB/34模块，external=0,dynamic=0）；`npm test` **233/233**；`node scripts/qa.mjs` **80/80**，日志`artifacts/qa-local-v140-final.log`，generatedAt `2026-12-22T15:58:01.993Z` UTC，fps **220.8**，六类错误数组全空，零第三方请求。新增: 建议文案、两版短片奖励时长/10张提示、self-contained HTML下载、file:// boot、只读DOM边界、照片抽出/下一页/放回/随机/关回、愿望只读、内嵌原创音乐播放、嵌入摄像头模型主动开启与关闭、file://全链路零外部请求0错。
 - **独立真实验证（ignored artifacts/gift/）**：`gift-offline-test.mjs`最先从file://实开；`gift-custom-test.mjs`用12张真实JPEG + 上传3.2s WAV，导出gift-custom-12.html 26,015,698 B / 739ms，含`12 张回忆 · 内置你选的音乐`；再从磁盘打开，`photos=12`, `mode=file`, `trackName=custom-memory-tune`, `blobBytes=282318`, `audioEl` duration3.2s/currentTime≈0.30/currentSrc blob:，暂停后still file blob；横版film实际23.3s档31,344,965 B进度第12/12张；报告 `artifacts/gift/custom-12-report.json`（该报告filmExpected字段是早先占位22.716，**以filmInfo.duration=23.296为准**）。
 - **正式导出本机**：10张示例：明信片5,081,461 / 3,223,787 B；film横21.423500s 29,425,229 B、竖21.417938s 29,896,316 B，H264+AAC 1920×1080/1080×1920；HTML 26,647,225 B，4风格/字体已内联/wasm+model嵌入。媒体由ignored `artifacts/tune/update-v14-media.py`生成文档图/最终片抽帧；`docs/media/v14-html-export.png`,`v14-gift-recipient.png`,`v14-export-mobile.png`是新实拍，`starfilm-*-sheet.jpg`是v1.4新片六幕。
