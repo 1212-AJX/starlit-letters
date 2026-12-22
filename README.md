@@ -136,11 +136,11 @@ node scripts/qa.mjs    # 真实系统 Chrome：约 3 分钟，写 artifacts/ 截
 
 **v1.6.0 最终实测**（Windows 11，Chrome 159，NVIDIA RTX 4060 Laptop，ANGLE D3D11；详细数据见 [docs/QA.md](docs/QA.md)）：
 
-- **本机与公网 Node + Chrome**：`npm run check` 23 模块及 `check:gift` 通过；**Node 288 / 288**；真实 Chrome 本机 **85 / 85**；GitHub Pages 公网 **PENDING_PUBLIC_SUMMARY**；六类 `errors/mobileErrors/introErrors/calmErrors/camErrors/giftErrors` 全0，无外部请求。v1.5/v1.4 完整离线链路（真实导出HTML从`file://`打开、内嵌音乐与模型手势、OK图标/左右翻页）继续保留通过。
+- **本机与公网 Node + Chrome**：`npm run check` 23 模块及 `check:gift` 通过；**Node 288 / 288**；真实 Chrome 本机 **85 / 85**；GitHub Pages 公网 **85 / 85**，六类 `errors/mobileErrors/introErrors/calmErrors/camErrors/giftErrors` 全0，无外部请求。v1.5/v1.4 完整离线链路（真实导出HTML从`file://`打开、内嵌音乐与模型手势、OK图标/左右翻页）继续保留通过；公网实际DOM诊断层默认折叠并记录3次翻页。
 - **Node 288/288**：保留v1.5的264项并新增`gesture-pinch` 11项 OK几何/时序/腕部滤波、将`gesture-swipe`31→44项（wrist优先/fallback、距离/轴比边界、慢滑/极慢漂移、单帧跳点、方向一致性、防连翻/防反翻、停稳后连翻、坏输入/时钟/options、JSON与确定性、4000帧混合、fuzz/5000帧定长）。测试直接使用21点合成手型：OK、握拳、张手、V、仅拇指食指靠近但其他指弯；验证OK更快进入、保持宽间隙/短噪声仍锁、真松开归开手、握拳/张手不误判。
 - **真实 Chrome 85/85**：保留v1.5的84项（图标/指南、左右翻/停稳再翻/释放/张手不误触、真实导出两版21.5秒档短片、明信片、离线HTML礼物/音乐/模型、手机/减弱动效等），新增诊断层：默认折叠、累计捏住帧、记录翻页次数，展开文本≥5行。另手机390×844实测诊断面板无横向溢出。新识别/轨迹的数值与边界的真实性由Node精细测试证明；Chrome手势流只给稳定手势标签，不把它冒充真人MediaPipe录像。
-- **性能**：保留v1.3高/均衡/低82k/43k/19.7k主粒子与30k/16k/7.2k枝羽、星坛/灯谷/鹿/流星视觉未改；本机最终完整QA高画质无锁帧headless rAF **214.9 fps**；公网 **PENDING_PUBLIC_FPS**。仅headless相对参考，非前台保证。
-- **导出实测**：v1.6.0本机真实导出五件：两版明信片、两版约21.5秒档短片（**29,599,923 / 29,877,184 B**），含新识别/轨迹/诊断的HTML **26,660,547 B（约25.4 MB）**。旧v1.5/v1.4基线见docs/QA §5；本轮未改导出管线。公网PENDING_PUBLIC_EXPORTS；公网原始结果见 [docs/qa-report.json](docs/qa-report.json)。
+- **性能**：保留v1.3高/均衡/低82k/43k/19.7k主粒子与30k/16k/7.2k枝羽、星坛/灯谷/鹿/流星视觉未改；最终完整QA高画质无锁帧headless rAF 本机 **214.9 fps**、公网 **218.4 fps**。仅headless相对参考，非前台保证。
+- **导出实测**：v1.6.0本机真实导出五件：两版明信片、两版约21.5秒档短片（**29,599,923 / 29,877,184 B**），含新识别/轨迹/诊断的HTML **26,660,547 B（约25.4 MB）**。公网导出：明信片5,080,127 / 3,235,243 B；短片横29,514,138 B/21.417292 s、竖29,810,693 B/21.396792 s；HTML **26,659,833 B**。旧v1.5/v1.4基线见docs/QA §5；本轮未改导出管线。公网原始结果见 [docs/qa-report.json](docs/qa-report.json)。
 - **照片数规则**：短片时长 `10 + N × round3(0.815 + 0.62·e^(−N/16))` 秒，N=当前照片数且最多 24；0→10，1→11.397，3→13.987，10→21.47，12→23.296，24→32.872 秒。实际录制因起止约有几十毫秒差异，以成片为准。
 - **手机与降级**：390×844 无横向溢出、六键工具栏/底部 sheet/许愿/导出均不越界，8 颗星屑全在屏内且不压 HUD；竖屏用均衡纹理 + 16k 枝羽 + 8.2k 星坛。`prefers-reduced-motion` 直接显示完整静帧（星坛不转、不闪，鹿/枝羽齐全）；无 WebGL/无照片/无愿望/拒绝摄像头/存储满仍有清晰容错说明。
 

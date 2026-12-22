@@ -14,7 +14,7 @@
 | `npm test`（Node 原生单测） | **288 / 288**：保留 v1.5 的264项基础；新增 `gesture-pinch.test.mjs` 11项 OK 几何/时序/腕部测试，`gesture-swipe.test.mjs` 31→44项轨迹v2；0 failed |
 | `npm run build:gift` | 通过：esbuild 预打包 **35 模块**，`gift-runtime.bundle.js` **1,613,182 B**，external/dynamic import 0，SHA256 `ab46e3439d24f7ac36eab813f1848e989786f056f7a8d46d5c83945ed20328b9`；OK识别/手腕轨迹/诊断/指南都在其中，版本1.6.0 |
 | `node scripts/qa.mjs`（真实 Chrome 端到端，本机最终版） | **85 / 85**；0 runtime、0 console error、0 WebGL shader error、0 第三方请求、0 gift error；原84项回归保留并新增1项 v1.6手势诊断断言 |
-| 同一套 QA 在 GitHub Pages 公网直接复跑 | **PENDING_PUBLIC_ROW** |
+| 同一套 QA 在 GitHub Pages 公网直接复跑 | **85 / 85**，0 failed；六类 error 全0、0 第三方请求；公网 headless rAF **218.4 fps**；OK图标/左右滑/停稳回翻/张手不误触均通过，诊断层默认折叠并记录3次翻页，旧HTML礼物离线全链路保持；见 §7.3 与随仓 `docs/qa-report.json` |
 | 最终本地 QA（`artifacts/qa-local-v160.log`） | `generatedAt=2026-12-22T17:46:33.517Z`，`fps=214.9`，`passed=85 failed=0`；六类 error 全空；本地最终85/85同源；公网跑完后 `artifacts/qa-report.json` 与 `docs/qa-report.json` 保存最终公网原件 |
 | 未锁帧 rAF（同一最终场景，独立 perf，1440×900；轴向修正不改变粒子/绘制预算） | 高 **219.6 fps** / 均衡 **237.1 fps** / 低 **238.0 fps**；`gl.getError()` 全 0 |
 | 手机 390×844 性能（同一次 perf） | 均衡 **240.2 fps** / 低 **240.1 fps**；gl error 0 |
@@ -166,7 +166,7 @@
 - **独立审片**（v1.3.0时期只读审片）：确认星坛与极光灯谷方向成立、世界层次/材质/光提升；早期指出星坛糊白、鹿区串灯抢轮廓、灯饰/枝羽造型等，其中星坛聚形、串灯净空、鹿v2已调整；v1.3.1采用用户最终审美裁定移除灯饰。对“发光粒子针叶不是真实深绿实体枝、鹿偏镂空线框珠宝感”的取舍已在§3.1/3.3说明，不宣称写实/AAA。
 - **未测范围**：真实手部轨迹未实采（手势识别核心未改，v1.2.1捏合回归仍通过）；普通站Chrome/Edge桌面扩展已验，但Firefox/Safari/iOS及无SIMD浏览器的HTML礼物手势未逐一验；390×844普通站移动实测，最终v1.4礼物离线页功能实测在Chrome1440；未逐个在手机真实录制24张。性能为RTX4060 Laptop无锁帧headless rAF实测，前台刷新率/低端集显/4K/后台标签可能更低，自动档先降DPR。
 - **2.5D/插画取舍**：背景与暖窗为固定屏幕构图/相机对齐的绘制层，不随环绕产生世界视差；金鹿为原创Camera-space Sprite（7–9fps重绘），不是3D骨骼，不在雪地行走；星坛外环r6.05手机两侧只留前弧；极端超宽/折叠屏未逐一调校；旧 `docs/media/demo.mp4` 仍为v1.0未重录。
-- **历史**：v1.6.0本机85/85（公网待回填）、Node288/288；v1.5.0本机/公网84/84、Node264/264；v1.4.0本机/公网80/80、Node233/233；v1.3.2 Node178/178、Chrome本机/公网72/72；v1.3.1 Node177/177、Chrome72/72；v1.3.0本机/公网72/72、Node191/191（含已移除灯饰）；v1.2.1 63/63、Node101/101；v1.2 60/60、84/84；v1.1 51/51。旧回归均保留并纳入本轮85与288。
+- **历史**：v1.6.0本机/公网85/85、Node288/288；v1.5.0本机/公网84/84、Node264/264；v1.4.0本机/公网80/80、Node233/233；v1.3.2 Node178/178、Chrome本机/公网72/72；v1.3.1 Node177/177、Chrome72/72；v1.3.0本机/公网72/72、Node191/191（含已移除灯饰）；v1.2.1 63/63、Node101/101；v1.2 60/60、84/84；v1.1 51/51。旧回归均保留并纳入本轮85与288。
 
 ## 7. 复现命令与公网部署复验
 
@@ -200,4 +200,8 @@ node scripts/qa.mjs    # 单个主Chrome，末段短暂假摄像头实例并开�
 
 ### 7.3 v1.6.0 公网最终复验
 
-> PENDING_PUBLIC_SECTION：本机最终85/85后提交上线，用同一套85项公网复验并回填commit、Actions run、fps、报告时间与线上资源核对。
+- **部署**：v1.6.0 功能提交 `dfa4d16a06012688c89279baaa06ed811da6b544`（`feat(v1.6.0): make OK pinch and wrist-slide photo browsing more responsive`）已推 `origin/main`；GitHub Actions workflow `pages build and deployment` run **51127620819** 对应该 SHA，`completed / success`（<https://github.com/1212-AJX/starlit-letters/actions/runs/51127620819>）。
+- **线上资源核对**：公网 `package.json` 为 **1.6.0**；`js/gesture-core.js` HTTP200 29,421 B，`js/gesture-swipe.js` HTTP200 43,808 B；重新完整下载 `js/gift-runtime.bundle.js` 为 **1,613,182 B**，与本机提交产物逐字节相等，SHA256 `ab46e3439d24f7ac36eab813f1848e989786f056f7a8d46d5c83945ed20328b9`；含35模块/新 OK识别/手腕轨迹/诊断；本机4173端口空闲。
+- **公网自动验收**：**85 / 85通过，0 failed**；`errors / mobileErrors / introErrors / calmErrors / camErrors / giftErrors`全空（长度0）；公网headless rAF **218.4 fps**（RTX4060 Laptop ANGLE D3D11）；最终原始报告：[docs/qa-report.json](qa-report.json)，生成时间 `2026-12-22T17:52:17.234Z` UTC。公网实际DOM/渲染器上原 OK图标、指南、模拟捏住向左/右翻、防抖/防反翻/张手不误触全部通过；诊断默认折叠、累计捏住帧并记录3次翻页；两版短片、明信片、HTML礼物和离线file://全链路继续通过。
+- **公网最终导出实测**（FFprobe）：明信片横版 **2400×1500 PNG，5,080,127 B**；竖版 **1350×1688 PNG，3,235,243 B**；短片横版 **1920×1080，H.264+AAC，21.417292 s，29,514,138 B**；竖版 **1080×1920，H.264+AAC，21.396792 s，29,810,693 B**；HTML回忆礼物 **26,659,833 B（约25.4MiB）**。体积/时长随随机烟花与录制起止略变，规格稳定。
+- **最终文档**：公网结果回填 `docs/QA.md`、`README.md`、`HANDOFF.md` 并提交推送；此后不改产品代码。本轮只升级手势识别特征/时序/手腕轨迹/诊断，未改场景视觉、张手散星河/旋转、握拳聚树与导出管线；没有采集用户真人视频，真机手感可用设置里的本地诊断继续校准。

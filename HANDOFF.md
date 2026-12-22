@@ -11,8 +11,8 @@
 | 当前版本 | **1.6.0**（`package.json`/`package-lock.json`） |
 | 当前提交 | v1.6.0 功能提交及公网验收文档提交见 `git log -5 --oneline`/HEAD；v1.5.0 为 `e520799`/`50f4dbd`，v1.4.0 为 `a50d541`/`94c4c8c` |
 | 线上地址 | **https://1212-ajx.github.io/starlit-letters/**（GitHub Pages） |
-| 最新验收 | **Node 288/288（23模块check + runtime bundle check）；真实 Chrome QA 85/85本机＋公网结果见docs/QA §7.3**；六类 error 全0；第三方请求0；`docs/qa-report.json`保存最终公网原件 |
-| 性能 | v1.6最终完整QA高画质 headless rAF 本机 **214.9 fps**（公网结果见QA §7.3）；v1.5最终本机208.5、公网214.9；场景/绘图预算未改，纹理38。旧 perf 保留：1440×900 高219.6/均237.1/低238.0，390×844 均240.2/低240.1 |
+| 最新验收 | **Node 288/288（23模块check + runtime bundle check）；真实 Chrome QA 85/85本机＋85/85公网**；六类 error 全0；第三方请求0；[公网原件](docs/qa-report.json)生成于 `2026-12-22T17:52:17.234Z` UTC |
+| 性能 | v1.6最终完整QA高画质 headless rAF 本机 **214.9 fps**、公网 **218.4 fps**；v1.5最终本机208.5、公网214.9；场景/绘图预算未改，纹理38。旧 perf 保留：1440×900 高219.6/均237.1/低238.0，390×844 均240.2/低240.1 |
 | 本地测试服务 | 本机与公网复验均完成；4173端口空闲、无运行中的本地服务/后台浏览器。 |
 | 技能 | 常驻 frontend-design + impeccable；本轮重新启用 threejs 组（10项）配合 gameplay/诊断/h5排版/发布验证；交付前已再次关闭 threejs 组并确认。 |
 | 旧录屏 | `docs/media/demo.mp4` 仍是 v1.0，不是当前视觉；v1.6手势诊断、v1.5图标/v1.4礼物导出实拍见 docs/media 与 `artifacts/` |
@@ -25,6 +25,7 @@
 - **v2 `gesture-swipe.js`**：默认 `{armMs:70,distance:.085,stillTolerance:.03,rearmMs:100,cooldownMs:150,axisRatio:1.5,windowMs:360,minVelocity:.12,minConsistency:.6,stillSpeed:.08}`。app优先传`h.wristX/wristY` clamp；无wrist才fallback x/y。输入轨迹最多12点/360ms，中值3点确认、腕位移≥屏宽8.5%且横≥1.5纵、近期同向速度≥.12、净位移/总路程≥.6；竖移/45°斜向不翻。turn后仅当近期速度≤.08才计静稳，持续≥100ms且距turn≥150ms重arm；持续滑/快速返程不会重新armed所以一滑一张、不反翻。状态含 phase,anchorX,anchorY,since,stillSince,lastTurn,lastTurnAt,lastT,dx,dy,velocity,direction,history(≤36数字)；旧x/y/lastTurn等兼容。
 - **本地诊断UI**：`index.html#gestureDiag` details 默认折叠；summary双语“手势诊断·仅本机显示”，`#gestureDiagText`最多每140ms刷新，读数含frame/hand/lost、raw/stable pinch frames、gesture/raw/gate/transitions/drops、raw pinch/openness/supportReach/extendedSupport、swipe phase/dx/dy/turns/status。数据只在内存，无fetch/上传/持久；gift-mode隐藏；`__starlit.gestureDiag`只读。app `hs.diag`计数：camera start reset；onHands no-hand updated lost; turn increments。截图 docs/media/v16-gesture-diagnostics.png（1440×900示例值）、v16-gesture-diagnostics-mobile.png（390×844默认折叠态、无溢出）。
 - **测试**：新增 tests/gesture-pinch.test.mjs 11项；tests/gesture-swipe.test.mjs重写44项；现Node288/288。Chrome85/85（新增诊断1项，原84全部通过）。bundle 35模块 1,613,182B SHA256 ab46e3439d24f7ac36eab813f1848e989786f056f7a8d46d5c83945ed20328b9，appVersion/GIFT_APP_VERSION 1.6.0。**没有采用户真人视频，新默认是合成21点＋数学约束＋Chrome合成手势流验证**；用户真机若仍偏紧，可看诊断的supportReach/extendedSupport/pinchDrops/velocity再调。旧离线HTML需重导才更新。
+- **上线**：功能提交`dfa4d16a06012688c89279baaa06ed811da6b544`，Pages run **51127620819** completed/success；公网85/85、218.4fps、六类错0；generatedAt`2026-12-22T17:52:17.234Z`；remote runtime1,613,182B与本地逐字节相等；公网导出短片横29,514,138B/21.417292s、竖29,810,693B/21.396792s，明信片5,080,127/3,235,243B，HTML26,659,833B。报告回填`docs/QA §7.3`并随最终文档提交。
 
 ## 2. v1.3 做了什么（含 v1.3.1 减法）
 
