@@ -9,13 +9,13 @@
 | 工作区 | `E:\圣诞树 3D 可交互版本`（Windows 11，PowerShell；本会话最终策略 danger-full-access） |
 | 远端/分支 | `origin` = `git@github.com:1212-AJX/starlit-letters.git` · `main` |
 | 当前版本 | **1.3.0**（`package.json`/`package-lock.json`） |
-| 当前提交 | **代码/文档提交见 `git log -3 --oneline`；公网验收提交见 `docs/qa-report.json` 的 url/生成时间与 git log（本文件在最后文档提交中更新为最终状态）** |
+| 当前提交 | 功能/初始文档 `112e415`（`feat(v1.3): gilded winter night with star altar, fir boughs, lanterns and light village`）；随后公网验收文档提交见 `git log -3 --oneline`/HEAD |
 | 线上地址 | **https://1212-ajx.github.io/starlit-letters/**（GitHub Pages） |
-| 最新验收 | **Node 191/191；真实 Chrome QA 72/72（本机最终版；公网结果见 docs/QA.md §7、docs/qa-report.json）**；runtime/console/WebGL error 0；第三方请求0 |
-| 性能 | 最终候选未锁帧 headless rAF：1440×900 高229.7 / 均衡239.5 / 低239.2 fps；390×844 均衡240.3 / 低240.1；完整QA实测高206.7 fps；RTX4060 Laptop ANGLE D3D11 |
-| 本地测试服务 | 本轮根代理预览用 4173 已测试完并关闭；交接最终应无运行中的本地服务 |
-| 技能 | 常驻 frontend-design + impeccable；本轮 hotplug 启用 `threejs` 10 个子技能（实际读取/使用 game-director、aaa-graphics-builder、aaa-vfx-builder、debug-profiler、qa-release），交付前关闭并确认列表 |
-| 旧录屏 | `docs/media/demo.mp4` 仍是 v1.0，不是v1.3当前视觉；v1.3新实拍/分镜/最终本地导出见 docs/media 与 artifacts |
+| 最新验收 | **Node 191/191；真实 Chrome QA 72/72（本机最终版）＋72/72（公网最终版）**；五类 error 全0；第三方请求0；[公网原件](docs/qa-report.json)生成于 `2026-12-22T13:54:52.161Z` |
+| 性能 | 最终候选未锁帧 headless rAF：1440×900 高229.7 / 均衡239.5 / 低239.2 fps；390×844 均衡240.3 / 低240.1；完整QA本机高206.7 fps、公网203.5 fps；RTX4060 Laptop ANGLE D3D11 |
+| 本地测试服务 | 本机与公网复验均完成；4173端口空闲、无运行中的本地服务/后台浏览器。 |
+| 技能 | 常驻 frontend-design + impeccable；本轮 hotplug 启用 `threejs` 10 个子技能（实际读取/使用 game-director、aaa-graphics-builder、aaa-vfx-builder、debug-profiler、qa-release）；交付前已关闭并确认列表为空。 |
+| 旧录屏 | `docs/media/demo.mp4` 仍是 v1.0，不是v1.3当前视觉；v1.3实拍/分镜/公网导出见 docs/media 与 `artifacts/` |
 
 ## 2. v1.3.0 本轮做了什么（用户已确认的需求）
 
@@ -108,4 +108,4 @@ winterLanterns.setQuality(activeTierName); // dispose如需要
 - 性能依赖独显测试；低端集显/后台标签/4K可能掉帧，自动档先降DPR；没有新增服务端/账号/云/遥测。真实手部未实采、Firefox/Safari未逐一验、旧demov1.0。
 - 用户偏好：中文回答；先盘点资源；复杂任务经同意可团队（本轮已授权5 teammate并行+独立审片）；对卡顿敏感，浏览器/服务器串行低并发、用完关；frontend-design/impeccable常驻，threejs组交付关。不复制参考视频素材/代码；新增归属说明已在THIRD_PARTY_NOTICES §5。
 
-**交接一句话**：v1.3「鎏金冬夜」已实现并本地全验（Node191/191、Chrome72/72、0错误，性能仍高）；上线与公网报告、最终清理见提交历史和 docs/QA.md §7。下一轮新需求应重新读 HANDOFF/README/QA/DESIGN，先说明方案等用户同意再动文件。
+**交接一句话**：v1.3「鎏金冬夜」已实现、本机与公网全验并上线（Node191/191、Chrome72/72、公网72/72、0错误，性能仍高），最终文档/媒体/公网报告已提交推送。下一轮新需求应重新读 HANDOFF/README/QA/DESIGN，先说明方案等用户同意再动文件。

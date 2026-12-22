@@ -118,6 +118,7 @@ node scripts/qa.mjs    # 真实系统 Chrome：约 2 分钟，写 artifacts/ 截
 
 **v1.3.0 本机最终实测**（Windows 11，Chrome 159，NVIDIA RTX 4060 Laptop，ANGLE D3D11；详细数据见 [docs/QA.md](docs/QA.md)）：
 
+- **GitHub Pages 公网复验**：同一套 **72 / 72** 对线上最终版本直接通过，五类 runtime/console/WebGL 错误计数全 0，0 第三方请求；公网 headless rAF **203.5 fps**。公网最终导出为横/竖明信片约 5.15 MB / 3.23 MB，横/竖短片 H.264+AAC、约 9.94 s（约 13.47 MB / 13.83 MB）；原始结果 [docs/qa-report.json](docs/qa-report.json)。
 - **Node 191/191**：原 101 项全部通过，新增枝羽 25、星坛 22、鎏金鹿/场景 14、灯饰 14、灯谷 15；覆盖几何确定性、包络/有限值、时间线边界、投影/安全区、工厂 mount/update/setQuality/dispose、Canvas 梯度严格有限值与 GPU预算。
 - **真实 Chrome 端到端 72/72**：0 runtime、0 console error、0 WebGL shader error、0 第三方请求；原 63 项（手势捏合、互动星屑、烟花、照片/愿望/上传、配乐、导出、手机等）全部保留并通过，新增/加强星坛从 live→steady 交接、三阶段灯饰门控、单缓冲 82k 枝羽、全星海无残留/折返回聚、三档同切、减弱动效完全静帧等断言。
 - **渲染量与帧率**：高画质 82,000 主粒子 + 1,700 星芒 + 12,800 星坛颗粒 + 6 盏灯/树相机 Sprite 等；均衡 43,000+8,200、低 19,700+4,600。最终主场景未锁帧 headless rAF 实测高 **229.7 fps** / 均衡 **239.5** / 低 **239.2**（1440×900）；390×844 均衡 **240.3** / 低 **240.1**，gl.getError 全部为 0。完整 QA 会话实测高画质 **206.7 fps**（包含实时交互状态）。

@@ -13,7 +13,8 @@
 | `npm run check`（全部 19 个 JS 模块语法） | **通过**：原 16 个 + `fir-boughs.js` / `star-altar.js` / `winter-lanterns.js` |
 | `npm test`（Node 原生单测） | **191 / 191**：原 101 项全部通过 + 枝羽 25 + 星坛 22 + 鎏金鹿/场景 14 + 灯饰 14 + 灯谷 15 = 新增 90 |
 | `node scripts/qa.mjs`（真实 Chrome 端到端，本机最终版） | **72 / 72**；0 runtime、0 console error、0 WebGL shader error、0 第三方请求；原 63 项保留并全绿，新增/加强 9 项 v1.3 回归 |
-| 最终本地 QA 报告 | `artifacts/qa-report.json`（ignored），`generatedAt=2026-12-22T13:47:16.662Z`，`fps=206.7`，`passed=72 failed=0` |
+| 同一套 QA 在 GitHub Pages 公网直接复跑 | **72 / 72**，0 failed；五类 error 全 0、0 第三方请求；公网 headless rAF **203.5 fps**；见 §7 与随仓 `docs/qa-report.json` |
+| 最终本地 QA（保留日志 `artifacts/qa-local-v13.log`） | `generatedAt=2026-12-22T13:47:16.662Z`，`fps=206.7`，`passed=72 failed=0`；本地原始报告随后被公网下载物覆盖，最终公网原件已存入 `docs/qa-report.json` |
 | 未锁帧 rAF（最终候选，独立 perf 实测 1440×900） | 高 **229.7 fps** / 均衡 **239.5 fps** / 低 **239.2 fps**；`gl.getError()` 全 0 |
 | 手机 390×844 性能（同一次 perf） | 均衡 **240.3 fps** / 低 **240.1 fps**；gl error 0 |
 | 数据单位/时间线 | 入场仍为 **8.4 s**；照片/文字/愿望/星色存储键与格式保持 v1.2.1；纯静态、零构建、零第三方运行时请求 |
@@ -103,8 +104,13 @@ npm start              # 只开一个本地服务，http://127.0.0.1:4173；测�
 node scripts/qa.mjs    # 串行单个主Chrome（末段另有短暂假摄像头实例），约2分钟
 ```
 
-公网复验不需要本地服务：`$env:QA_URL='https://1212-ajx.github.io/starlit-letters/'; node scripts/qa.mjs`，完成后把最终公网 `artifacts/qa-report.json` 复制到 `docs/qa-report.json`。截图/下载均写 `artifacts/`（ignored）。原始结果：[本机](qa-report.json)（公网跑后替换为公网版）。设计说明：[DESIGN.md](DESIGN.md)。交接：[HANDOFF.md](../HANDOFF.md)。
+公网复验不需要本地服务：`$env:QA_URL='https://1212-ajx.github.io/starlit-letters/'; node scripts/qa.mjs`，完成后把最终公网 `artifacts/qa-report.json` 复制到 `docs/qa-report.json`。截图/下载均写 `artifacts/`（ignored）。原始结果：[最终公网版](qa-report.json)。设计说明：[DESIGN.md](DESIGN.md)。交接：[HANDOFF.md](../HANDOFF.md)。
 
-## 7. 公网部署复验
+## 7. 公网部署复验（v1.3.0）
 
-> 待提交并等待 GitHub Pages 构建后，以最终公网72项结果更新此节和 `docs/qa-report.json`；本地已全绿，未把本地结果当成公网结果。
+- **部署**：发布提交 `112e415405bf54bbbbf90f4d49b909b82c3b44f4`（`feat(v1.3): gilded winter night with star altar, fir boughs, lanterns and light village`）已推 `origin/main`；GitHub Actions workflow `pages build and deployment` run **51074214115** 对应该 SHA，`completed / success`（<https://github.com/1212-AJX/starlit-letters/actions/runs/51074214115>）。随后关闭本地4173服务，以 `QA_URL=https://1212-ajx.github.io/starlit-letters/` 直接对公网运行同一套最终脚本，无本地服务。
+- **资源**：公网 `package.json` 为 **1.3.0**；`js/app.js`、`js/fir-boughs.js`、`js/star-altar.js`、`js/winter-lanterns.js` 均 HTTP200 且为本站正确 MIME；真实 Chrome QA只取本站/可选data/blob资源，0第三方请求。
+- **公网自动验收**：**72 / 72通过，0 failed**；`errors / mobileErrors / introErrors / calmErrors / camErrors`全空（长度0）；公网 headless rAF **203.5 fps**（RTX4060 Laptop ANGLE D3D11）；最终原始报告：[docs/qa-report.json](qa-report.json)，生成时间 `2026-12-22T13:54:52.161Z`。
+- **公网实跑关键采样**：首访 `1.62s ripple1`、`2.35s wake.107`、`3.56s wake1`、`4.26s lanternAlpha.13`、`5.0s gather.449`、`6.17s settle.069/lamps1`、`7.36s settle.757` → steady → 重播 → 跳过；说明最终线上星坛与灯光门控与本地一致。星屑/烟花、照片/愿望/上传、假摄像头释放、手势捏合、三档切换、四类导出全部通过。
+- **公网最终导出实测**（FFprobe）：明信片横版 **2400×1500 PNG，5,154,290 B（约5.15MB）**；竖版 **1350×1688 PNG，3,226,678 B（约3.23MB）**；星动短片横版 **1920×1080，H.264+AAC，9.940083 s，13,473,715 B（约13.47MB）**；竖版 **1080×1920，H.264+AAC，9.940000 s，13,832,151 B（约13.83MB）**。均从线上页面真实下载，与本地约9.94s/30fps/音轨及尺寸一致，体积因实时烟花/星点瞬间状态小幅变化。
+- **最终文档**：`docs/qa-report.json` 为这次公网运行原件；公网结果回填 `docs/QA.md`、`README.md`、`HANDOFF.md` 后再提交推送，等待文档提交Pages success并检查远端版本/报告。此后不改产品代码。

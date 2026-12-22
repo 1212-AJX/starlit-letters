@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-21T16:16:49.849Z",
+  "generatedAt": "2026-12-22T13:54:52.161Z",
   "url": "https://1212-ajx.github.io/starlit-letters",
   "chrome": "installed Chrome (Playwright Core)",
-  "fps": 221.5,
+  "fps": 203.5,
   "results": [
     {
       "name": "10 original demo memories are mounted",
@@ -20,14 +20,24 @@
       "detail": "散成星河 / 回忆 / 许愿 / 声音 / 设置 / 明信片"
     },
     {
-      "name": "jewel layers are mounted: dense dust, glints, glass ornaments and behind-tree meteors",
+      "name": "jewel layers are mounted: 52k dust + 30k authored boughs, glints, glass ornaments and behind-tree meteors",
       "ok": true,
-      "detail": "{\"particles\":52000,\"sparkles\":1700,\"ornaments\":{\"balls\":28,\"hearts\":12,\"bows\":8,\"halos\":74},\"meteorParent\":true,\"cameraInScene\":true}"
+      "detail": "{\"particles\":82000,\"boughs\":{\"count\":30000,\"total\":82000,\"base\":52000,\"tier\":\"high\",\"spine\":3841,\"pinna\":18317,\"fork\":5614,\"envelopeRatioMax\":0.9750000000000001},\"sparkles\":1700,\"ornaments\":{\"balls\":28,\"hearts\":12,\"bows\":8,\"halos\":74},\"meteorParent\":true,\"cameraInScene\":true}"
     },
     {
-      "name": "hybrid winter layers are mounted: animated aurora, fauna, silk ribbon, fireworks and star-snow",
+      "name": "hybrid winter layers are mounted: aurora, gilded fauna, lanterns, star altar, silk ribbon, fireworks and star-snow",
       "ok": true,
-      "detail": "{\"aurora\":true,\"fauna\":true,\"ribbon\":true,\"fireworks\":true,\"starSnow\":true}"
+      "detail": "{\"aurora\":true,\"fauna\":true,\"ribbon\":true,\"fireworks\":true,\"starSnow\":true,\"altar\":true,\"lanterns\":true}"
+    },
+    {
+      "name": "the quiet v1.3 star altar persists around the roots with all four particle layers awake",
+      "ok": true,
+      "detail": "{\"quality\":\"high\",\"elapsed\":8.4,\"time\":0.633199999988079,\"steady\":true,\"live\":false,\"reduced\":false,\"exporting\":false,\"mix\":0,\"dim\":1,\"fade\":1,\"presence\":1,\"visible\":true,\"counts\":{\"bands\":10496,\"filigree\":1920,\"sparks\":384,\"total\":12800},\"gain\":0.92,\"settleU\":1,\"liveU\":0,\"rippleU\":0}"
+    },
+    {
+      "name": "two original candle-lit lanterns join the camera-space winter stage at rest",
+      "ok": true,
+      "detail": "{\"active\":2,\"sprites\":6,\"layout\":\"wide\",\"alpha\":1}"
     },
     {
       "name": "eight stardust spirits wake after the tree is ready",
@@ -47,7 +57,7 @@
     {
       "name": "high-quality render loop is fluid on this Chrome",
       "ok": true,
-      "detail": "221.5 fps, ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      "detail": "203.5 fps, ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
     },
     {
       "name": "clicking open night sky sets off one firework by hand",
@@ -57,12 +67,12 @@
     {
       "name": "tapping a stardust spirit melts its colour into the fir",
       "ok": true,
-      "detail": "{\"count\":1,\"id\":\"rose\",\"strength\":0.41993999996781367,\"uniform\":0.4199399948120117,\"saved\":[{\"id\":\"rose\",\"y\":0.48}],\"resetText\":\"恢复原本星光 · 1/8\"}"
+      "detail": "{\"count\":1,\"id\":\"rose\",\"strength\":0.43515,\"uniform\":0.43514999747276306,\"saved\":[{\"id\":\"rose\",\"y\":0.48}],\"resetText\":\"恢复原本星光 · 1/8\"}"
     },
     {
       "name": "dragging a spirit into the branches adds a second, position-precise colour layer",
       "ok": true,
-      "detail": "{\"dropTarget\":{\"x\":720,\"y\":340,\"u\":0.6783246673086336},\"dragged\":{\"count\":2,\"lastId\":\"mist\",\"lastY\":0.6783246673086336,\"strength\":0.6372000000000003,\"strength2\":0.6371999979019165,\"ghostHidden\":true,\"saved\":[{\"id\":\"rose\",\"y\":0.48},{\"id\":\"mist\",\"y\":0.678}],\"pointer\":false}}"
+      "detail": "{\"dropTarget\":{\"x\":720,\"y\":340,\"u\":0.678324667308633},\"dragged\":{\"count\":2,\"lastId\":\"mist\",\"lastY\":0.678324667308633,\"strength\":0.6336900000214575,\"strength2\":0.6336899995803833,\"ghostHidden\":true,\"saved\":[{\"id\":\"rose\",\"y\":0.48},{\"id\":\"mist\",\"y\":0.678}],\"pointer\":false}}"
     },
     {
       "name": "restoring the original starlight clears every colour layer and its saved record",
@@ -72,7 +82,7 @@
     {
       "name": "scattering releases the snow-crystal flurry and tucks the colour spirits away",
       "ok": true,
-      "detail": "{\"starSnow\":132,\"stardustHidden\":true,\"galaxies\":1}"
+      "detail": "{\"starSnow\":132,\"stardustHidden\":true,\"galaxies\":2}"
     },
     {
       "name": "the tree scatters into the galaxy",
@@ -82,7 +92,12 @@
     {
       "name": "scatter dresses every photo in a gold memory-bubble halo and swaps ornaments for stardust",
       "ok": true,
-      "detail": "{\"halo\":true,\"haloOpacity\":0.9615056240970347,\"haloCount\":10,\"ornamentVisible\":false,\"activeMeteors\":1}"
+      "detail": "{\"halo\":true,\"haloOpacity\":0.9002276045309964,\"haloCount\":10,\"ornamentVisible\":false,\"altarVisible\":false,\"lanternsVisible\":false,\"faunaVisible\":false,\"activeMeteors\":1}"
+    },
+    {
+      "name": "scattering erases the altar, lanterns and gilded deer cleanly with the valley",
+      "ok": true,
+      "detail": "{\"altarVisible\":false,\"lanternsVisible\":false,\"faunaVisible\":false}"
     },
     {
       "name": "background meteors spawn and stay alive in the far sky",
@@ -97,7 +112,12 @@
     {
       "name": "gold halos fade, solid ornaments return and the stardust spirits come back when the fir gathers",
       "ok": true,
-      "detail": "{\"halos\":0,\"ornaments\":true,\"mix\":0,\"stardustBack\":true}"
+      "detail": "{\"halos\":0,\"ornaments\":true,\"mix\":0,\"stardustBack\":true,\"altarBack\":true,\"lanternsBack\":true,\"faunaBack\":true,\"oneTreeBuffer\":true}"
+    },
+    {
+      "name": "returning regathers the altar, lanterns and deer; all 30k new boughs still ride the single 82k tree buffer",
+      "ok": true,
+      "detail": "{\"altarBack\":true,\"lanternsBack\":true,\"faunaBack\":true,\"oneTreeBuffer\":true}"
     },
     {
       "name": "clicking a photo lifts it into the centre",
@@ -117,17 +137,17 @@
     {
       "name": "pinching a photo lifts it up close (>2× its tree size) with the photo dock open",
       "ok": true,
-      "detail": "{\"caption\":\"松间一盏灯\",\"focus\":0.971,\"multiplier\":2.68,\"focused\":true,\"photoOpen\":true,\"dockVisible\":true,\"dockCaption\":\"松间一盏灯\",\"pinchActive\":true,\"ownedNow\":true,\"claimed\":true,\"opened\":{\"focusedNow\":true,\"pinchActive\":true,\"ownedNow\":true},\"picked\":{\"index\":0,\"caption\":\"松间一盏灯\",\"x\":867.1,\"y\":307.2,\"u\":0.60212,\"v\":0.34137,\"gap\":232.5,\"focus\":0,\"top\":\"scene\",\"topChrome\":false},\"ready\":{\"focused\":true,\"modalOpen\":false,\"panelClosed\":true,\"film\":true,\"notExporting\":true,\"autoRotate\":true,\"hooks\":true},\"newErrors\":[]}"
+      "detail": "{\"caption\":\"松间一盏灯\",\"focus\":0.971,\"multiplier\":2.68,\"focused\":true,\"photoOpen\":true,\"dockVisible\":true,\"dockCaption\":\"松间一盏灯\",\"pinchActive\":true,\"ownedNow\":true,\"claimed\":true,\"opened\":{\"focusedNow\":true,\"pinchActive\":true,\"ownedNow\":true},\"picked\":{\"index\":0,\"caption\":\"松间一盏灯\",\"x\":867,\"y\":309.9,\"u\":0.6021,\"v\":0.34429,\"gap\":235.2,\"focus\":0,\"top\":\"scene\",\"topChrome\":false},\"ready\":{\"focused\":true,\"modalOpen\":false,\"panelClosed\":true,\"film\":true,\"notExporting\":true,\"autoRotate\":true,\"hooks\":true},\"newErrors\":[]}"
     },
     {
       "name": "releasing the pinch settles the photo back onto the tree and ends pinch focus",
       "ok": true,
-      "detail": "{\"focus\":0.077,\"multiplier\":1.03,\"focusedNull\":true,\"photoOpen\":false,\"dockHidden\":true,\"pinchActive\":false,\"newErrors\":[]}"
+      "detail": "{\"focus\":0.079,\"multiplier\":1.03,\"focusedNull\":true,\"photoOpen\":false,\"dockHidden\":true,\"pinchActive\":false,\"newErrors\":[]}"
     },
     {
       "name": "a pinch held through a manual close does not re-open until it is released and pinched again",
       "ok": true,
-      "detail": "{\"pinchAgain\":{\"focusedNow\":true,\"pinchActive\":true},\"manualClose\":{\"focusBefore\":0.931,\"activeBefore\":true,\"ownedBefore\":true,\"claimedBefore\":true,\"focusedNull\":true,\"activeAfter\":true},\"heldAgain\":{\"focusedNow\":false,\"pinchActive\":true},\"heldClosed\":{\"focus\":0.015,\"focusedNull\":true,\"pinchActive\":true,\"ownedNow\":true,\"claimed\":true,\"photoOpen\":false,\"dockHidden\":true},\"release2\":{\"focusedNull\":true,\"pinchActive\":false},\"freshPinch\":{\"u\":0.6021,\"v\":0.3461,\"focusedNow\":true,\"pinchActive\":true},\"reopened\":{\"focus\":0.559,\"focusedNow\":true,\"pinchActive\":true},\"final\":{\"focus\":0.08,\"multiplier\":1.03,\"focusedNull\":true,\"pinchActive\":false,\"photoOpen\":false,\"dockHidden\":true,\"handCursorOn\":false,\"modalClosed\":true,\"panelClosed\":true,\"film\":true,\"exporting\":true},\"newErrors\":[]}"
+      "detail": "{\"pinchAgain\":{\"focusedNow\":true,\"pinchActive\":true},\"manualClose\":{\"focusBefore\":0.931,\"activeBefore\":true,\"ownedBefore\":true,\"claimedBefore\":true,\"focusedNull\":true,\"activeAfter\":true},\"heldAgain\":{\"focusedNow\":false,\"pinchActive\":true},\"heldClosed\":{\"focus\":0.014,\"focusedNull\":true,\"pinchActive\":true,\"ownedNow\":true,\"claimed\":true,\"photoOpen\":false,\"dockHidden\":true},\"release2\":{\"focusedNull\":true,\"pinchActive\":false},\"freshPinch\":{\"u\":0.6021,\"v\":0.3419,\"focusedNow\":true,\"pinchActive\":true},\"reopened\":{\"focus\":0.562,\"focusedNow\":true,\"pinchActive\":true},\"final\":{\"focus\":0.077,\"multiplier\":1.03,\"focusedNull\":true,\"pinchActive\":false,\"photoOpen\":false,\"dockHidden\":true,\"handCursorOn\":false,\"modalClosed\":true,\"panelClosed\":true,\"film\":true,\"exporting\":true},\"newErrors\":[]}"
     },
     {
       "name": "an empty wish explains what to do",
@@ -180,9 +200,9 @@
       "detail": ""
     },
     {
-      "name": "quality change rebuilds the particle set without error",
+      "name": "quality change rebuilds boughs, altar, lanterns and fauna together without leaving a stale high-tier layer",
       "ok": true,
-      "detail": ""
+      "detail": "{\"points\":43000,\"boughs\":16000,\"altar\":8200,\"lanternSprites\":6,\"faunaActors\":5,\"errors\":[]}"
     },
     {
       "name": "auto-rotate preference is controllable",
@@ -192,22 +212,22 @@
     {
       "name": "landscape postcard downloads",
       "ok": true,
-      "detail": "5243049 bytes"
+      "detail": "5154290 bytes"
     },
     {
       "name": "portrait postcard downloads",
       "ok": true,
-      "detail": "3383660 bytes"
+      "detail": "3226678 bytes"
     },
     {
       "name": "landscape starfilm downloads",
       "ok": true,
-      "detail": "13577623 bytes"
+      "detail": "13473715 bytes"
     },
     {
       "name": "portrait starfilm downloads",
       "ok": true,
-      "detail": "13801924 bytes"
+      "detail": "13832151 bytes"
     },
     {
       "name": "the export flow leaves the renderer in a live state",
@@ -235,6 +255,11 @@
       "detail": ""
     },
     {
+      "name": "the 390px stage keeps the balanced bough field, star altar and one compact lantern",
+      "ok": true,
+      "detail": "{\"points\":43000,\"boughs\":16000,\"altar\":true,\"lanterns\":1,\"lanternSprites\":3,\"lanternLayout\":\"portrait\"}"
+    },
+    {
       "name": "all eight stardust spirits fit the 390px screen without covering the phone UI",
       "ok": true,
       "detail": "{\"count\":8,\"onScreen\":8,\"hits\":[],\"live\":true,\"hidden\":false}"
@@ -247,12 +272,12 @@
     {
       "name": "wish dialog fits on a phone",
       "ok": true,
-      "detail": "{\"x\":8.00921630859375,\"y\":132.0341796875,\"width\":373.9815673828125,\"height\":580.002685546875}"
+      "detail": "{\"x\":8.0091552734375,\"y\":132.03384399414062,\"width\":373.981689453125,\"height\":580.0027770996094}"
     },
     {
       "name": "export dialog fits on a phone",
       "ok": true,
-      "detail": "{\"x\":8.00775146484375,\"y\":156.6346435546875,\"width\":373.9844970703125,\"height\":530.7748413085938}"
+      "detail": "{\"x\":8.019668579101562,\"y\":156.69741821289062,\"width\":373.96067810058594,\"height\":530.7410583496094}"
     },
     {
       "name": "no runtime errors on mobile",
@@ -262,27 +287,37 @@
     {
       "name": "first visit opens on a frost comet with the editorial UI still waiting",
       "ok": true,
-      "detail": "{\"elapsed\":0.9549000000357631,\"intro\":0.11367857143282895,\"seen\":null,\"waiting\":true,\"brandVisibility\":\"hidden\",\"skipVisible\":true,\"photosVisible\":0,\"activeMeteors\":0,\"treeGrown\":0}"
+      "detail": "{\"elapsed\":0.9518999999761582,\"intro\":0.11332142856859025,\"seen\":null,\"waiting\":true,\"brandVisibility\":\"hidden\",\"skipVisible\":true,\"photosVisible\":0,\"activeMeteors\":0,\"treeGrown\":0,\"altar\":{\"quality\":\"high\",\"elapsed\":0.9518999999761582,\"time\":0.9518999999761574,\"steady\":false,\"live\":true,\"reduced\":false,\"exporting\":false,\"mix\":0,\"dim\":1,\"fade\":1,\"presence\":1,\"visible\":true},\"altarFx\":{\"live\":1,\"ripple\":0,\"wake\":0,\"gather\":0,\"settle\":0,\"fade\":1},\"lanternAlpha\":0,\"lanternGroupVisible\":false}"
+    },
+    {
+      "name": "the opening is a live silver star-altar ritual; the lanterns wait for their cue",
+      "ok": true,
+      "detail": "{\"altar\":{\"live\":true,\"steady\":false,\"fx\":{\"live\":1,\"ripple\":0,\"wake\":0,\"gather\":0,\"settle\":0,\"fade\":1},\"visible\":true},\"lanternAlpha\":0,\"lanternGroupVisible\":false}"
+    },
+    {
+      "name": "altar blooms into its own steady hand-off while the lamps wake in the second half of the film",
+      "ok": true,
+      "detail": "[{\"at\":1.62,\"live\":true,\"ripple\":1,\"wake\":0,\"gather\":0,\"settle\":0,\"lanternAlpha\":0,\"points\":82000,\"boughs\":30000},{\"at\":2.35,\"live\":true,\"ripple\":1,\"wake\":0.107,\"gather\":0,\"settle\":0,\"lanternAlpha\":0,\"points\":82000,\"boughs\":30000},{\"at\":3.56,\"live\":true,\"ripple\":1,\"wake\":1,\"gather\":0,\"settle\":0,\"lanternAlpha\":0,\"points\":82000,\"boughs\":30000},{\"at\":4.26,\"live\":true,\"ripple\":1,\"wake\":1,\"gather\":0,\"settle\":0,\"lanternAlpha\":0.13,\"points\":82000,\"boughs\":30000},{\"at\":5,\"live\":true,\"ripple\":1,\"wake\":0.992,\"gather\":0.449,\"settle\":0,\"lanternAlpha\":0.554,\"points\":82000,\"boughs\":30000},{\"at\":6.17,\"live\":true,\"ripple\":0.918,\"wake\":0,\"gather\":0.872,\"settle\":0.069,\"lanternAlpha\":1,\"points\":82000,\"boughs\":30000},{\"at\":7.36,\"live\":true,\"ripple\":0.164,\"wake\":0,\"gather\":0.008,\"settle\":0.757,\"lanternAlpha\":1,\"points\":82000,\"boughs\":30000}]"
     },
     {
       "name": "title and toolbar wake only after the crown has lit the tree",
       "ok": true,
-      "detail": "{\"elapsed\":7.571499999999987,\"intro\":0.901369047619046,\"revealed\":true,\"brandVisibility\":\"visible\",\"titleOpacity\":0.897841,\"photos\":10}"
+      "detail": "{\"elapsed\":7.5969999998807936,\"intro\":0.9044047618905706,\"revealed\":true,\"brandVisibility\":\"visible\",\"titleOpacity\":0.915758,\"photos\":10}"
     },
     {
-      "name": "the frost film completes cleanly and marks the visit",
+      "name": "the frost film completes cleanly, settles the star altar and marks the visit",
       "ok": true,
-      "detail": "{\"intro\":1,\"seen\":\"1\",\"skipClass\":true,\"active\":false}"
+      "detail": "{\"intro\":1,\"seen\":\"1\",\"skipClass\":true,\"active\":false,\"altarSteady\":true}"
     },
     {
-      "name": "the Experience setting can replay the film",
+      "name": "the Experience setting can replay the film, including the silver circle waking again",
       "ok": true,
-      "detail": "{\"intro\":0.11315476190476186,\"elapsed\":0.9504999999999997,\"waiting\":true,\"skipVisible\":true}"
+      "detail": "{\"intro\":0.11428571428571432,\"elapsed\":0.9600000000000004,\"waiting\":true,\"skipVisible\":true,\"altarRestarted\":true}"
     },
     {
-      "name": "skip returns the full interface immediately",
+      "name": "skip returns the full interface immediately, with settled altar and lit lanterns",
       "ok": true,
-      "detail": "{\"intro\":1,\"brandVisibility\":\"visible\",\"skipHidden\":true}"
+      "detail": "{\"intro\":1,\"brandVisibility\":\"visible\",\"skipHidden\":true,\"altarSteady\":true,\"lanternsLit\":true}"
     },
     {
       "name": "repeat visit in the same session skips the intro",
@@ -295,12 +330,22 @@
       "detail": ""
     },
     {
-      "name": "mobile intro has no overflow and keeps its skip control reachable",
+      "name": "mobile intro has no overflow, a live star altar and its skip control reachable",
       "ok": true,
-      "detail": "{\"scrollW\":390,\"innerW\":390,\"skip\":{\"left\":295.828125,\"right\":376,\"top\":14,\"bottom\":48},\"intro\":0.38107142857142856}"
+      "detail": "{\"scrollW\":390,\"innerW\":390,\"skip\":{\"left\":295.828125,\"right\":376,\"top\":14,\"bottom\":48},\"intro\":0.38119047619047564,\"altarLive\":true,\"points\":43000,\"lanterns\":1}"
     },
     {
       "name": "mobile intro can be skipped without runtime errors",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "reduced motion skips the film but still shows a complete frozen star altar, lit lanterns, gilded deer and full boughs",
+      "ok": true,
+      "detail": "{\"intro\":1,\"altar\":{\"quality\":\"balanced\",\"elapsed\":8.4,\"time\":0,\"steady\":true,\"live\":false,\"reduced\":true,\"exporting\":false,\"mix\":0,\"dim\":1,\"fade\":1,\"presence\":1,\"visible\":true,\"settleU\":1,\"liveU\":0},\"altarVisible\":true,\"lanterns\":true,\"fauna\":true,\"points\":43000,\"boughs\":16000}"
+    },
+    {
+      "name": "reduced-motion scene builds without runtime errors",
       "ok": true,
       "detail": ""
     },
@@ -320,11 +365,12 @@
       "detail": ""
     }
   ],
-  "passed": 63,
+  "passed": 72,
   "failed": 0,
   "errors": [],
   "mobileErrors": [],
   "introErrors": [],
+  "calmErrors": [],
   "camErrors": [],
   "artifacts": {
     "screenshots": "E:\\圣诞树 3D 可交互版本\\artifacts\\screenshots",
