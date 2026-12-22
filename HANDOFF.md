@@ -9,10 +9,10 @@
 | 工作区 | `E:\圣诞树 3D 可交互版本`（Windows 11，PowerShell；本会话最终策略 danger-full-access） |
 | 远端/分支 | `origin` = `git@github.com:1212-AJX/starlit-letters.git` · `main` |
 | 当前版本 | **1.4.0**（`package.json`/`package-lock.json`） |
-| 当前提交 | v1.4.0 功能提交及公网验收文档提交见 `git log -5 --oneline`/HEAD；v1.3.2 为 `eb1f1c7`/`c6fc1ef` |
+| 当前提交 | v1.4.0 功能提交 `a50d541`（`feat(v1.4.0): add self-contained HTML memory gift and photo-by-photo starfilm`）；其后公网验收文档提交为HEAD；v1.3.2 为 `eb1f1c7`/`c6fc1ef` |
 | 线上地址 | **https://1212-ajx.github.io/starlit-letters/**（GitHub Pages） |
-| 最新验收 | **Node 233/233（22模块check + runtime bundle check）；真实 Chrome QA 80/80本机＋公网结果见docs/QA §7**；六类 error 全0；第三方请求0；`docs/qa-report.json`保存最终公网原件 |
-| 性能 | 本机最终完整QA高画质 headless rAF **220.8 fps**（公网回填）；主视觉/粒子/纹理数未改（纹理38）。旧 perf 保留：1440×900 高219.6/均237.1/低238.0，390×844 均240.2/低240.1 |
+| 最新验收 | **Node 233/233（22模块check + runtime bundle check）；真实 Chrome QA 80/80本机＋80/80公网**；六类 error 全0；第三方请求0；[公网原件](docs/qa-report.json)生成于 `2026-12-22T16:08:27.058Z` UTC |
+| 性能 | v1.4最终完整QA高画质 headless rAF 本机 **220.8 fps**、公网 **224.8 fps**；主视觉/粒子/纹理数未改（纹理38）。旧 perf 保留：1440×900 高219.6/均237.1/低238.0，390×844 均240.2/低240.1 |
 | 本地测试服务 | 本机与公网复验均完成；4173端口空闲、无运行中的本地服务/后台浏览器。 |
 | 技能 | 常驻 frontend-design + impeccable；本轮启用并实际使用 threejs-game-ui-designer、threejs-gameplay-systems，并已读取 director/graphics/vfx/debug/qa-release；交付前关闭 threejs 组并确认。 |
 | 旧录屏 | `docs/media/demo.mp4` 仍是 v1.0，不是v1.4当前视觉；v1.4礼物/导出实拍见 docs/media 与 `artifacts/` |
@@ -87,7 +87,7 @@ starAltar.update(introLive ? ie : 8.4, time, {steady:!introLive,mix:state.mix,di
 - **v1.4最终本机**：`npm run check` 22模块；`npm run check:gift`通过（bundle ~1.53MiB/34模块，external=0,dynamic=0）；`npm test` **233/233**；`node scripts/qa.mjs` **80/80**，日志`artifacts/qa-local-v140-final.log`，generatedAt `2026-12-22T15:58:01.993Z` UTC，fps **220.8**，六类错误数组全空，零第三方请求。新增: 建议文案、两版短片奖励时长/10张提示、self-contained HTML下载、file:// boot、只读DOM边界、照片抽出/下一页/放回/随机/关回、愿望只读、内嵌原创音乐播放、嵌入摄像头模型主动开启与关闭、file://全链路零外部请求0错。
 - **独立真实验证（ignored artifacts/gift/）**：`gift-offline-test.mjs`最先从file://实开；`gift-custom-test.mjs`用12张真实JPEG + 上传3.2s WAV，导出gift-custom-12.html 26,015,698 B / 739ms，含`12 张回忆 · 内置你选的音乐`；再从磁盘打开，`photos=12`, `mode=file`, `trackName=custom-memory-tune`, `blobBytes=282318`, `audioEl` duration3.2s/currentTime≈0.30/currentSrc blob:，暂停后still file blob；横版film实际23.3s档31,344,965 B进度第12/12张；报告 `artifacts/gift/custom-12-report.json`（该报告filmExpected字段是早先占位22.716，**以filmInfo.duration=23.296为准**）。
 - **正式导出本机**：10张示例：明信片5,081,461 / 3,223,787 B；film横21.423500s 29,425,229 B、竖21.417938s 29,896,316 B，H264+AAC 1920×1080/1080×1920；HTML 26,647,225 B，4风格/字体已内联/wasm+model嵌入。媒体由ignored `artifacts/tune/update-v14-media.py`生成文档图/最终片抽帧；`docs/media/v14-html-export.png`,`v14-gift-recipient.png`,`v14-export-mobile.png`是新实拍，`starfilm-*-sheet.jpg`是v1.4新片六幕。
-- **v1.3.2历史**：Node178/178、Chrome本机202.6/公网212.3fps各72/72；原10s片13.51/13.78MB、明信片5.08/3.22MB。`docs/qa-report.json`现已由v1.4.0公网原件替换。
+- **v1.4.0公网最终**：提交`a50d54119c9371ce89032150545182cf496f64dd`，Pages run **51103683240** completed/success，公网80/80、224.8fps、六类错0；公网导出成片横21.418125s/29,512,532B、竖21.417938s/29,847,581B；明信片5,079,719/3,222,651B；公开下载HTML 26,646,615B并从file://离线复开全部通过；docs/qa-report.json为16:08:27.058Z原件。v1.3.2历史：Node178/178、Chrome本机202.6/公网212.3fps各72/72；原10s片13.51/13.78MB、明信片5.08/3.22MB。
 - **性能/设备**：RTX4060 Laptop headless无锁帧rAF受刷新限，仅作相对回归；实际前台/低端可能更低。v1.4场景视觉没改，纹理数仍38、高/中/低粒子82k/43k/19.7k、枝羽30k/16k/7.2k、星坛12.8k/8.2k/4.6k。FFmpeg/FFprobe在 `E:\ffmpeg\bin`；旧v1.3.2详细结果见git历史与docs/QA旧版。
 - `docs/qa-report.json`最终由v1.4.0公网原始运行写入；本地原件在 `artifacts/qa-report.json` 和日志。文档截图/导出媒体由真实v1.4本机运行与 `artifacts/tune/update-v14-media.py`生成；v13旧脚本不要整跑（可能复活已删的lantern-village板）。
 

@@ -1,6 +1,6 @@
 # 验收记录 · QA
 
-- 日期：2026-12-22（Asia/Shanghai；v1.4.0「把这一夜寄给你」）
+- 日期：2026-12-22 深夜至 12-23 凌晨（Asia/Shanghai；v1.4.0「把这一夜寄给你」）
 - 机器：Windows 11，NVIDIA RTX 4060 Laptop 8 GB，Chrome 159（系统安装版，Playwright Core 驱动，ANGLE D3D11），Node v26.15.0
 - 被测版本：**v1.4.0「HTML 回忆礼物页 · 逐张入镜的星动短片 · 鎏金冬夜」**
 - 版本文件：`package.json` / `package-lock.json` 均为 `1.4.0`
@@ -14,7 +14,7 @@
 | `npm test`（Node 原生单测） | **233 / 233**：保留 v1.3.2 的178项；新增 gift-export 21项、film-showcase 32项、音乐文件保真/准备态 2项 |
 | `npm run build:gift` | 通过：esbuild 预打包 **34 模块**，`gift-runtime.bundle.js` 1,601,627 B，external/dynamic import 0，SHA256 `8a582e4f…`；主站运行时不需要构建 |
 | `node scripts/qa.mjs`（真实 Chrome 端到端，本机最终版） | **80 / 80**；0 runtime、0 console error、0 WebGL shader error、0 第三方请求、0 gift error；原72项回归保留并新增/加强8项 v1.4断言 |
-| 同一套 QA 在 GitHub Pages 公网直接复跑 | **PENDING_PUBLIC_ROW** |
+| 同一套 QA 在 GitHub Pages 公网直接复跑 | **80 / 80**，0 failed；六类 error 全0、0 第三方请求；公网 headless rAF **224.8 fps**；含真实公网导出的 HTML 从磁盘 `file://` 离线全链路；见 §7 与随仓 `docs/qa-report.json` |
 | 最终本地 QA（`artifacts/qa-local-v140-final.log`） | `generatedAt=2026-12-22T15:58:01.993Z`，`fps=220.8`，`passed=80 failed=0`；公网跑完后 `artifacts/qa-report.json` 与 `docs/qa-report.json` 保存最终公网原件 |
 | 未锁帧 rAF（同一最终场景，独立 perf，1440×900；轴向修正不改变粒子/绘制预算） | 高 **219.6 fps** / 均衡 **237.1 fps** / 低 **238.0 fps**；`gl.getError()` 全 0 |
 | 手机 390×844 性能（同一次 perf） | 均衡 **240.2 fps** / 低 **240.1 fps**；gl error 0 |
@@ -154,4 +154,8 @@ node scripts/qa.mjs    # 单个主Chrome，末段短暂假摄像头实例并开�
 
 ### 7.1 v1.4.0 公网最终复验
 
-> PENDING_PUBLIC_SECTION：提交上线并完成公网80项后回填commit、Actions run、fps、导出、报告时间与核对。
+- **部署**：v1.4.0 发布提交 `a50d54119c9371ce89032150545182cf496f64dd`（`feat(v1.4.0): add self-contained HTML memory gift and photo-by-photo starfilm`）已推 `origin/main`；GitHub Actions workflow `pages build and deployment` run **51103683240** 对应该 SHA，`completed / success`（<https://github.com/1212-AJX/starlit-letters/actions/runs/51103683240>）。
+- **线上资源核对**：无本地服务读取公网 `package.json` 为 **1.4.0**；`js/film-showcase.js`、`js/gift-export.js`、`scripts/build-gift-runtime.mjs` HTTP200；重新下载公网 `js/gift-runtime.bundle.js` 为完整 **1,601,627 B**，SHA256 `8a582e4f7fd2dd03cc141e3ea04b52dc05cfb1365846a8516505dd9869a5f10a` 与本机commit产物一致（首次 curl max-time25只读了1.24MB被截断，加长后完整并哈希相等；浏览器公网导出也自行校验runtime特征/实际成功）；本机4173端口空闲。
+- **公网自动验收**：**80 / 80通过，0 failed**；`errors / mobileErrors / introErrors / calmErrors / camErrors / giftErrors`全空（长度0）；公网headless rAF **224.8 fps**（RTX4060 Laptop ANGLE D3D11）；最终原始报告：[docs/qa-report.json](qa-report.json)，生成时间 `2026-12-22T16:08:27.058Z`。公网正常站成功导出两版10张21.5秒档短片/明信片/HTML，并把该公网导出的真实HTML从`file://`打开：boot ready、10张照片、只读边界、抽翻放、已有愿望只读、内嵌原创音乐、主动开启嵌入模型摄像头、零外部请求与零错全部通过。
+- **公网最终导出实测**（FFprobe）：明信片横版 **2400×1500 PNG，5,079,719 B（约5.08MB）**；竖版 **1350×1688 PNG，3,222,651 B（约3.22MB）**；短片横版 **1920×1080，H.264+AAC，21.418125 s，29,512,532 B（约29.51MB）**；竖版 **1080×1920，H.264+AAC，21.417938 s，29,847,581 B（约29.85MB）**；HTML回忆礼物 **26,646,615 B（约25.4MiB）**。体积随随机烟花/星点瞬间、压缩与编码波动略变；尺寸/时长档/编解码稳定。
+- **最终文档**：公网结果回填 `docs/QA.md`、`README.md`、`HANDOFF.md` 并提交推送；此后不改产品代码。本轮新增HTML礼物与逐张照片短片，未改其他场景视觉。
