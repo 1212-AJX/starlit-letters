@@ -6,7 +6,7 @@
 
 [**🎄 打开在线版本**](https://1212-AJX.github.io/starlit-letters/) · [观看演示](#演示) · [怎么玩](#怎么玩) · [验收记录](docs/QA.md)
 
-> 换新对话/交接请先读 **[HANDOFF.md](HANDOFF.md)**（当前 **v1.3.1** 的状态、架构、验证/发布流程、用户偏好与已知限制）。
+> 换新对话/交接请先读 **[HANDOFF.md](HANDOFF.md)**（当前 **v1.3.2** 的状态、架构、验证/发布流程、用户偏好与已知限制）。
 
 ![星愿来信桌面主视觉](docs/media/hero-desktop.png)
 
@@ -22,6 +22,7 @@
 - **更饱满的珠宝冷杉**：保留原 **52,000** 颗随机光尘，再叠入 **30,000** 颗真正按冷杉形态编排的「枝羽」——9 层 × 14 道微抬后下弯的主枝，每道有羽状侧小枝、三叉枝梢、明暗松绿针叶与少量冰霜/烛金亮点。新增枝羽直接并入原主粒子缓冲区和同一个顶点着色器，不是另挂一排实体树枝：生长、拨开、聚散、回卷、染色使用同一批顶点，**散开时没有会留在原地的枝干**。
 - **极光松林灯谷**：去掉原先生硬的尖峭冰峰，改为层叠圆润的雪丘、雾里多层冷杉、带暖窗/炊烟的小教堂与雪顶木屋；一条由近及远的小径用点状串灯引导视线，暖窗在雪坡上留下小块琥珀金光。淡雅极光只作几条流动的丝带，左下标题区与中央树湾仍保持冷暗安静。
 - **鎏金星鹿**：四口之家的鹿重画为修长优雅的鎏金镂空造型：深琥珀玻璃底、香槟/玫瑰金线框与花丝、暖白灯珠、圆润分叉的鹿角、颈间莓红缎带。雪谷的暖窗与串灯衬托金鹿，星海与聚焦时鹿群随远景一起退场。
+- **v1.3.2 流星拖尾修正**：背景流星的亮头现在真正领先，渐细渐淡的尾巴落在运动方向后方；修复只改流星着色器的轴向，不改变天空布局、速度或其余任何场景。
 - **仍是那份冬夜贺卡**：手绘雪谷、动态极光、四股灯带、四花型烟花、星海大雪花/五角星、8 颗星屑入色、10 张原创示例记忆、原创 50 秒《冬夜来信》、捏合放大照片，以及两版高清明信片和两版 **10 秒星动短片**全部保留。
 
 **纯静态前端**：无打包器、无框架运行时、无服务端；字体、Three.js、MediaPipe WASM 与手势模型全部随站本地分发，**运行时零外链、零遥测、零第三方请求**。新增视觉全部是确定性的原创程序化 Canvas2D / WebGL，不引入任何图片、视频、音频、字体或代码依赖。
@@ -29,7 +30,7 @@
 ## 演示
 
 - 🎬 **v1.3 入场分镜**：[星坛入场分镜](docs/media/intro-film-sheet.jpg) · [星坛细节六幕](docs/media/altar-film-sheet.jpg)（真实 Chrome 实拍）
-- 🎄 **最终静帧**：[极光松林灯谷·鎏金冬夜](docs/media/hero-desktop.png) · [手机主视觉](docs/media/hero-mobile.png) · [星海](docs/media/galaxy-desktop.png) · [鎏金星鹿近景](docs/media/gilded-deer.png)
+- 🎄 **最终静帧**：[极光松林灯谷·鎏金冬夜](docs/media/hero-desktop.png) · [手机主视觉](docs/media/hero-mobile.png) · [星海](docs/media/galaxy-desktop.png) · [鎏金星鹿近景](docs/media/gilded-deer.png) · [修正后的流星拖尾实拍](docs/media/meteor-tail-fixed.png)
 - 💌 **保存的成品**：[明信片·横版](docs/media/postcard-landscape.jpg) · [竖版](docs/media/postcard-portrait.jpg) · [星动短片抽帧·横版](docs/media/starfilm-landscape-sheet.jpg) · [竖版](docs/media/starfilm-portrait-sheet.jpg)
 - 🎨 **10 张原创示例回忆**：[冬夜拾光画廊](docs/media/gallery-preview.jpg)（Canvas2D 程序绘制，无外部图片）
 - ▶ **旧版录屏**：[docs/media/demo.mp4](docs/media/demo.mp4) 仍是 v1.0 旧录屏，本版没有重录或剪辑新宣传视频；当前视觉请以在线站点、v1.3 实拍静帧/分镜及页面自身导出的短片为准。
@@ -100,7 +101,7 @@ js/demo-gallery.js / store.js / i18n.js             原创示例画 / IndexedDB 
 vendor/, models/, fonts/    Three.js r170、MediaPipe、字体（全部随站，许可见 THIRD_PARTY_NOTICES.md）
 scripts/serve.mjs           零依赖本地静态服务器
 scripts/qa.mjs              真实 Chrome 端到端 QA：72 项断言，含 v1.3 星坛/枝羽/灯鹿/减弱动效
-tests/*.test.mjs            Node 原生单测共 177 项
+tests/*.test.mjs            Node 原生单测共 178 项
 docs/                       QA.md、DESIGN.md、qa-report.json、v1.3 实拍媒体等
 ```
 
@@ -110,15 +111,15 @@ docs/                       QA.md、DESIGN.md、qa-report.json、v1.3 实拍媒�
 
 ```powershell
 npm run check          # node --check 全部 18 个 JS 模块
-npm test               # 177 项 Node 单测
+npm test               # 178 项 Node 单测
 npm start              # 另开一个终端，http://127.0.0.1:4173
 node scripts/qa.mjs    # 真实系统 Chrome：约 2 分钟，写 artifacts/ 截图、导出与报告
 ```
 
-**v1.3.1 最终实测**（Windows 11，Chrome 159，NVIDIA RTX 4060 Laptop，ANGLE D3D11；详细数据见 [docs/QA.md](docs/QA.md)）：
+**v1.3.2 最终实测**（Windows 11，Chrome 159，NVIDIA RTX 4060 Laptop，ANGLE D3D11；详细数据见 [docs/QA.md](docs/QA.md)）：
 
 - **GitHub Pages 公网复验**：同一套 **72 / 72** 对线上最终 v1.3.1 通过，五类 runtime/console/WebGL 错误计数全 0，0 第三方请求；公网 headless rAF **213.0 fps**；灯饰层缺席专项通过、公网灯饰模块为404。公网最终导出为横/竖明信片约 5.09 MB / 3.23 MB，横/竖短片 H.264+AAC、约 9.97 s / 9.94 s（约 13.54 MB / 13.76 MB，均无灯饰）；原始结果 [docs/qa-report.json](docs/qa-report.json)。
-- **Node 177/177**：原 101 项全部通过，新增枝羽 25、星坛 22、鎏金鹿/场景 14、灯谷 15；覆盖几何确定性、包络/有限值、时间线边界、投影/安全区、工厂 mount/update/setQuality/dispose 与 GPU 预算。v1.3.1 移除两盏独立灯饰及对应 14 项测试。
+- **Node 178/178**：原 101 项全部通过并新增1条流星拖尾方向回归（流星 27）；另有枝羽 25、星坛 22、鎏金鹿/场景 14、灯谷 15；覆盖几何确定性、包络/有限值、时间线边界、投影/安全区、工厂 mount/update/setQuality/dispose 与 GPU 预算。v1.3.1 移除两盏独立灯饰及对应 14 项测试。
 - **真实 Chrome 端到端 72/72**：0 runtime、0 console error、0 WebGL shader error、0 第三方请求；原 63 项（手势捏合、互动星屑、烟花、照片/愿望/上传、配乐、导出、手机等）全部保留并通过，新增/加强星坛从 live→steady 交接、单缓冲 82k 枝羽、全星海无残留/折返回聚、三档同切、减弱动效完全静帧，以及独立灯饰层已从实时场景完全移除等断言。
 - **渲染量与帧率**：高画质 82,000 主粒子 + 1,700 星芒 + 12,800 星坛颗粒等；均衡 43,000+8,200、低 19,700+4,600。v1.3.1 已无任何独立灯饰纹理/Sprite（WebGL纹理数44→38）。最终主场景未锁帧 headless rAF 实测高 **219.6 fps** / 均衡 **237.1** / 低 **238.0**（1440×900）；390×844 均衡 **240.2** / 低 **240.1**，gl.getError 全部为 0。完整本机 QA 会话实测高画质 **199.6 fps**（包含实时交互状态）。
 - **本机导出实测**：横/竖明信片为真实 PNG **2400×1500 / 1350×1688**（约 5.09 MB / 3.19 MB）；横/竖短片为 **H.264 + AAC 立体声、1920×1080 / 1080×1920、约 30 fps、约 9.96 s / 9.94 s**（约13.10 MB / 13.01 MB，均无灯饰）。仍保留连续导出第二段有音轨的回归。

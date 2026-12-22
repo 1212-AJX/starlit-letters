@@ -296,7 +296,7 @@ attribute vec3 aColor;      // tail tint (linear)
 attribute vec3 aHeadColor;  // hot-head tint (linear)
 attribute vec4 aParams;     // x: intensity, y: roll, z: phase, w: flare gain
 
-varying vec2 vLocal;        // along the flight line / across it, relative to the head
+varying vec2 vLocal;        // along: + is behind the head (toward the tail tip); across: sideways
 varying float vTailLen;
 varying float vSigma;
 varying float vFlare;
@@ -312,7 +312,10 @@ void main() {
   float lateral = max(aShape.z, 3.8 * aShape.y);
   float along = mix(-aShape.z, aShape.x, position.x);
   float across = mix(-lateral, lateral, position.y);
-  vec3 localPos = vec3(aHead.xy + aDir * along + side * across, aHead.z);
+  // aDir is the direction of travel (head minus trailing tail). Positive
+  // along is the tail coordinate, so the streak must trail in -aDir.
+  // Adding aDir here would put the fading tail in front of its bright head.
+  vec3 localPos = vec3(aHead.xy - aDir * along + side * across, aHead.z);
 
   vLocal = vec2(along, across);
   vTailLen = aShape.x;

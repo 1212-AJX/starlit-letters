@@ -485,6 +485,36 @@ test("manual spawn uses the reusable pool, respects capacity and fills valid far
   field.dispose();
 });
 
+test("meteor shader trails behind its moving head: positive tail distance uses -aDir", () => {
+  const { camera, field, mesh } = makeField({ seed: 20261222, poolSize: 4 });
+  camera.add(field.group);
+  const src = mesh.material.vertexShader;
+  // aDir is the head's actual travel direction, down on screen. The tail's
+  // local x/along coordinate is positive for the streak, so its world offset
+  // from the head must carry the opposite sign. Lock the exact placement
+  // expression: the old `+ aDir * along` drew the faded tail ahead of the head.
+  const placement = src.match(/vec3 localPos = vec3\(aHead\.xy ([+-]) aDir \* along \+ side \* across, aHead\.z\);/);
+  assert.ok(placement, "vertex shader keeps the explicit head→tail placement expression");
+  assert.equal(placement[1], "-", "tail must extend opposite the motion direction, never ahead of the head");
+  assert.doesNotMatch(src, /aHead\.xy \+ aDir \* along/);
+  assert.ok(mesh.material.fragmentShader.includes("if (s > 0.0 && s < 1.0)"), "positive local along is the fading tail branch");
+  // The geometry contract stays intact: aDir points forward/down and the
+  // bright head's leading end is ahead of the tail tip by tailLen.
+  field.spawn(4);
+  field.update(0.1, 0.1, { galaxy: 0, enabled: true });
+  const dir = mesh.geometry.attributes.aDir.array;
+  const heads = mesh.geometry.attributes.aHead.array;
+  const lens = mesh.geometry.attributes.aShape.array;
+  for (let i = 0; i < 4; i++) {
+    const dx = dir[i * 2], dy = dir[i * 2 + 1], len = lens[i * 3];
+    assert.ok(dy < 0 && len > 0);
+    // In camera space +y is up: the tail tip sits above the head, i.e. behind it.
+    const tailTipY = heads[i * 3 + 1] - dy * len;
+    assert.ok(tailTipY > heads[i * 3 + 1], "tail tip is behind/above the descending head");
+  }
+  field.dispose();
+});
+
 test("projected head and tail stay inside the visible frame for many fov / aspect / viewOffset settings", () => {
   const { camera, field, mesh } = makeField({ seed: 314159, poolSize: 8 });
   const geo = mesh.geometry;

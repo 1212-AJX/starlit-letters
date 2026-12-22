@@ -274,7 +274,23 @@ check(
 // A forced background meteor gives the critic a deterministic capture.
 await page.evaluate(() => window.__starlit.meteorField.spawn(2));
 await page.waitForTimeout(260);
-check("background meteors spawn and stay alive in the far sky", await page.evaluate(() => window.__starlit.meteorField.activeCount >= 1));
+const meteorCheck = await page.evaluate(() => {
+  const field = window.__starlit.meteorField;
+  const mesh = field.group.children[0];
+  const material = mesh.material;
+  return {
+    active: field.activeCount,
+    vertexTailBehind: /vec3 localPos = vec3\(aHead\.xy - aDir \* along \+ side \* across, aHead\.z\);/.test(material.vertexShader),
+    oldForwardTailAbsent: !/aHead\.xy \+ aDir \* along/.test(material.vertexShader),
+    positiveAlongIsTail: material.fragmentShader.includes("if (s > 0.0 && s < 1.0)"),
+    usesAdditiveHDR: material.blending === 2 && material.toneMapped === false,
+  };
+});
+check(
+  "background meteors spawn in the far sky and live shader trails the fading tail behind its bright moving head",
+  meteorCheck.active >= 1 && meteorCheck.vertexTailBehind && meteorCheck.oldForwardTailAbsent && meteorCheck.positiveAlongIsTail && meteorCheck.usesAdditiveHDR,
+  JSON.stringify(meteorCheck),
+);
 await page.screenshot({ path: join(shots, "04-meteors-1440.png") });
 await page.screenshot({ path: join(shots, "03-galaxy-1440.png") });
 await page.click("#btnMorph");

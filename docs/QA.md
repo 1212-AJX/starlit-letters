@@ -1,9 +1,9 @@
 # 验收记录 · QA
 
-- 日期：2026-12-22（Asia/Shanghai；v1.3.1「鎏金冬夜」）
+- 日期：2026-12-22（Asia/Shanghai；v1.3.2「鎏金冬夜」）
 - 机器：Windows 11，NVIDIA RTX 4060 Laptop 8 GB，Chrome 159（系统安装版，Playwright Core 驱动，ANGLE D3D11），Node v26.15.0
-- 被测版本：**v1.3.1「极光松林灯谷 · 星尘涟漪坛 · 鎏金冬夜」**
-- 版本文件：`package.json` / `package-lock.json` 均为 `1.3.1`
+- 被测版本：**v1.3.2「极光松林灯谷 · 星尘涟漪坛 · 鎏金冬夜」**
+- 版本文件：`package.json` / `package-lock.json` 均为 `1.3.2`
 - 线上地址：<https://1212-ajx.github.io/starlit-letters/>
 
 ## 1. 最终结果总览（本机）
@@ -11,10 +11,10 @@
 | 检查 | 结果 |
 | --- | --- |
 | `npm run check`（全部 18 个 JS 模块语法） | **通过**：原 16 个 + `fir-boughs.js` / `star-altar.js` |
-| `npm test`（Node 原生单测） | **177 / 177**：原 101 项全部通过 + 枝羽 25 + 星坛 22 + 鎏金鹿/场景 14 + 灯谷 15；v1.3.1 删除了灯饰模块与其 14 项测试 |
+| `npm test`（Node 原生单测） | **178 / 178**：原 101 项 + v1.3.2 流星拖尾方向回归 1（流星 27）+ 枝羽 25 + 星坛 22 + 鎏金鹿/场景 14 + 灯谷 15；v1.3.1 已删除灯饰模块与其 14 项测试 |
 | `node scripts/qa.mjs`（真实 Chrome 端到端，本机最终版） | **72 / 72**；0 runtime、0 console error、0 WebGL shader error、0 第三方请求；原 63 项保留并全绿，v1.3 新增/加强 9 项回归（灯饰检查改为“独立灯层已彻底不在实时场景中”） |
 | 同一套 QA 在 GitHub Pages 公网直接复跑 | **72 / 72**，0 failed；五类 error 全0、0 第三方请求；公网 headless rAF **213.0 fps**；见 §7 与随仓 `docs/qa-report.json` |
-| 最终本地 QA（保留日志 `artifacts/qa-local-v131.log`） | `generatedAt=2026-12-22T14:07:30.960Z`，`fps=199.6`，`passed=72 failed=0`；公网跑完后 `artifacts/qa-report.json` 与 `docs/qa-report.json` 均保存最终公网原件 |
+| 最终本地 QA（`artifacts/qa-local-v132.log`） | `generatedAt=2026-12-22T14:22:04.937Z`，`fps=202.6`，`passed=72 failed=0`；公网跑完后 `artifacts/qa-report.json` 与 `docs/qa-report.json` 保存最终公网原件 |
 | 未锁帧 rAF（最终 v1.3.1，独立 perf，1440×900） | 高 **219.6 fps** / 均衡 **237.1 fps** / 低 **238.0 fps**；`gl.getError()` 全 0 |
 | 手机 390×844 性能（同一次 perf） | 均衡 **240.2 fps** / 低 **240.1 fps**；gl error 0 |
 | 数据单位/时间线 | 入场仍为 **8.4 s**；照片/文字/愿望/星色存储键与格式保持 v1.2.1；纯静态、零构建、零第三方运行时请求 |
@@ -32,6 +32,13 @@
 - `scripts/qa.mjs` 把“两盏灯在场”的断言替换为“独立灯饰层已从实时场景彻底不存在”；其余星坛/枝羽/金鹿/灯谷/手势/照片/导出回归只删除 lantern 字段，不断言或调整任何保留画面的行为。
 - `package*.json` 版本升到 **1.3.1**，`check` 由 19 改18模块；README、设计、交接、归属与媒体更新；旧 v1.3.0 的最终实拍、导出含灯，已全部被 v1.3.1 无灯实拍替换，旧 `lantern-village.png` 展板已删除。
 - `js/star-altar.js`、`js/fir-boughs.js`、`js/valley-sky.js`、`js/winter-fauna.js` 等**视觉与逻辑均未改**；`index.html/css/i18n/music/store/gesture` 也未改。星坛、松林灯谷、金鹿、金色串灯、窗灯与雪面暖光仍按 v1.3.0 保留，仅两盏独立前景/悬枝灯消失。
+
+### 2.1 v1.3.2 流星拖尾方向修复（唯一产品改动）
+
+- **用户反馈**：天空背景流星的拖尾方向反了，像亮核在追着自己的尾巴跑。只读检查确认是真实渲染 bug，非视觉错觉。
+- **根因**：[meteor-field.js](../js/meteor-field.js) 的 `aDir=(tx,ty)` 是真实运动方向（屏幕向下 `aDir.y<0`）；顶点着色器却以 `aHead.xy + aDir * along` 放置拖尾，而片元着色器在 `along>0` 绘制渐细渐淡的尾迹。结果尾尖伸到运动方向前方、亮头落在后方，左右两种下斜方向都受影响。旧单测只验证 `aDir` 朝下并用“头 − 方向×尾长”推尾尖，没有核对 shader 实际符号，故此前误绿。
+- **修复**：保持 `aDir` 代表实际运动方向；顶点着色器改为 `aHead.xy - aDir * along + side * across`，让亮头在前、尾迹落后并保持原衰减/宽度/星芒/生命周期/轨迹。只改 `js/meteor-field.js` 的顶点轴向与注释；app、星坛、枝羽、金鹿、灯谷、烟花、入场彗星、照片/手势/音乐全部未动。
+- **新增回归**：`tests/meteor-field.test.mjs` +1项（26→27），既锁定 shader 真实位移符号为 `-aDir`/旧加号不存在，也验证相机空间下降轨迹中尾尖在亮头后上方；真实 Chrome QA 的原流星断言加强为读取实际 `ShaderMaterial`，确认 `vertexTailBehind=true, oldForwardTailAbsent=true, positiveAlongIsTail=true, usesAdditiveHDR=true, active=3`。另以最终 QA 实拍 `docs/media/meteor-tail-fixed.png` 确认真实画面亮头在前、尾巴拖后。全量 Node 177→**178/178**，Chrome仍**72/72**。
 
 ## 3. v1.3 保留功能验收
 
@@ -78,16 +85,16 @@
 - 减弱动效：`reducedMotion:"reduce"`下intro1、altar steady/reduced/time0/settleU1/liveU0、鹿/枝羽在场且自动选balanced（43,000/16,000/8,200）；0错误；截图 `artifacts/screenshots/17-reduced-motion-1440.png`。
 - 假摄像头：本地MediaPipe加载、640×480预览、按钮/隐藏、关闭释放轨道/销毁tracker、0错误（未采真人轨迹）。
 
-原始报告原件最终存 `docs/qa-report.json`；本机日志 `artifacts/qa-local-v131.log`；实拍 `artifacts/screenshots/01…17`（ignored），导出 `artifacts/deliverables/`（ignored）。
+原始报告原件最终存 `docs/qa-report.json`；本机日志 `artifacts/qa-local-v132.log`；实拍 `artifacts/screenshots/01…17`（ignored），导出 `artifacts/deliverables/`（ignored）。
 
-## 5. 导出实测（v1.3.1 本机最终 QA 下载文件）
+## 5. 导出实测（v1.3.2 本机最终 QA 下载文件）
 
 | 产物 | 尺寸 / 时长 / 帧率 | 编解码 / 大小 |
 | --- | --- | --- |
-| 明信片·横版 | **2400 × 1500 PNG** | 5,085,865 B（约5.09MB）；标题/愿望/边线/品牌，无灯饰 |
-| 明信片·竖版 | **1350 × 1688 PNG** | 3,191,347 B（约3.19MB）；独立竖构图，左侧金鹿/右侧村落/星坛前弧，无灯饰 |
-| 星动短片·横版 | **1920 × 1080，9.961354 s，30000/1 fps** | H.264+AAC，13,100,933 B（约13.10MB） |
-| 星动短片·竖版 | **1080 × 1920，9.940146 s，30000/1 fps** | H.264+AAC，13,005,269 B（约13.01MB） |
+| 明信片·横版 | **2400 × 1500 PNG** | 5,079,440 B（约5.08MB）；标题/愿望/边线/品牌，无灯饰 |
+| 明信片·竖版 | **1350 × 1688 PNG** | 3,155,238 B（约3.16MB）；独立竖构图，左侧金鹿/右侧村落/星坛前弧，无灯饰 |
+| 星动短片·横版 | **1920 × 1080，9.962333 s，30000/1 fps** | H.264+AAC，11,751,191 B（约11.75MB） |
+| 星动短片·竖版 | **1080 × 1920，9.940063 s，30000/1 fps** | H.264+AAC，12,837,028 B（约12.84MB） |
 
 - [新明信片横版](media/postcard-landscape.jpg)/[竖版](media/postcard-portrait.jpg) 由本次实际下载PNG转JPG展示；[短片横版抽帧](media/starfilm-landscape-sheet.jpg)/[竖版](media/starfilm-portrait-sheet.jpg) 用本次最终MP4约2.2/4.4/6.6/8.8s抽4帧，均无灯饰；新星坛稳态/新谷/新鹿/新枝羽正常进入导出。烟花/星点瞬间状态每次随机，不依赖像素完全一致；连续导出第二段有音轨回归仍通过。
 
@@ -97,24 +104,20 @@
 - **独立审片**（v1.3.0时期只读审片）：确认星坛与极光灯谷方向成立、世界层次/材质/光提升；早期指出星坛糊白、鹿区串灯抢轮廓、灯饰/枝羽造型等，其中星坛聚形、串灯净空、鹿v2已调整；v1.3.1采用用户最终审美裁定移除灯饰。对“发光粒子针叶不是真实深绿实体枝、鹿偏镂空线框珠宝感”的取舍已在§3.1/3.3说明，不宣称写实/AAA。
 - **未测范围**：真实手部轨迹未实采（手势识别核心未改，v1.2.1捏合回归仍通过）；Firefox/Safari/iOS未逐一验；390×844移动实测，360宽未单独断言；性能为RTX4060 Laptop无锁帧headless rAF实测，前台刷新率/低端集显/4K/后台标签可能更低，自动档先降DPR。
 - **2.5D/插画取舍**：背景与暖窗为固定屏幕构图/相机对齐的绘制层，不随环绕产生世界视差；金鹿为原创Camera-space Sprite（7–9fps重绘），不是3D骨骼，不在雪地行走；星坛外环r6.05手机两侧只留前弧；极端超宽/折叠屏未逐一调校；旧 `docs/media/demo.mp4` 仍为v1.0未重录。
-- **历史**：v1.3.0本机/公网72/72、Node191/191，含现已移除的灯饰；v1.3.1回到Node177/177，Chrome72/72。v1.2.1本机/公网63/63、Node101/101；v1.2 60/60、84/84；v1.1 51/51。所有旧回归保留在本轮72与177中。
+- **历史**：v1.3.0本机/公网72/72、Node191/191，含现已移除的灯饰；v1.3.1回到Node177/177、Chrome72/72；v1.3.2修流星拖尾后Node178/178、Chrome72/72。v1.2.1本机/公网63/63、Node101/101；v1.2 60/60、84/84；v1.1 51/51。所有旧回归保留在本轮72与178中。
 
 ## 7. 复现命令与公网部署复验
 
 ```powershell
 npm install            # 仅QA需要 playwright-core；页面运行不需要
 npm run check          # 18模块
-npm test               # 177项
+npm test               # 178项
 npm start              # 只开一个本地服务，http://127.0.0.1:4173；测完关闭
 node scripts/qa.mjs    # 单个主Chrome，末段短暂假摄像头实例，约2分钟
 ```
 
 公网复验不需本地服务：`$env:QA_URL='https://1212-ajx.github.io/starlit-letters/'; node scripts/qa.mjs`，完成后把最终公网 `artifacts/qa-report.json` 复制到 `docs/qa-report.json`。截图/下载均写 `artifacts/`（ignored）。设计说明：[DESIGN.md](DESIGN.md)。交接：[HANDOFF.md](../HANDOFF.md)。
 
-### 7.1 v1.3.1 公网最终复验
+### 7.1 v1.3.2 公网最终复验
 
-- **部署**：v1.3.1 发布提交 `ec3ebb402df9aaacd39859ee474fdff8cfe325b3`（`fix(v1.3.1): remove standalone lantern sprites and keep the approved winter valley`）已推 `origin/main`；GitHub Actions workflow `pages build and deployment` run **51078327103** 对应该 SHA，`completed / success`（<https://github.com/1212-AJX/starlit-letters/actions/runs/51078327103>）。
-- **线上资源核对**：无本地服务时读取公网 `package.json` 版本为 **1.3.1**；公网 `js/app.js` 无 `winterLanterns/createWinterLanterns/lanternIntro` 符号；公网 `/js/winter-lanterns.js` 为 **HTTP404**（模块、单测、运行时引用和素材全部已删除，不是隐藏按钮）。本机4173端口空闲。
-- **公网自动验收**：**72 / 72通过，0 failed**；`errors / mobileErrors / introErrors / calmErrors / camErrors`全空（长度0）；`the standalone lantern layer is fully absent from the live scene`专项通过；公网 headless rAF **213.0 fps**（RTX4060 Laptop ANGLE D3D11）；最终报告：[docs/qa-report.json](qa-report.json)，生成时间 `2026-12-22T14:13:13.889Z`。星坛全程/重播/跳过、金鹿、枝羽散开/回聚、三档、手机、减弱动效、假摄像头、照片/愿望/手势/配乐导出均与无灯版本的本地回归一致。
-- **公网最终导出实测**（FFprobe，均无灯饰）：明信片横版 **2400×1500 PNG，5,088,301 B（约5.09MB）**；竖版 **1350×1688 PNG，3,228,074 B（约3.23MB）**；星动短片横版 **1920×1080，H.264+AAC，9.970567 s，13,544,033 B（约13.54MB）**；竖版 **1080×1920，H.264+AAC，9.940000 s，13,762,618 B（约13.76MB）**。体积随烟花/星点瞬间略变，时长/编解码/尺寸与本地一致。
-- **最终文档**：公网结果回填 `docs/QA.md`、`README.md`、`HANDOFF.md` 并提交推送；此后不改产品代码。此次仅移除两盏灯及对应测试/文档，不调整其余场景。
+> v1.3.2 本地已通过178项单测与72项Chrome；待提交、等待Pages成功后回填公网提交号、实测fps、导出大小与报告原件。
