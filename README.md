@@ -6,6 +6,8 @@
 
 [**🎄 打开在线版本**](https://1212-AJX.github.io/starlit-letters/) · [观看演示](#演示) · [游戏式操作](#怎么玩) · [验收记录](docs/QA.md)
 
+> 换新对话/交接请先读 **[HANDOFF.md](HANDOFF.md)**（当前 v1.2.1 的状态、架构、验证/发布流程、用户偏好与已知限制）。
+
 ![星愿来信桌面主视觉](docs/media/hero-desktop.png)
 
 </div>
