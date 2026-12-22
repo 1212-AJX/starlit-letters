@@ -1,6 +1,6 @@
-# 星愿来信 · 新对话交接摘要（v1.4.0「把这一夜寄给你」）
+# 星愿来信 · 新对话交接摘要（v1.5.0「捏住一圈，翻到下一段回忆」）
 
-> 新对话先读本文件，再按需读 [README.md](README.md)、[docs/QA.md](docs/QA.md)、[docs/DESIGN.md](docs/DESIGN.md)、[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。最后更新：2026-12-22（Asia/Shanghai）。数字来自最终实跑，不把计划当完成。
+> 新对话先读本文件，再按需读 [README.md](README.md)、[docs/QA.md](docs/QA.md)、[docs/DESIGN.md](docs/DESIGN.md)、[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。最后更新：2026-12-23（Asia/Shanghai）。数字来自最终实跑，不把计划当完成。
 
 ## 1. 一眼现状
 
@@ -8,14 +8,14 @@
 | --- | --- |
 | 工作区 | `E:\圣诞树 3D 可交互版本`（Windows 11，PowerShell；本会话最终策略 danger-full-access） |
 | 远端/分支 | `origin` = `git@github.com:1212-AJX/starlit-letters.git` · `main` |
-| 当前版本 | **1.4.0**（`package.json`/`package-lock.json`） |
-| 当前提交 | v1.4.0 功能提交 `a50d541`（`feat(v1.4.0): add self-contained HTML memory gift and photo-by-photo starfilm`）；其后公网验收文档提交为HEAD；v1.3.2 为 `eb1f1c7`/`c6fc1ef` |
+| 当前版本 | **1.5.0**（`package.json`/`package-lock.json`） |
+| 当前提交 | v1.5.0 功能提交及公网验收文档提交见 `git log -5 --oneline`/HEAD；v1.4.0 为 `a50d541`/`94c4c8c`，v1.3.2 为 `eb1f1c7`/`c6fc1ef` |
 | 线上地址 | **https://1212-ajx.github.io/starlit-letters/**（GitHub Pages） |
-| 最新验收 | **Node 233/233（22模块check + runtime bundle check）；真实 Chrome QA 80/80本机＋80/80公网**；六类 error 全0；第三方请求0；[公网原件](docs/qa-report.json)生成于 `2026-12-22T16:08:27.058Z` UTC |
-| 性能 | v1.4最终完整QA高画质 headless rAF 本机 **220.8 fps**、公网 **224.8 fps**；主视觉/粒子/纹理数未改（纹理38）。旧 perf 保留：1440×900 高219.6/均237.1/低238.0，390×844 均240.2/低240.1 |
+| 最新验收 | **Node 264/264（23模块check + runtime bundle check）；真实 Chrome QA 84/84本机＋公网结果见docs/QA §7**；六类 error 全0；第三方请求0；`docs/qa-report.json`保存最终公网原件 |
+| 性能 | v1.4基线完整QA高画质 headless rAF 本机220.8、公网224.8fps；v1.5最终本机结果待回填（场景/绘图预算未改，纹理38）。旧 perf 保留：1440×900 高219.6/均237.1/低238.0，390×844 均240.2/低240.1 |
 | 本地测试服务 | 本机与公网复验均完成；4173端口空闲、无运行中的本地服务/后台浏览器。 |
 | 技能 | 常驻 frontend-design + impeccable；本轮启用并实际使用 threejs-game-ui-designer、threejs-gameplay-systems，并已读取 director/graphics/vfx/debug/qa-release；交付前关闭 threejs 组并确认。 |
-| 旧录屏 | `docs/media/demo.mp4` 仍是 v1.0，不是v1.4当前视觉；v1.4礼物/导出实拍见 docs/media 与 `artifacts/` |
+| 旧录屏 | `docs/media/demo.mp4` 仍是 v1.0，不是当前视觉；v1.5手势/v1.4礼物与导出实拍见 docs/media 与 `artifacts/` |
 
 ## 2. v1.3 做了什么（含 v1.3.1 减法）
 
@@ -30,6 +30,7 @@
 7. **v1.4 HTML 回忆礼物**：正常站导出面板/主按钮加 HTML；`collectGiftPayload` 在浏览器读当前全部照片、文字、愿望、星色、偏好、当前音乐（内置或已上传的 `music.fileBlob`），`gift-export.js` 把干净 index模板+CSS/字体+runtime+SIMD MediaPipe wasm/model+payload全封进**单文件离线HTML**。`gift-runtime.bundle.js` 由 esbuild 预构建（34模块，~1.53MiB，bundle内嵌当前app/three/vision绑定）；`gift-entry.js` 先读数据/资源再加载同app，新增 `GIFT`/`giftMode` 分支。真实Chrome file://无网络验证只读、照片抽出/翻页/放回、愿望阅读、原创音乐播放、主动开摄像头后嵌入模型手势正常；另用12张+上传WAV实测音频嵌入并从离线页播放。**完整契约/实测见 QA §2.1；改 app/gift运行时源后必须 `npm run build:gift` 并让报告新HTML再导出，否则bundle陈旧。**
 8. **v1.4 星动短片逐张照片**：新增纯模块 `js/film-showcase.js`（冻结，SHA256 `C8B93D60FA1DF6D5434721B2D5C4DB20A7A07B78152185168834E13483807898`；32测试）。`exportFilm` 用 `createFilmSchedule(N<=24)` 的 `totalDuration/slot`，存 `filmSequence.schedule/photos`；`applyFilmTimeline` 用 `filmClock` 在照片段保持tree2.349，再恢复原星河/归树/愿望与时序SFX；`drawFilmFrame` showcase时用 `drawPhotoShowcase(ctx,{photos,...anchor})` 绘制暗幕/暖纸卡/真实原图/caption/II标题/01 / 10计数，else保留原cover/章节（旧横屏章节下移避免压右上日期）。时长0=10、1=11.397、3=13.987、10=21.47、12=23.296、24=32.872秒；槽公式 `round3(.815+.62*exp(-N/16))`。实际导出的两版10张约21.42s；12张真导出到第12/12并23.3s档；真实截图审阅通过。
 9. **v1.4 上传提示**：index回忆按钮下 `.upload-advice` + i18n中英文：建议10张，最多24全部展示，越多导出越久文件越大；gift-mode一并移除该上传提示和所有编辑笔图标，只留只读说明。
+10. **v1.5 OK 捏住图标＋捏住时手腕横滑翻照片**：用户从参考视频发现末尾“切换照片手势”，并实拍OK圈手势作为捏住参考；考虑现有张手=散星河/旋转，经确认选保守方案：不改捏合识别与张手，只在仍捏住一张放大照片时用已过滤手位横移翻下一/上一张。新增 `js/gesture-swipe.js`（纯函数）+31测试，接入 `app.js onHands`；`index.html #i-hand-pinch` 重画成闭合拇指食指O环+三指伸开+左下腕（18px/1.55）；指南整行全宽两行：捏住成圈放大→手腕左/右移切上一/下一张→松开回树。QA+4总84，Node+31总264，版本1.5.0。**本轮没有改原捏合阈值、手势分类、张手行为；没有用真人手部视频调参，真机握感待用户试。**
 
 根代理改了 `app.js`（导入/实例化/update/quality/debug及枝羽归并）、`scripts/qa.mjs`（63→72断言；v1.3.1只去灯饰字段/改断言）、`package*.json`（版本+check18模块）、README/docs、媒体。`index.html/css/i18n/store/gesture/music` 等没有改动。`js/star-altar.js`、`js/fir-boughs.js`、`js/valley-sky.js`、`js/winter-fauna.js` 在v1.3.1没改。
 
@@ -75,6 +76,12 @@ starAltar.update(introLive ? ie : 8.4, time, {steady:!introLive,mix:state.mix,di
 - **`js/film-showcase.js`**：`createFilmSchedule(n)`现场返回最终时长；`filmClock/filmBeatAt/isShowcaseTime/showcasePhotoIndex`；`drawPhotoShowcase(ctx,{elapsed,schedule,photos,photo?,index?,w,h,portrait?,anchor?,reduced?})`内部画暗幕纸卡caption章节；`FILM_BASE_DURATION=10`, **不要写死10或用旧20.72/31.648**，请调用helper。`getShowcaseLayout`有ctx则用真实measureText；传 `photos`时只按elapsed选唯一主照片，不需手动index。根录制抽帧证据在 artifacts/gift/final-land-timeline-sheet.jpg。film模块已冻结，不随意重新调数值。
 - **package scripts**：`build:gift`、`check:gift`；`check`现在22模块。devDependencies新增esbuild `^0.28.2`（仅构建用，MIT，devDependency）。
 
+### 3.6 v1.5 手势翻页 API 与维护要点
+- **`js/gesture-swipe.js`（已冻结）**：`PHOTO_SWIPE_DEFAULTS=Object.freeze({armMs:140,distance:0.14,stillTolerance:0.03,rearmMs:220,cooldownMs:260,axisRatio:1.5})`；`createPhotoSwipeState()`；`stepPhotoSwipe(state,{active,x,y,t},options?)->{state,turn}`。`turn=+1`=下一张（手向左dx≤-.14），`-1`=上一张（向右）；`x,y`必须是镜像后归一化view（0..1）同一个人的掌心；`t=performance.now()`毫秒。`idle→arming(140ms anchor跟随手)→armed(位移+轴比门)→turn→rearm(必须连续静止≥.22s且距turn≥.26s，移动≥.03就重置；之后以当前手位重锚)`. 明显纵向只重设基线不翻，模糊斜向不翻不重锚；无速度门槛；只用`active===true`，坏输入安全idle，每次返回全新10字段state，不改输入。模块SHA256 `5d9e7c24848b3b9f821cd5c53cf290e8b25b8391b828c66eacf50261e3b83c30`；tests 31项同冻结。
+- **app门控（约onHands L3003-3081）**：在 `handlePinchFocus` 之后调用，`active = g==='pinch' && !!state.focused && photos.length>1 && canPinchFocusNow()`；位置 `x:clamp(h.x,0,1),y:clamp(h.y,0,1),t:performance.now()`。**张手/握拳/none、手丢失、松开、摄像头关、export/film/modal、照片未聚焦全不active**；`!hands.length` 与 `toggleCamera`关闭分支重置 `hs.gestureSwipe=createPhotoSwipeState();hs.swipeNotice=null`。不要改成常驻active或把open传进去。拍照翻页在`turn`时取当前`state.focused`的index，循环选择next，用原`focusPhoto(next)`（自动聚焦动画/说明条）；`playSfx('paper')`；若`hs.pinchFocus.owned===old`则复制state把owned改next，**松开会放刚翻到那张**；owned=null的手动会话不要改成own。`swipeNotice`仅状态反馈/tests，900ms，debug `__starlit.gestureSwipe/swipeNotice`。原始阈值不要调宽为普通握拳；若用户手感需调，仅调距离/时间，并同步单测/QA/文档。
+- **图标**：index defs `#i-hand-pinch` 3条original path：右下闭合椭圆O、上方三指圆头拱、左下腕；`.legend li:last-child{grid-column:1/-1}`整行；`.legend__ico--pinch svg{width:18px;height:18px;stroke-width:1.55}`仅本图标；`.legend__pinch-copy`两行栈，`.legend__pinch-hint`暖金。`gPinch="捏住成圈（拇指＋食指）：放大照片"`，新`gPinchSwipe="手腕左移：下一张 · 右移：上一张 · 松开回树"`；英文对应。index两处静态回退文案也更新；i18n unused `gesturePinch`改捏住/OK pinch。不要回退旧四括号+圆点symbol。用户实拍仅参考姿势，不入仓库。
+- **验证与限制**：`tests/gesture-swipe.test.mjs` 31/31 覆盖方向、浮点边界、慢滑、抖动、纵向/斜向、单次持续、快速回程、rearm/cooldown、坏帧/回退时钟、纯度/fuzz/4000帧；Chrome84项用真实渲染器+simulateHands走onHands，验证向左.20翻next、继续不连翻、停稳右移.18回prev、释放关新片、张手open不翻、DOM图标18px路径/文字。真实手部视频未采集，默认阈值/节奏待用户真机反馈；HTML礼物需重新导出才带新图标/文案/翻页。模拟手势值建议留≥.005余量：.5↔.36/.64精确±.14；`.46`因浮点可不到阈值。
+
 ## 4. 文件地图（在旧版基础上新增/改动）
 - 新：`js/fir-boughs.js`、`js/star-altar.js`；新tests：`fir-boughs.test.mjs`、`star-altar.test.mjs`、`winter-fauna.test.mjs`、`valley-sky.test.mjs`。`js/winter-lanterns.js`及其单测在v1.3.0短暂存在过，v1.3.1已删除不在仓库。
 - v1.3.2只改 `js/meteor-field.js`顶点轴向与注释、`tests/meteor-field.test.mjs`新增1条方向回归、`scripts/qa.mjs`原流星检查加强读取实际material（断言数仍72），加 `package*.json` 版本、文档/实拍；无其他产品文件改动。
@@ -84,6 +91,8 @@ starAltar.update(introLive ? ie : 8.4, time, {steady:!introLive,mix:state.mix,di
 - **v1.4新增**：`js/film-showcase.js`、`tests/film-showcase.test.mjs`；`js/gift-export.js`、`js/gift-entry.js`、`scripts/build-gift-runtime.mjs`、`js/gift-runtime.bundle.js`、`tests/gift-export.test.mjs`；`artifacts/tune/*`全ignored仅本地调试不得提交。`js/app.js`大幅加 gift collector/UI/html导出预览/handling/film接入；`css/extras.css` gift只读与导出结果卡；`css/style.css` upload advice；`index.html` html CTA/meta/入口文案；`js/i18n.js` 2键；`js/music.js` gift file hooks；`js/hands.js` embedded runtime；`package*.json`、QA脚本、文档与v1.4媒体。**未改**场景/星坛/枝羽/灯谷/鹿/流星/烟花等视觉模块。
 
 ## 5. 测试/性能/导出结果
+- **v1.5最终本机**：`npm run check` **23模块**、`npm run check:gift`通过（**35模块**，bundle1,606,060B，external/dynamic0，sha `6ef29413…`）；`npm test` **264/264**；`node scripts/qa.mjs` **84/84**，`artifacts/qa-local-v150.log`，报告generatedAt `2026-12-22T16:50:00.689Z` UTC，fps **208.5**，六类错数组全空，无第三方请求。新增4项：DOM图标/指南（3path闭O环/18px/1.55px/方向文案）+ 3项手势集成（左移下一张/owned重指向/继续不连翻/释放归零；停稳重锚后右移回上一张；张手不翻/不激活pinch）。真实项目截图 docs/media/v15-gesture-guide.png、v15-gesture-closeup.png。
+- **v1.5本机导出**：两版约21.5秒档短片29,313,543 / 29,820,922B；新版HTML26,652,433B；两版PNG同v1.4管线并再次生成。手势模块tests31/31冻结，app改后已重建bundle；真实手部视频未逐帧调参（诚实边界写QA1.2），默认阈值.14屏宽/140ms arm/220ms静稳后重锚，待用户试用。
 - **v1.4最终本机**：`npm run check` 22模块；`npm run check:gift`通过（bundle ~1.53MiB/34模块，external=0,dynamic=0）；`npm test` **233/233**；`node scripts/qa.mjs` **80/80**，日志`artifacts/qa-local-v140-final.log`，generatedAt `2026-12-22T15:58:01.993Z` UTC，fps **220.8**，六类错误数组全空，零第三方请求。新增: 建议文案、两版短片奖励时长/10张提示、self-contained HTML下载、file:// boot、只读DOM边界、照片抽出/下一页/放回/随机/关回、愿望只读、内嵌原创音乐播放、嵌入摄像头模型主动开启与关闭、file://全链路零外部请求0错。
 - **独立真实验证（ignored artifacts/gift/）**：`gift-offline-test.mjs`最先从file://实开；`gift-custom-test.mjs`用12张真实JPEG + 上传3.2s WAV，导出gift-custom-12.html 26,015,698 B / 739ms，含`12 张回忆 · 内置你选的音乐`；再从磁盘打开，`photos=12`, `mode=file`, `trackName=custom-memory-tune`, `blobBytes=282318`, `audioEl` duration3.2s/currentTime≈0.30/currentSrc blob:，暂停后still file blob；横版film实际23.3s档31,344,965 B进度第12/12张；报告 `artifacts/gift/custom-12-report.json`（该报告filmExpected字段是早先占位22.716，**以filmInfo.duration=23.296为准**）。
 - **正式导出本机**：10张示例：明信片5,081,461 / 3,223,787 B；film横21.423500s 29,425,229 B、竖21.417938s 29,896,316 B，H264+AAC 1920×1080/1080×1920；HTML 26,647,225 B，4风格/字体已内联/wasm+model嵌入。媒体由ignored `artifacts/tune/update-v14-media.py`生成文档图/最终片抽帧；`docs/media/v14-html-export.png`,`v14-gift-recipient.png`,`v14-export-mobile.png`是新实拍，`starfilm-*-sheet.jpg`是v1.4新片六幕。
@@ -95,7 +104,7 @@ starAltar.update(introLive ? ie : 8.4, time, {steady:!introLive,mix:state.mix,di
 1. `npm run check && npm test`；`git status`检查仅本任务文件/媒体；本地服务只开一个，QA串行，结束关服务和浏览器。
 2. `git add -A; git commit -m "..."; git push origin main`（历史用终端git且push成功；本机网络GitHub/代理API可用；不要强推）。
 3. 等Pages workflow latest HEAD success：可 `curl.exe -s -x http://127.0.0.1:17890 https://api.github.com/repos/1212-AJX/starlit-letters/actions/runs?per_page=8`；若代理不可用改浏览器/正常网络查。Pages约30–60秒。
-4. 不启本地服务跑公网：`$env:QA_URL='https://1212-ajx.github.io/starlit-letters/'; node scripts/qa.mjs`（约3分钟，单个Chrome；公网同样会导出大HTML并从本地file://打开验证，预计耗磁盘/内存，但只一个浏览器）。公网应80/80，六类错误全0，第三方0；记录真实fps、导出大小/时长、giftErrors。需要先确保当前提交的bundle与源码一致。
+4. 不启本地服务跑公网：`$env:QA_URL='https://1212-ajx.github.io/starlit-letters/'; node scripts/qa.mjs`（约3分钟，单个Chrome；公网同样会导出大HTML并从本地file://打开验证，预计耗磁盘/内存，但只一个浏览器）。公网应84/84，六类错误全0，第三方0；记录真实fps、导出大小/时长、giftErrors。需要先确保当前提交的bundle与源码一致。
 5. `Copy-Item artifacts/qa-report.json docs/qa-report.json`，更新docs/QA §7、HANDOFF状态/commit、必要时README perf/public；commit/push docs，等Pages再success；curl检查package.json版本、新模块URL等200。最终 `git status --short`为空。
 6. 清理：关闭本地server job；`node 'C:\Users\lenovo\.dsh\bin\skill-hotplug.mjs' off threejs`并确认disabled；若用goal标complete；停止/收集所有agent。不要把含绝对临时路径/调试脚本的artifacts纳入git（已ignore）。
 
@@ -109,4 +118,4 @@ starAltar.update(introLive ? ie : 8.4, time, {steady:!introLive,mix:state.mix,di
 - **v1.4需记住**：HTML礼物单文件~25MB起，内嵌照片/文字/音乐即私密内容，别误发/别承诺匿名；只读边界由UI移除+action guards双重，上传/新愿望/改字/再次导出在礼物里不可用；保留场景/设置/音乐/手势/照片抽放/已有愿望读。只读HTML不持久化新愿望/照片；内嵌自定义音乐只取导出当时mode=file的曲，刷新/切内置/导出短片后回原曲。改app/gift-helper后必须重建bundle否则check:gift失败或旧runtime。file://已用Chrome159真实测通；未对其它浏览器做手势兼容承诺。v1.4实际24张仅排程单测32.872s，12张已真实全展示到12/12；没有假称实拍24张。
 - 用户偏好：中文回答；先盘点资源；复杂任务经同意可团队（本轮已授权5 teammate并行+独立审片）；对卡顿敏感，浏览器/服务器串行低并发、用完关；frontend-design/impeccable常驻，threejs组交付关。不复制参考视频素材/代码；新增归属说明已在THIRD_PARTY_NOTICES §5。
 
-**交接一句话**：v1.4.0「把这一夜寄给你」已实现并上线（公网结果见docs/QA §7）：可离线打开的只读自包含HTML礼物保留手势/看照片/音乐/偏好，去掉上传和再寄出；星动短片把所有照片逐张放大停留再放回并按张数延长；上传区说明建议10/最多24。本机Node233/233、Chrome80/80。最终文档、媒体与公网报告已提交，threejs组关闭、服务关闭、工作树干净。下一轮先读HANDOFF/README/QA/DESIGN，再说明方案等用户同意后动。
+**交接一句话**：v1.5.0「捏住一圈，翻到下一段回忆」已完成并上线（公网结果见docs/QA §7.2）：在v1.4的HTML礼物/照片短片基础上，把捏住图标重画成用户实拍的OK圈（拇指+食指成环、三指上伸），保持捏住时手腕左移下一张/右移上一张、停稳后再翻、松开把当前这张放回树。原捏合判定、张手散星河/旋转和所有视觉未动。本机Node264/264、Chrome84/84；最终文档/媒体与公网报告已提交，threejs组关闭、服务关闭、工作树干净。下一轮先读HANDOFF/README/QA/DESIGN，再说明方案等用户同意后动。

@@ -18,6 +18,7 @@ import { createGiftRibbon } from "./gift-ribbon.js";
 import { createSkyFireworks } from "./sky-fireworks.js";
 import { createStarSnowfall } from "./star-snowfall.js";
 import { createPinchFocusState, stepPinchFocus } from "./gesture-focus.js";
+import { createPhotoSwipeState, stepPhotoSwipe } from "./gesture-swipe.js";
 import { buildBoughField, boughCountForTier } from "./fir-boughs.js";
 import { createStarAltar } from "./star-altar.js";
 import { packGiftHtml } from "./gift-export.js";
@@ -2939,6 +2940,8 @@ const hs = {
   lastY: null,
   cursor: null,
   pinchFocus: createPinchFocusState(),
+  gestureSwipe: createPhotoSwipeState(),
+  swipeNotice: null,
 };
 let tracker = null;
 let cameraBusy = false;
@@ -3004,6 +3007,8 @@ function onHands(hands) {
     hs.cursor = null;
     hs.gesture = "none";
     hs.lastX = hs.lastY = null;
+    hs.gestureSwipe = createPhotoSwipeState();
+    hs.swipeNotice = null;
     cursor?.classList.remove("on", "pinch");
     if (tracker?.running) setHandStatus("把掌心交给镜头，试试握拳或捏住照片");
     return;
@@ -3022,6 +3027,31 @@ function onHands(hands) {
   const g = h.gesture || "none";
   hs.gesture = g;
   const focusStep = handlePinchFocus(g, cx, cy);
+  const now = performance.now();
+  // Conservative swipe: only while the OK pinch is still held on an enlarged
+  // photo. The state machine needs the same hand's normalised palm centre and
+  // always y, so vertical movement cannot masquerade as a horizontal stroke.
+  const swipeStep = stepPhotoSwipe(hs.gestureSwipe, {
+    active: g === "pinch" && !!state.focused && photos.length > 1 && canPinchFocusNow(),
+    x: clamp(h.x, 0, 1),
+    y: clamp(h.y, 0, 1),
+    t: now,
+  });
+  hs.gestureSwipe = swipeStep.state;
+  if (swipeStep.turn !== 0 && state.focused) {
+    const old = state.focused;
+    const i = photos.indexOf(old);
+    if (i >= 0) {
+      const next = photos[(i + (swipeStep.turn > 0 ? 1 : photos.length - 1)) % photos.length];
+      // Keep ownership on the photo actually displayed: releasing after a flip
+      // returns the new memory, not the one that was on screen before the swipe.
+      focusPhoto(next);
+      if (hs.pinchFocus.owned === old) hs.pinchFocus = { ...hs.pinchFocus, owned: next };
+      hs.swipeNotice = { turn: swipeStep.turn, at: now };
+      playSfx("paper");
+    }
+  }
+  if (g !== "pinch") hs.swipeNotice = null;
   if (g === "fist") setMode("tree");
   else if (g === "open") setMode("galaxy");
   if (g === "open" && hs.cursor && !focusStep.close) {
@@ -3038,9 +3068,15 @@ function onHands(hands) {
   let status = names[g] || names.none;
   if (g === "pinch") {
     const pf = hs.pinchFocus;
-    if (pf.owned && state.focused === pf.owned) status = "捏住了 · 欣赏照片，松开回树上";
-    else if (pf.active) status = "捏合 · 对准一张照片";
-    else status = "捏合 · 放大一张照片";
+    const noticeFresh = hs.swipeNotice && now - hs.swipeNotice.at < 900;
+    if (state.focused && noticeFresh) {
+      status = hs.swipeNotice.turn > 0 ? "已翻到下一张 · 继续左右移手腕，松开回树上" : "已翻到上一张 · 继续左右移手腕，松开回树上";
+    } else if (state.focused && hs.gestureSwipe.phase === "rearm") {
+      status = "手腕稍停一下，再左右滑动换照片，松开回树上";
+    } else if (state.focused) {
+      status = "捏住成圈 · 左右移动手腕翻照片，松开回树上";
+    } else if (pf.active) status = "捏住成圈 · 对准一张照片";
+    else status = "捏住成圈 · 放大一张照片";
   }
   setHandStatus(status);
 }
@@ -3050,6 +3086,8 @@ async function toggleCamera() {
     tracker.stop();
     tracker = null;
     settlePinchFocus("none");
+    hs.gestureSwipe = createPhotoSwipeState();
+    hs.swipeNotice = null;
     $("cam")?.setAttribute("hidden", "");
     document.body.classList.remove("camera-on");
     $("handCursor")?.classList.remove("on", "pinch");
@@ -3076,7 +3114,7 @@ async function toggleCamera() {
       btn.classList.add("active");
       btn.setAttribute("aria-pressed", "true");
     }
-    setHandStatus("已就绪 · 握拳聚树，张开散星河，捏合看照片");
+    setHandStatus("已就绪 · 握拳聚树，张开散星河，捏住成圈左右移可翻照片");
   } catch (err) {
     console.error(err);
     tracker?.stop?.();
@@ -3730,7 +3768,7 @@ async function collectGiftPayload(onProgress = null) {
   }
   return {
     schema: "starlit-gift/1",
-    appVersion: "1.4.0",
+    appVersion: "1.5.0",
     createdAt: new Date().toISOString(),
     lang: getLang() === "en" ? "en" : "zh",
     copy: currentCopy(),
@@ -4858,6 +4896,8 @@ if (params.has("debug")) {
     get wishStars() { return wishStars; },
     get tracker() { return tracker; },
     get pinchFocus() { return hs.pinchFocus; },
+    get gestureSwipe() { return hs.gestureSwipe; },
+    get swipeNotice() { return hs.swipeNotice; },
     get handGesture() { return { gesture: hs.gesture, cursor: hs.cursor }; },
     simulateHands(hands) { onHands(Array.isArray(hands) ? hands : []); },
     particles,

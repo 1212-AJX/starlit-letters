@@ -6,7 +6,7 @@
 
 [**🎄 打开在线版本**](https://1212-AJX.github.io/starlit-letters/) · [观看演示](#演示) · [怎么玩](#怎么玩) · [验收记录](docs/QA.md)
 
-> 换新对话/交接请先读 **[HANDOFF.md](HANDOFF.md)**（当前 **v1.4.0** 的状态、架构、验证/发布流程、用户偏好与已知限制）。
+> 换新对话/交接请先读 **[HANDOFF.md](HANDOFF.md)**（当前 **v1.5.0** 的状态、架构、验证/发布流程、用户偏好与已知限制）。
 
 ![星愿来信桌面主视觉](docs/media/hero-desktop.png)
 
@@ -16,7 +16,7 @@
 
 ## 这是什么
 
-《星愿来信》是一份可以亲手完成的冬夜贺卡。**v1.4「把这一夜寄给你」**在 v1.3「鎏金冬夜」的星坛、枝羽、极光松林灯谷、鎏金鹿与已修正的流星之上，新增一份可以离线打开的 HTML 回忆礼物，并让每一张回忆都走进星动短片：
+《星愿来信》是一份可以亲手完成的冬夜贺卡。**v1.5「捏住一圈，翻到下一段回忆」**在 v1.4 的离线 HTML 回忆礼物、逐张照片星动短片，以及 v1.3 的星坛、枝羽、极光松林灯谷、鎏金鹿与已修正流星之上，把捏住的手势做得更准、更顺：
 
 - **星尘涟漪坛 · 8.4 秒入场**：银白细丝从树脚潜行，流星落地触发三圈涟漪；冰蓝、淡紫蓝、霜银色的环带、断弧、罗盘花窗和拱尘在树脚凝成一座会呼吸的星坛。金色火星顺着螺旋光带接上枝层，树自下而上醒来，星坛最后收成礼物外的一圈安静余辉。它不再只亮一下：停留时仍可读，散成星海时干净退场，重播/跳过/导出/减弱动效各有完整状态。
 - **更饱满的珠宝冷杉**：保留原 **52,000** 颗随机光尘，再叠入 **30,000** 颗真正按冷杉形态编排的「枝羽」——9 层 × 14 道微抬后下弯的主枝，每道有羽状侧小枝、三叉枝梢、明暗松绿针叶与少量冰霜/烛金亮点。新增枝羽直接并入原主粒子缓冲区和同一个顶点着色器，不是另挂一排实体树枝：生长、拨开、聚散、回卷、染色使用同一批顶点，**散开时没有会留在原地的枝干**。
@@ -25,6 +25,7 @@
 - **v1.3.2 流星拖尾修正**：背景流星的亮头现在真正领先，渐细渐淡的尾巴落在运动方向后方；修复只改流星着色器的轴向，不改变天空布局、速度或其余任何场景。
 - **v1.4 · HTML 回忆礼物页**：在「寄出这一晚」选择 **HTML · 回忆礼物页**，把此刻全部照片、标题、收件人、祝福、愿望、星色与偏好封进**一个自包含的 `.html`**。对方双击离线打开也能握拳聚散、张手转视角、捏合把一张照片抽到眼前再放回；音乐、音量、场景画质、自动环绕、手势开关、重播入场和体验偏好都保留。原始 10 张示例、照片、内置原创八音盒或你最爱的本地音乐都会一起带走。收礼页只读：不再提供上传照片或音乐、清空/取下/改手写说明、新增或删除愿望、改标题祝福和再次寄出，但「抽一张回忆／放回去」、已有愿望阅读和所有手势照常。摄像头的模型/WASM 已嵌入文件，仍由对方在设置里主动开启。**文件包含私人照片与音乐，只分享给想念的人。**
 - **v1.4 · 每一张回忆逐张入镜的星动短片**：保留树→星河→归树→愿望星的叙事，在开场树与散星河之间插入「II. 把此刻，翻到眼前」：当前照片有几张就展示几张（最多 24 张），每张从枝头小卡亮起、飞到前景放大、停住看清照片与手写说明、再缩小回到树里。10 张成片约 **21.5 秒**，12 张约 **23.3 秒**，24 张约 **32.9 秒**；照片越多短片越长，横竖两版都有。上传区也明确提示：**建议 10 张，最多 24 张全部展示，照片越多导出越久、文件越大**。
+- **v1.5 · 捏住不放，左右移动手腕切照片**：按用户实拍把「捏住」图标重画成真正的 **OK 圈手势**——拇指与食指指尖相接成圆，另外三指向上自然散开，手腕从左下进入。手势指南同时说明：捏住成圈放大照片后，**手腕左移 → 下一张，右移 → 上一张**；保持捏住可继续翻，松开回树上。张手散星河、移动手掌旋转、握拳聚树与原有捏合判定阈值全部保持不变，所以翻照片不会和旋转或散星河抢手势。完整使用见下方手势说明。
 - **仍是那份冬夜贺卡**：手绘雪谷、动态极光、四股灯带、四花型烟花、星海大雪花/五角星、8 颗星屑入色、10 张原创示例记忆、原创 50 秒《冬夜来信》、捏合放大照片，以及两版高清明信片和全部原有交互都保留。
 
 **纯静态前端**：运行时无框架、无服务端；字体、Three.js、MediaPipe WASM 与手势模型全部随站本地分发，**运行时零外链、零遥测、零第三方请求**。仅「自包含 HTML 礼物」用 esbuild 在发布前把既有运行时预打包成 `js/gift-runtime.bundle.js`，再由浏览器纯本地封装成单个文件；esbuild 只是开发依赖，不进入日常页面运行时。
@@ -32,6 +33,7 @@
 ## 演示
 
 - 🎬 **v1.3 入场分镜**：[星坛入场分镜](docs/media/intro-film-sheet.jpg) · [星坛细节六幕](docs/media/altar-film-sheet.jpg)（真实 Chrome 实拍）
+- 🤏 **v1.5 OK 捏住手势**：[设置里的真实手势指南截图](docs/media/v15-gesture-guide.png) · [图标与左右滑说明放大](docs/media/v15-gesture-closeup.png) · [手机 390px 手势卡](docs/media/v15-gesture-mobile.png)
 - 🎁 **v1.4 HTML 礼物页**：[导出结果与新的 HTML 选项](docs/media/v14-html-export.png) · [从磁盘离线打开的真实收礼页](docs/media/v14-gift-recipient.png) · [手机收礼页](docs/media/v14-gift-mobile.png) · [手机导出面板](docs/media/v14-export-mobile.png)
 - 🎄 **最终静帧**：[极光松林灯谷·鎏金冬夜](docs/media/hero-desktop.png) · [手机主视觉](docs/media/hero-mobile.png) · [星海](docs/media/galaxy-desktop.png) · [鎏金星鹿近景](docs/media/gilded-deer.png) · [修正后的流星拖尾实拍](docs/media/meteor-tail-fixed.png)
 - 💌 **保存的成品**：[明信片·横版](docs/media/postcard-landscape.jpg) · [竖版](docs/media/postcard-portrait.jpg) · [v1.4 星动短片抽帧·横版](docs/media/starfilm-landscape-sheet.jpg) · [竖版](docs/media/starfilm-portrait-sheet.jpg)（真实导出片，含逐张放大与归位）
@@ -61,7 +63,7 @@
 
 - ✊ **握拳**：聚成树
 - 🖐 **张开手掌**：散成星河；保持张开并移动手掌可转动视角
-- 🤏 **捏合**：将离手最近的一张照片放大到眼前（与点击相同的聚焦视图、金环与信息条）；松开、手离开或关闭摄像头就收回枝头
+- 🤏 **捏住（OK 圈：拇指和食指指尖相接，其余三指向上伸开）**：将离手最近的一张照片放大到眼前；**保持这个捏住手势，手腕向左移切下一张、向右移切上一张**，继续左右移可连续翻，松开或手离开就把当前这张放回枝头。判定仍是原来的「拇指尖—食指尖距离」＋手的张开程度；图标只是把它画清楚，没有放宽成握拳。张手/握拳/移动手掌不会翻照片。
 - 无摄像头、拒绝权限或模型失败不影响其他功能；声音始终由用户手势启动
 
 ### 导出
@@ -107,14 +109,14 @@ js/meteor-field.js          相机空间远景流星池
 js/sky-fireworks.js         四花型烟花，自动节拍 + 手放
 js/star-snowfall.js         星海大雪花/五角星徽记与散开星雪流
 js/music.js                 原创五声部配乐 + 14 个 SFX + 本地音乐
-js/gesture-core.js / hands.js / gesture-focus.js   手势滤波→本地 MediaPipe→捏合会话锁
+js/gesture-core.js / hands.js / gesture-focus.js / gesture-swipe.js   手势滤波→本地 MediaPipe→捏住会话锁→仅捏住时的手腕横滑翻页
 js/demo-gallery.js / store.js / i18n.js             原创示例画 / IndexedDB / 中英文字典
 vendor/, models/, fonts/    Three.js r170、MediaPipe、字体（全部随站，许可见 THIRD_PARTY_NOTICES.md）
 scripts/serve.mjs           零依赖本地静态服务器
 scripts/build-gift-runtime.mjs  用 esbuild 生成/校验礼物运行时（npm run build:gift / check:gift）
-scripts/qa.mjs              真实 Chrome 端到端 QA：80 项，含离线 file:// HTML 礼物、手势/音乐与真实录制导出
-tests/*.test.mjs            Node 原生单测共 233 项，含 21 项 gift-export 与 32 项 film-showcase
-docs/                       QA.md、DESIGN.md、qa-report.json、v1.4 导出与礼物实拍等
+scripts/qa.mjs              真实 Chrome 端到端 QA：84 项，含 OK 图标与手腕滑动翻页、离线 file:// HTML 礼物、手势/音乐与真实录制导出
+tests/*.test.mjs            Node 原生单测共 264 项，含 31 项 gesture-swipe、21 项 gift-export 与 32 项 film-showcase
+docs/                       QA.md、DESIGN.md、qa-report.json、v1.5 手势与 v1.4 导出/礼物实拍等
 ```
 
 日常站点无需构建，所有源文件直接是浏览器可执行的 ES modules；只有改动了随礼物带走的运行时源码后才需 `npm run build:gift` 刷新预构建文件。`THIRD_PARTY_NOTICES.md` 记录来源与许可；v1.3 的四个抖音链接只用于理解参考形态与气氛，没有下载其视频、截取其截图作为素材，也没有复制其代码、图片、字体或音乐。
@@ -122,25 +124,25 @@ docs/                       QA.md、DESIGN.md、qa-report.json、v1.4 导出与�
 ## 验证
 
 ```powershell
-npm run check          # node --check 22 个应用/构建模块
-npm test               # 233 项 Node 单测
+npm run check          # node --check 23 个应用/构建模块
+npm test               # 264 项 Node 单测
 npm run check:gift     # 确认预构建礼物运行时与源 app 一致（改源码后先 npm run build:gift）
 npm run build:gift     # 仅改 gift 运行时源码后重生成 js/gift-runtime.bundle.js
 npm start              # 另开一个终端，http://127.0.0.1:4173
 node scripts/qa.mjs    # 真实系统 Chrome：约 3 分钟，写 artifacts/ 截图、导出与报告
 ```
 
-**v1.4.0 最终实测**（Windows 11，Chrome 159，NVIDIA RTX 4060 Laptop，ANGLE D3D11；详细数据见 [docs/QA.md](docs/QA.md)）：
+**v1.5.0 最终实测**（Windows 11，Chrome 159，NVIDIA RTX 4060 Laptop，ANGLE D3D11；详细数据见 [docs/QA.md](docs/QA.md)）：
 
-- **本机与公网 Node + Chrome**：`npm run check` 22 模块及 `check:gift` 通过；**Node 233 / 233**；真实 Chrome 本机 **80 / 80**、GitHub Pages 公网 **80 / 80**，`errors / mobileErrors / introErrors / calmErrors / camErrors / giftErrors` 全 0，无外部请求。公网 headless rAF **224.8 fps**，公网真实导出的 HTML 同样从 `file://` 离线打开并通过全链路。测试覆盖 Gift 打包安全/字体迁移/大负载、照片时间线、音乐上传不丢原始 blob、完整手势与全部原回归。
-- **Node 233/233**：保留原 178 项并新增 gift-export 21 项、film-showcase 32 项、音乐文件保真/准备态 2 项。覆盖 0/1/3/10/24 张短片时长与逐张无缝区间、姿态有限值/零分配、旋转后纸卡安全区、不裁切原图、长 caption 防溢出、payload XSS/大 base64/不完整数据拒绝、离线 HTML 无外链/无 importmap。
-- **真实 Chrome 80/80**：包括真实导出两版高分短片（10 张，各约 21.4 秒）、两版明信片、完整 HTML 礼物，并从 **`file://`、零网络** 打开该 HTML：验证照片/字样/愿望离线还原、无任何编辑入口、抽一张/翻下一张/放回去、已有愿望只读弹窗、原创音乐播放、摄像头仅在主动开启后加载嵌入的模型且 `videoW=640`。另外实测 **12 张照片 + 本地上传 WAV**：12 张全部逐张展示，HTML 内置该音乐，离线点击后 `audio.currentTime`前进且为 `blob:` 源。
-- **性能**：保留 v1.3 高/均衡/低 82k/43k/19.7k 主粒子与 30k/16k/7.2k 枝羽、星坛/灯谷/鹿/流星等视觉未改。v1.4 最终完整 QA 高画质无锁帧 headless rAF 本机 **220.8 fps**、公网 **224.8 fps**；导出录制会增加等待，短片时长见下方，非渲染性能下降。
-- **导出实测（v1.4.0）**：本机横/竖明信片真实 PNG **2400×1500 / 1350×1688**（5,081,461 / 3,223,787 B），公网 5,079,719 / 3,222,651 B；10 张示例回忆的两版短片 **H.264 + AAC、1920×1080 / 1080×1920、约 21.4 秒**，本机 29,425,229 / 29,896,316 B，公网 29,512,532 / 29,847,581 B。含 10 张示例的离线 HTML 本机 **26,647,225 B**、公网 **26,646,615 B（约25.4 MB）**，音乐、照片、模型/WASM、CSS/字体都在一个文件内。另外本机12张照片+自定义WAV实测HTML与23.296秒短片全部通过，24张排程32.872秒。公网原始结果见 [docs/qa-report.json](docs/qa-report.json)。
+- **本机与公网 Node + Chrome**：`npm run check` 23 模块及 `check:gift` 通过；**Node 264 / 264**；真实 Chrome 本机 **84 / 84**、GitHub Pages 公网结果 **见 docs/QA §7.2 / PENDING_PUBLIC_SUMMARY**，`errors / mobileErrors / introErrors / calmErrors / camErrors / giftErrors` 全 0，无外部请求。v1.4 完整公网链路（真实导出的 HTML 从 `file://` 离线打开、内嵌音乐与模型手势）继续保留通过。
+- **Node 264/264**：保留 v1.4 的233项（gift-export 21、film-showcase 32、音乐文件保真/准备态2等），新增 `gesture-swipe` 31项：方向/浮点阈值/慢滑/抖动/纵向斜向/单次持续只翻一张/快速回程不反翻/rearm与cooldown边界/连续多张/坏输入/纯度/4000帧确定性混合流与1500条垃圾fuzz。
+- **真实 Chrome 84/84**：保留 v1.4 的真实导出两版21.5秒档短片、明信片、离线HTML礼物/音乐/手势模型全链路；新增4项：实际DOM确认三-path闭O环图标/18×18/1.55px/方向指南，及真实渲染器 `onHands` 注入稳定捏住帧验证—打开照片→等140ms armed→±.01小抖动/纵向.20不翻→手腕向左.20切下一张且继续移动不连翻→释放归零→再次左切/停稳重锚/右移.18回上一张→释放归位；张手横移.20始终不翻、pinchFocus不激活、mode清理回tree。
+- **性能**：保留 v1.3 高/均衡/低 82k/43k/19.7k 主粒子与 30k/16k/7.2k 枝羽、星坛/灯谷/鹿/流星等视觉未改；本机最终完整QA高画质无锁帧 headless rAF **208.5 fps**（v1.4基线本机220.8、公网224.8；v1.5公网回填），仅headless相对回归，非前台保证。
+- **导出实测**：v1.5.0本机回归仍真实导出五件：两版明信片、两版约21.5秒档短片（**29,313,543 / 29,820,922 B**），含新版图标/翻页的HTML **26,652,433 B（约25.4 MB）**。v1.4.0基线数据：本机明信片5,081,461 / 3,223,787 B、公网5,079,719 / 3,222,651 B；短片本机29,425,229 / 29,896,316 B、公网29,512,532 / 29,847,581 B；HTML公网26,646,615 B。另本机12张照片+自定义WAV实测HTML与23.296秒短片全通过，24张排程32.872秒。公网原始结果见 [docs/qa-report.json](docs/qa-report.json)。
 - **照片数规则**：短片时长 `10 + N × round3(0.815 + 0.62·e^(−N/16))` 秒，N=当前照片数且最多 24；0→10，1→11.397，3→13.987，10→21.47，12→23.296，24→32.872 秒。实际录制因起止约有几十毫秒差异，以成片为准。
 - **手机与降级**：390×844 无横向溢出、六键工具栏/底部 sheet/许愿/导出均不越界，8 颗星屑全在屏内且不压 HUD；竖屏用均衡纹理 + 16k 枝羽 + 8.2k 星坛。`prefers-reduced-motion` 直接显示完整静帧（星坛不转、不闪，鹿/枝羽齐全）；无 WebGL/无照片/无愿望/拒绝摄像头/存储满仍有清晰容错说明。
 
-更详细的验收、证据与诚实限制见 [docs/QA.md](docs/QA.md) 和 [docs/DESIGN.md](docs/DESIGN.md)。Firefox/Safari/iOS 的手势模型离线兼容未逐一人工验收（Chrome/Edge 的嵌入式 SIMD 路径已实测）；`file://` 摄像头是否可开仍取决于浏览器安全策略，Chrome 实测可用。真实手部轨迹未实采（沿用手势状态注入与假摄像头模型加载）；旧 `docs/media/demo.mp4` 是 v1.0，不作为 v1.4 视觉证据。
+更详细的验收、证据与诚实限制见 [docs/QA.md](docs/QA.md) 和 [docs/DESIGN.md](docs/DESIGN.md)。Firefox/Safari/iOS 的手势模型离线兼容未逐一人工验收（Chrome/Edge 的嵌入式 SIMD 路径已实测）；`file://` 摄像头是否可开仍取决于浏览器安全策略，Chrome 实测可用。新手腕滑动用纯状态机31项测试、真实Chrome渲染器＋合成已过滤手势流验证，真人手部视频未逐帧调参；旧 `docs/media/demo.mp4` 是 v1.0，不作为 v1.5 视觉证据。
 
 ## 来源与许可
 

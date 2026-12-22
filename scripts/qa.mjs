@@ -95,6 +95,14 @@ let snapshot = await page.evaluate(() => {
 check("10 original demo memories are mounted", snapshot.photos === 10 && snapshot.demos === 10);
 check("panel starts closed so the first view stays cinematic", snapshot.panelClosed);
 check("six dock actions are visible", snapshot.toolbarButtons.length === 6, snapshot.toolbarButtons.join(" / "));
+const okGuide = await page.evaluate(() => {
+  const sym = document.querySelector("#i-hand-pinch");
+  const li = document.querySelector('[data-i18n="gPinch"]').closest("li");
+  const svg = li.querySelector("svg");
+  const cs = getComputedStyle(svg);
+  return { paths: sym.querySelectorAll("path").length, closedLoop: sym.querySelector("path")?.getAttribute("d")?.endsWith("Z") === true, oldDot: !!sym.querySelector("circle"), text: li.textContent.trim(), iconClass: li.querySelector(".legend__ico")?.className || "", width: cs.width, height: cs.height, stroke: cs.strokeWidth };
+});
+check("the pinch guide pairs a hand-shaped OK loop icon with directional wrist-slide instructions", okGuide.paths === 3 && okGuide.closedLoop && !okGuide.oldDot && okGuide.text.includes("拇指＋食指") && okGuide.text.includes("放大照片") && okGuide.text.includes("手腕左移：下一张") && okGuide.text.includes("右移：上一张") && okGuide.text.includes("松开回树") && okGuide.iconClass.includes("legend__ico--pinch") && okGuide.width === "18px" && okGuide.height === "18px", JSON.stringify(okGuide));
 check(
   "jewel layers are mounted: 52k dust + 30k authored boughs, glints, glass ornaments and behind-tree meteors",
   snapshot.particles === 82000 &&
@@ -353,6 +361,9 @@ const pinchChecks = [
   { name: "pinching a photo lifts it up close (>2× its tree size) with the photo dock open", ok: false, detail: "" },
   { name: "releasing the pinch settles the photo back onto the tree and ends pinch focus", ok: false, detail: "" },
   { name: "a pinch held through a manual close does not re-open until it is released and pinched again", ok: false, detail: "" },
+  { name: "holding the OK pinch and sliding the wrist left switches to the next photo, which that same pinch now owns; release returns it", ok: false, detail: "" },
+  { name: "one held slide flips once; after pausing still, sliding right returns to the previous photo, then release settles it back on the tree", ok: false, detail: "" },
+  { name: "small wrist jitter, vertical movement and open-hand motion cannot trigger the pinch-only photo switcher", ok: false, detail: "" },
 ];
 const pinchErrorBase = errors.length;
 let pinchStage = "prepare";
@@ -566,6 +577,84 @@ try {
     pinchFinal.focusedNull && pinchFinal.focus <= 0.08 && pinchFinal.pinchActive === false && !pinchFinal.photoOpen && pinchFinal.dockHidden && !pinchFinal.handCursorOn &&
     pinchFinal.modalClosed && pinchFinal.panelClosed && pinchFinal.film && pinchFinal.exporting && errors.length === pinchErrorBase;
   pinchChecks[2].detail = JSON.stringify({ pinchAgain, manualClose, heldAgain, heldClosed, release2, freshPinch, reopened, final: pinchFinal, newErrors: errors.slice(pinchErrorBase).slice(0, 2) });
+
+  pinchStage = "hold OK pinch, jitter, lift vertically, then slide left to the next photo";
+  const swipeLeft = await page.evaluate(async ({ u, v, index }) => {
+    const s = window.__starlit;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const send = (x, y) => s.simulateHands([{ gesture: "pinch", x, y, pinchX: u, pinchY: v, openness: 1.9, pinch: 0.2 }]);
+    const snap = () => ({
+      index: s.photos.indexOf(s.state.focused), owned: s.pinchFocus.owned === s.state.focused,
+      active: s.pinchFocus.active, phase: s.gestureSwipe.phase, turn: s.gestureSwipe.lastTurn,
+      status: document.querySelector("#camStatus").textContent,
+    });
+    s.simulateHands([]); await wait(120);
+    send(0.5, 0.5); const opened = s.state.focused === s.photos[index];
+    await wait(220); send(0.5, 0.5); const armed = snap();
+    await wait(40); send(0.51, 0.5); await wait(40); send(0.49, 0.5); const jitter = snap();
+    await wait(40); send(0.5, 0.7); const vertical = snap();
+    const trace = [];
+    for (let i = 1; i <= 7; i++) { await wait(40); send(0.5 - 0.2 * i / 7, 0.7); trace.push(s.photos.indexOf(s.state.focused)); }
+    const first = snap();
+    for (let i = 1; i <= 3; i++) { await wait(40); send(0.3 - 0.06 * i, 0.7); }
+    const held = snap();
+    s.simulateHands([]); await wait(380);
+    const released = { focusedNull: s.state.focused === null, pinchActive: s.pinchFocus.active, phase: s.gestureSwipe.phase, noticeCleared: s.swipeNotice === null };
+    return { opened, armed, jitter, vertical, trace, first, held, released };
+  }, { ...pinchPoint, index: pinchIndex });
+  const swipeNext = (pinchIndex + 1) % 10;
+  pinchChecks[3].ok = swipeLeft.opened && swipeLeft.armed.phase === "armed" && swipeLeft.armed.index === pinchIndex &&
+    swipeLeft.jitter.index === pinchIndex && swipeLeft.jitter.turn === 0 && swipeLeft.vertical.index === pinchIndex &&
+    swipeLeft.first.index === swipeNext && swipeLeft.first.owned && swipeLeft.first.active && swipeLeft.first.turn === 1 && swipeLeft.first.phase === "rearm" &&
+    swipeLeft.held.index === swipeNext && swipeLeft.held.turn === 1 && swipeLeft.trace.filter((v) => v === swipeNext).length >= 1 &&
+    swipeLeft.released.focusedNull && swipeLeft.released.pinchActive === false && swipeLeft.released.phase === "idle" && swipeLeft.released.noticeCleared && errors.length === pinchErrorBase;
+  pinchChecks[3].detail = JSON.stringify({ ...swipeLeft, newErrors: errors.slice(pinchErrorBase).slice(0, 2) });
+
+  pinchStage = "slide left again, pause to re-arm, slide right back, then release";
+  const swipeBack = await page.evaluate(async ({ u, v, index }) => {
+    const s = window.__starlit;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const send = (x, y) => s.simulateHands([{ gesture: "pinch", x, y, pinchX: u, pinchY: v, openness: 1.9, pinch: 0.2 }]);
+    const snap = () => ({
+      index: s.photos.indexOf(s.state.focused), owned: s.pinchFocus.owned === s.state.focused,
+      active: s.pinchFocus.active, phase: s.gestureSwipe.phase, turn: s.gestureSwipe.lastTurn,
+    });
+    send(0.5, 0.5); const opened = s.state.focused === s.photos[index];
+    await wait(220); send(0.5, 0.5);
+    await wait(40); for (let i = 1; i <= 7; i++) { await wait(40); send(0.5 - 0.2 * i / 7, 0.5); }
+    const turned = snap();
+    await wait(330); send(0.3, 0.5); const rearmed = snap();
+    const trace = [];
+    for (let i = 1; i <= 6; i++) { await wait(40); send(0.3 + 0.18 * i / 6, 0.5); trace.push(s.photos.indexOf(s.state.focused)); }
+    const returned = snap();
+    s.simulateHands([]); await wait(380);
+    const released = { focusedNull: s.state.focused === null, pinchActive: s.pinchFocus.active, phase: s.gestureSwipe.phase };
+    return { opened, turned, rearmed, trace, returned, released };
+  }, { ...pinchPoint, index: pinchIndex });
+  pinchChecks[4].ok = swipeBack.opened && swipeBack.turned.index === swipeNext && swipeBack.turned.turn === 1 &&
+    swipeBack.rearmed.phase === "armed" && swipeBack.rearmed.index === swipeNext &&
+    swipeBack.returned.index === pinchIndex && swipeBack.returned.turn === -1 && swipeBack.returned.owned && swipeBack.returned.active && swipeBack.returned.phase === "rearm" &&
+    swipeBack.trace.includes(swipeNext) && swipeBack.trace.includes(pinchIndex) &&
+    swipeBack.released.focusedNull && swipeBack.released.pinchActive === false && swipeBack.released.phase === "idle" && errors.length === pinchErrorBase;
+  pinchChecks[4].detail = JSON.stringify({ ...swipeBack, newErrors: errors.slice(pinchErrorBase).slice(0, 2) });
+
+  pinchStage = "open hand and sub-threshold jitter cannot trigger switching";
+  const swipeGuards = await page.evaluate(async () => {
+    const s = window.__starlit;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const sendOpen = (x, y) => s.simulateHands([{ gesture: "open", x, y, pinchX: x, pinchY: y, openness: 2.1, pinch: 0.8 }]);
+    s.simulateHands([]); await wait(160);
+    s.focusPhoto(s.photos[0]); await wait(40);
+    sendOpen(0.7, 0.5);
+    for (let i = 1; i <= 7; i++) { await wait(40); sendOpen(0.7 - 0.2 * i / 7, 0.5); }
+    const afterOpen = { index: s.photos.indexOf(s.state.focused), phase: s.gestureSwipe.phase, turn: s.gestureSwipe.lastTurn, pinchActive: s.pinchFocus.active };
+    s.simulateHands([]); s.focusPhoto(null); s.setMode("tree"); s.state.mix = 0; await wait(250);
+    return { afterOpen, focusedNull: s.state.focused === null, phaseAfter: s.gestureSwipe.phase, mode: s.state.mode };
+  });
+  pinchChecks[5].ok = swipeLeft.jitter.index === pinchIndex && swipeLeft.jitter.turn === 0 && swipeLeft.vertical.index === pinchIndex &&
+    swipeGuards.afterOpen.index === 0 && swipeGuards.afterOpen.phase === "idle" && swipeGuards.afterOpen.turn === 0 && swipeGuards.afterOpen.pinchActive === false &&
+    swipeGuards.focusedNull && swipeGuards.phaseAfter === "idle" && swipeGuards.mode === "tree" && errors.length === pinchErrorBase;
+  pinchChecks[5].detail = JSON.stringify({ ...swipeGuards, newErrors: errors.slice(pinchErrorBase).slice(0, 2) });
   await page.evaluate(() => { delete window.__qaPinchProbe; });
 } catch (err) {
   const message = String((err && err.message) || err).split("\n")[0].slice(0, 320);
