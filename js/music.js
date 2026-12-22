@@ -294,6 +294,9 @@ export class Music {
     this.audioEl = null;
     this.fileSource = null;
     this.objectUrl = null;
+    this.fileBlob = null; // original upload, retained while paused so gifts can embed it
+    this.fileName = "";
+    this.fileMime = "";
     this._sfxNodes = new Set();
     this._sfxVoices = new Set();
     this._sfxLast = {};
@@ -627,6 +630,33 @@ export class Music {
   }
 
   // ---------------------------------------------------------------- user file
+  // Remember the original upload alongside the object URL. prepareGiftFile() and
+  // playFile() both use this; releaseFile()/dispose() forget it.
+  _rememberFile(file, fallbackName = "") {
+    const named = String((file && file.name) || fallbackName || "music");
+    this.fileBlob = file || null;
+    this.fileName = named;
+    this.fileMime = String((file && file.type) || "");
+    this.trackName = named.replace(/\.[^.]+$/, "") || "music";
+    return named;
+  }
+
+  // Pause the element, detach its source and revoke the object URL without
+  // forgetting the uploaded file itself.
+  _detachFileSource() {
+    if (this.audioEl) {
+      try { this.audioEl.pause(); } catch (err) {}
+      try { this.audioEl.removeAttribute("src"); } catch (err) {
+        try { this.audioEl.src = ""; } catch (e2) {}
+      }
+      try { if (typeof this.audioEl.load === "function") this.audioEl.load(); } catch (err) {}
+    }
+    if (this.objectUrl) {
+      try { URL.revokeObjectURL(this.objectUrl); } catch (err) {}
+      this.objectUrl = null;
+    }
+  }
+
   async playFile(file) {
     if (!this.ensure()) return false;
     try { await this.ctx.resume(); } catch (err) {}
@@ -646,7 +676,7 @@ export class Music {
     }
     this.objectUrl = URL.createObjectURL(file);
     this.audioEl.src = this.objectUrl;
-    this.trackName = String((file && file.name) || "music").replace(/\.[^.]+$/, "") || "music";
+    this._rememberFile(file);
     this.mode = "file";
     try {
       await this.audioEl.play();
@@ -659,6 +689,27 @@ export class Music {
     return true;
   }
 
+  // Gift boot helper. Loads the embedded song as the active source without
+  // autoplaying and without creating an AudioContext before a user gesture.
+  // The first toggle() from the user then goes through playFile() and starts it.
+  // A paused file keeps fileBlob/fileName/fileMime for the next HTML export.
+  async prepareGiftFile(blob, name = "") {
+    if (!blob) return false;
+    const wanted = String(name || blob.name || "music").trim().slice(0, 240) || "music";
+    let file = blob;
+    if (typeof File === "function" && typeof Blob !== "undefined" && blob instanceof Blob) {
+      try { file = new File([blob], wanted, { type: blob.type || "" }); } catch (err) { file = blob; }
+    }
+    this.stopSynth();
+    this.playing = false;
+    this.pauseFile();
+    this._detachFileSource();
+    this._rememberFile(file, wanted);
+    this.mode = "file";
+    this.playing = false;
+    return true;
+  }
+
   pauseFile() {
     if (this.audioEl) {
       try { this.audioEl.pause(); } catch (err) {}
@@ -667,17 +718,10 @@ export class Music {
 
   // Stop the user's file, drop its blob URL and detach its source: nothing is left loaded.
   releaseFile() {
-    if (this.audioEl) {
-      try { this.audioEl.pause(); } catch (err) {}
-      try { this.audioEl.removeAttribute("src"); } catch (err) {
-        try { this.audioEl.src = ""; } catch (e2) {}
-      }
-      try { if (typeof this.audioEl.load === "function") this.audioEl.load(); } catch (err) {}
-    }
-    if (this.objectUrl) {
-      try { URL.revokeObjectURL(this.objectUrl); } catch (err) {}
-      this.objectUrl = null;
-    }
+    this._detachFileSource();
+    this.fileBlob = null;
+    this.fileName = "";
+    this.fileMime = "";
     this.trackName = "";
     if (this.mode === "file") {
       this.mode = null;
@@ -693,7 +737,7 @@ export class Music {
       this.playing = false;
       return false;
     }
-    if (this.mode === "file" && this.audioEl) {
+    if (this.mode === "file" && this.audioEl && this.objectUrl) {
       if (!this.ensure()) return false;
       try {
         await this.ctx.resume();
@@ -705,6 +749,10 @@ export class Music {
       }
       this.playing = true;
       return true;
+    }
+    if (this.mode === "file" && this.fileBlob) {
+      // The song was prepared at gift boot without a gesture: this toggle is that gesture.
+      return this.playFile(this.fileBlob);
     }
     return this.playBuiltin();
   }

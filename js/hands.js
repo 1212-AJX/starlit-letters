@@ -15,8 +15,31 @@
 
 import { GestureGate, describeHandLandmarks } from "./gesture-core.js";
 
-const VISION = new URL("../vendor/mediapipe", import.meta.url).href;
-const MODEL = new URL("../models/hand_landmarker.task", import.meta.url).href;
+// In the normal site import.meta.url is the module URL. The bundled gift runtime is an
+// inline module script with no sibling asset files; it always uses the embedded runtime
+// below, so an unavailable import.meta.url must not throw while the bundle initialises.
+const moduleRelativeUrl = (relative) => {
+  try {
+    const base = import.meta.url;
+    return base ? new URL(relative, base).href : "";
+  } catch {
+    return "";
+  }
+};
+// scripts/build-gift-runtime.mjs defines __STARLIT_GIFT_EMBEDDED__ as true. The guarded
+// typeof below then constant-folds to false so esbuild removes the legacy URL branch from
+// the gift bundle entirely. On the normal site the identifier is undefined and the
+// original MediaPipe import/fetch path runs unchanged.
+
+function embeddedGiftRuntime() {
+  const runtime = globalThis.__STARLIT_GIFT_RUNTIME__;
+  if (!runtime || typeof runtime !== "object") return null;
+  const { vision, wasmFileset, modelBytes } = runtime;
+  if (!vision || typeof vision.HandLandmarker?.createFromOptions !== "function") return null;
+  if (!wasmFileset || typeof wasmFileset.wasmLoaderPath !== "string" || typeof wasmFileset.wasmBinaryPath !== "string") return null;
+  if (!(modelBytes instanceof Uint8Array) || modelBytes.byteLength === 0) return null;
+  return runtime;
+}
 
 const CONNECTIONS = [
   [0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12],
@@ -58,15 +81,36 @@ export class HandTracker {
     let landmarker = null;
     let stream = null;
     try {
-      const { FilesetResolver, HandLandmarker } = await import(`${VISION}/vision_bundle.mjs`);
-      const files = await FilesetResolver.forVisionTasks(`${VISION}/wasm`);
-      const options = (delegate) => ({
-        baseOptions: { modelAssetPath: MODEL, delegate },
-        runningMode: "VIDEO",
-        numHands: 2,
-        minHandDetectionConfidence: 0.6,
-        minTrackingConfidence: 0.5,
-      });
+      const embedded = embeddedGiftRuntime();
+      let files;
+      let HandLandmarker;
+      let options;
+      if (embedded) {
+        // Self-contained gift: the HTML carries the vision bundle, SIMD wasm and model.
+        ({ HandLandmarker } = embedded.vision);
+        files = embedded.wasmFileset;
+        const { modelBytes } = embedded;
+        options = (delegate) => ({
+          baseOptions: { modelAssetBuffer: modelBytes, delegate },
+          runningMode: "VIDEO",
+          numHands: 2,
+          minHandDetectionConfidence: 0.6,
+          minTrackingConfidence: 0.5,
+        });
+      } else if (typeof __STARLIT_GIFT_EMBEDDED__ === "undefined" || !__STARLIT_GIFT_EMBEDDED__) {
+        const vision = await import(`${moduleRelativeUrl("../vendor/mediapipe")}/vision_bundle.mjs`);
+        ({ HandLandmarker } = vision);
+        files = await vision.FilesetResolver.forVisionTasks(`${moduleRelativeUrl("../vendor/mediapipe")}/wasm`);
+        options = (delegate) => ({
+          baseOptions: { modelAssetPath: moduleRelativeUrl("../models/hand_landmarker.task"), delegate },
+          runningMode: "VIDEO",
+          numHands: 2,
+          minHandDetectionConfidence: 0.6,
+          minTrackingConfidence: 0.5,
+        });
+      } else {
+        throw new Error("Embedded gift runtime is missing: cannot start hand tracking.");
+      }
       try {
         landmarker = await HandLandmarker.createFromOptions(files, options("GPU"));
       } catch {

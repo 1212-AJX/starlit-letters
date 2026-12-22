@@ -8,7 +8,7 @@
 import { chromium } from "playwright-core";
 import { mkdirSync, writeFileSync, statSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const base = (process.env.QA_URL || "http://127.0.0.1:4173").replace(/\/$/, "");
@@ -605,6 +605,8 @@ await page.waitForTimeout(250);
 await page.setInputFiles("#inputPhotos", fixture);
 await page.waitForFunction(() => window.__starlit.photos.length === 1 && !window.__starlit.photos[0].demo, null, { timeout: 15000 });
 check("uploading a photo replaces the demo set", await page.evaluate(() => window.__starlit.photos.length === 1));
+const advice = await page.locator(".upload-advice").textContent();
+check("the photo panel explains the ten-photo recommendation and the 24-photo export tradeoff", advice.includes("建议选 10 张") && advice.includes("最多 24 张") && advice.includes("全部都会展示") && advice.includes("文件越大"), advice);
 await page.click("#btnStudio");
 await page.waitForFunction(() => !document.querySelector("#panel").classList.contains("closed"));
 await page.waitForSelector("#memoryManagerGrid .xw-memory-card");
@@ -682,14 +684,14 @@ await page.waitForTimeout(250);
 const deliver = join(artifacts, "deliverables");
 mkdirSync(deliver, { recursive: true });
 async function exportOne(selector, filename, kind) {
-  const p = page.waitForEvent("download", { timeout: 50000 });
+  const p = page.waitForEvent("download", { timeout: kind === "film" ? 90000 : 50000 });
   await page.click(selector);
   const d = await p;
   const target = join(deliver, filename);
   await d.saveAs(target);
   await page.waitForFunction((k) => {
     const box = document.querySelector("#exportResult");
-    return box && !box.hidden && (k === "image" ? !!box.querySelector("img") : !!box.querySelector("video"));
+    return box && !box.hidden && (k === "image" ? !!box.querySelector("img") : k === "gift" ? !!box.querySelector(".xw-gift-result__open") : !!box.querySelector("video"));
   }, kind, { timeout: 10000 });
   return { target, bytes: statSync(target).size };
 }
@@ -702,10 +704,17 @@ await page.screenshot({ path: join(shots, "09-postcard-result-1440.png") });
 const postcardP = await exportOne('[data-export="postcard-portrait"]', "星愿来信-明信片-竖版.png", "image");
 check("portrait postcard downloads", postcardP.bytes > 350000, `${postcardP.bytes} bytes`);
 const filmL = await exportOne('[data-export="film-landscape"]', "星愿来信-星动短片-横版.mp4", "video");
-check("landscape starfilm downloads", filmL.bytes > 1000000, `${filmL.bytes} bytes`);
+const filmLStatus = await page.locator("#exportStatus").innerText();
+const filmLDone = await page.locator("#exportResult .xw-export-done").innerText();
+check("landscape starfilm downloads with all ten photos, a longer runtime and a 1080p soundtrack", filmL.bytes > 1000000 && /21\.5 秒/.test(filmLStatus) && /10 张回忆/.test(filmLDone), `${filmL.bytes} bytes · ${filmLStatus} · ${filmLDone}`);
 await page.screenshot({ path: join(shots, "10-starfilm-result-1440.png") });
 const filmP = await exportOne('[data-export="film-portrait"]', "星愿来信-星动短片-竖版.mp4", "video");
-check("portrait starfilm downloads", filmP.bytes > 500000, `${filmP.bytes} bytes`);
+const filmPStatus = await page.locator("#exportStatus").innerText();
+const filmPDone = await page.locator("#exportResult .xw-export-done").innerText();
+check("portrait starfilm downloads with all ten photos, a longer runtime and a 1080p soundtrack", filmP.bytes > 500000 && /21\.5 秒/.test(filmPStatus) && /10 张回忆/.test(filmPDone), `${filmP.bytes} bytes · ${filmPStatus} · ${filmPDone}`);
+const gift = await exportOne('[data-export="gift-html"]', "星愿来信-回忆礼物.html", "gift");
+check("the self-contained HTML memory gift downloads from the keep-the-night panel", gift.bytes > 20000000, `${gift.bytes} bytes`);
+await page.screenshot({ path: join(shots, "10b-gift-result-1440.png") });
 await page.keyboard.press("Escape");
 await page.waitForTimeout(250);
 check("the export flow leaves the renderer in a live state", await page.evaluate(() => !window.__starlit.state.exporting && !window.__starlit.state.film && window.__starlit.renderer.domElement.width >= innerWidth));
@@ -963,6 +972,77 @@ await camPage.waitForFunction(() => window.__starlit.tracker === null, null, { t
 const camOff = await camPage.evaluate(() => ({ hidden: document.querySelector("#cam").hidden, label: document.querySelector("#btnCam").textContent.trim(), cursorOn: document.querySelector("#handCursor").classList.contains("on") }));
 check("turning gestures off releases the camera and cleans the tracker", camOff.hidden && !camOff.cursorOn, JSON.stringify(camOff));
 check("camera lifecycle produces no runtime errors", camErrors.length === 0, camErrors.slice(0, 2).join(" | "));
+
+// ── the exported memory gift, opened straight from disk (file://), offline ────
+const giftErrors = [];
+const giftExternal = [];
+const giftPage = await camBrowser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+giftPage.on("pageerror", (e) => giftErrors.push("pageerror: " + e.message));
+giftPage.on("console", (m) => { if (m.type() === "error") giftErrors.push("console: " + m.text()); });
+giftPage.on("request", (r) => { if (!/^(file:|data:|blob:|about:)/.test(r.url())) giftExternal.push(r.url()); });
+await giftPage.goto(`${pathToFileURL(gift.target).href}?debug=1&skipintro=1&qa=gift`, { waitUntil: "load", timeout: 30000 });
+await giftPage.waitForFunction(() => window.__starlit && window.__STARLIT_GIFT_BOOT__?.phase === "ready" && document.body.classList.contains("is-ready"), null, { timeout: 40000 });
+await giftPage.waitForTimeout(500);
+const giftBoot = await giftPage.evaluate(() => ({ phase: window.__STARLIT_GIFT_BOOT__.phase, schema: window.__STARLIT_GIFT_BOOT__.schema, error: window.__STARLIT_GIFT_BOOT__.error, appLoaded: window.__STARLIT_GIFT_BOOT__.appLoaded, visionReady: window.__STARLIT_GIFT_BOOT__.visionReady, photos: window.__starlit.photos.length, demons: window.__starlit.photos.filter((p) => p.demo).length, giftClass: document.body.classList.contains("gift-mode") }));
+check("the exported HTML memory gift boots straight from disk with its photos and embedded gesture runtime", giftBoot.phase === "ready" && !giftBoot.error && giftBoot.appLoaded && giftBoot.visionReady && giftBoot.photos === 10 && giftBoot.giftClass, JSON.stringify(giftBoot));
+if (!(await giftPage.evaluate(() => document.querySelector("#panel").classList.contains("open")))) await giftPage.click("#btnPanel");
+await giftPage.waitForTimeout(350);
+const giftSurface = await giftPage.evaluate(() => {
+  const visible = (sel) => { const e = document.querySelector(sel); return !!e && !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length); };
+  const absent = (sel) => !document.querySelector(sel);
+  return {
+    removed: absent(".upload-zone") && absent("#inputPhotos") && absent("#btnClear") && absent("#btnWish") && absent("#btnPostcard") && absent('label[for="inputMusic"]') && absent('[data-section="export"]'),
+    modalHidden: !visible("#exportModal") && !visible("#wishModal"),
+    kept: visible("#btnRandom") && visible("#btnBack") && visible("#btnStudio") && visible("#btnPanel") && visible("#btnPlay") && visible("#btnTree") && visible("#qualitySelect") && visible("#autoRotateToggle") && visible("#btnCam"),
+    editables: document.querySelectorAll("[contenteditable]").length,
+    note: document.querySelector("#secPhotos")?.closest("section")?.querySelector(".note")?.textContent || "",
+  };
+});
+check("the HTML gift is read-only: upload, new-wish, editing and export controls vanish while viewing, music and settings remain", giftSurface.removed && giftSurface.modalHidden && giftSurface.kept && giftSurface.editables === 0 && /只读/.test(giftSurface.note), JSON.stringify(giftSurface));
+const giftReview = await giftPage.evaluate(async () => {
+  const s = window.__starlit;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  s.focusPhoto(s.photos[0]); await wait(650);
+  const opened = { focused: s.state.focused === s.photos[0], dock: !document.querySelector("#photoDock").hidden, caption: document.querySelector("#photoDockCaption").textContent };
+  document.querySelector("#photoNext").click(); await wait(800);
+  const next = s.photos.indexOf(s.state.focused);
+  document.querySelector("#photoClose").click(); await wait(800);
+  const closed = s.state.focused === null;
+  const before = s.wishes.length; const beforeSnapshot = s.wishes.map((w) => w.text).join("|");
+  s.openWishDialog(); await wait(250);
+  const readerOpen = document.querySelector("#wishReaderModal").classList.contains("open");
+  const readerText = document.querySelector("#wishReaderText").textContent;
+  document.querySelector("#wishForm")?.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+  const readOnly = s.wishes.length === before && s.wishes.map((w) => w.text).join("|") === beforeSnapshot;
+  document.querySelector("#wishReaderModal [data-xw-close]")?.click(); await wait(200);
+  return { opened, next, closed, readerOpen, readerText, readOnly };
+});
+await giftPage.evaluate(() => { document.querySelector("#wishReaderModal.open [data-xw-close]")?.click(); });
+await giftPage.waitForTimeout(250);
+if (!(await giftPage.evaluate(() => document.querySelector("#panel").classList.contains("open")))) await giftPage.click("#btnPanel");
+await giftPage.waitForTimeout(300);
+await giftPage.click("#btnRandom"); await giftPage.waitForTimeout(1000);
+const randomFocused = await giftPage.evaluate(() => !!window.__starlit.state.focused);
+await giftPage.click("#btnBack"); await giftPage.waitForTimeout(800);
+const randomBack = await giftPage.evaluate(() => window.__starlit.state.focused === null);
+check("the recipient can still pull out a photo, flip to the next, put it back and read existing wishes without changing them", giftReview.opened.focused && giftReview.opened.dock && giftReview.next === 1 && giftReview.closed && randomFocused && randomBack && giftReview.readerOpen && giftReview.readerText.length > 0 && giftReview.readOnly, JSON.stringify({ ...giftReview, randomFocused, randomBack }));
+await giftPage.evaluate(() => { document.querySelector("#wishReaderModal.open [data-xw-close]")?.click(); if (!document.querySelector("#panel").classList.contains("open")) document.querySelector("#btnPanel").click(); });
+await giftPage.waitForTimeout(250);
+await giftPage.click("#btnPlay");
+await giftPage.waitForFunction(() => window.__starlit.music.playing, null, { timeout: 10000 });
+const giftMusic = await giftPage.evaluate(() => ({ playing: window.__starlit.music.playing, mode: window.__starlit.music.mode, ctx: window.__starlit.music.ctx?.state, track: document.querySelector("#trackName").textContent }));
+check("the embedded original music box and sound effects play in the offline HTML gift", giftMusic.playing && giftMusic.mode === "synth" && giftMusic.ctx === "running" && giftMusic.track.length > 0, JSON.stringify(giftMusic));
+await giftPage.click("#btnPlay"); await giftPage.waitForTimeout(200);
+await giftPage.locator("#btnCam").scrollIntoViewIfNeeded();
+await giftPage.click("#btnCam");
+await giftPage.waitForFunction(() => window.__starlit.tracker?.running && document.querySelector("#camStatus").textContent.includes("已就绪"), null, { timeout: 40000 });
+const giftCam = await giftPage.evaluate(() => ({ running: !!window.__starlit.tracker?.running, videoW: document.querySelector("#camVideo").videoWidth, status: document.querySelector("#camStatus").textContent, embedded: !!window.__STARLIT_GIFT_RUNTIME__?.wasmFileset?.wasmBinaryPath?.startsWith("blob:") }));
+check("the offline gift loads its embedded gesture model and camera only after the recipient opts in", giftCam.running && giftCam.videoW > 0 && giftCam.embedded, JSON.stringify(giftCam));
+await giftPage.locator("#btnCam").scrollIntoViewIfNeeded();
+await giftPage.click("#btnCam");
+await giftPage.waitForFunction(() => window.__starlit.tracker === null, null, { timeout: 10000 });
+await giftPage.screenshot({ path: join(shots, "18-gift-offline-1440.png") });
+check("the complete file:// gift journey makes zero external requests and no runtime errors", giftExternal.length === 0 && giftErrors.length === 0, JSON.stringify({ external: giftExternal.slice(0, 2), errors: giftErrors.slice(0, 2) }));
 await camBrowser.close();
 
 await browser.close();
@@ -979,6 +1059,7 @@ const report = {
   introErrors,
   calmErrors,
   camErrors,
+  giftErrors,
   artifacts: { screenshots: shots, downloads: join(artifacts, "deliverables") },
 };
 writeFileSync(join(artifacts, "qa-report.json"), JSON.stringify(report, null, 2));

@@ -220,7 +220,7 @@ ul, ol { list-style: none; }
   gap: 8px;
   margin-top: 1px;
   font-family: var(--font-latin);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.4;
   letter-spacing: 0.26em;
@@ -949,6 +949,13 @@ ul, ol { list-style: none; }
 .note-row { display: flex; align-items: flex-start; gap: 7px; margin-top: 10px; }
 .note-row > svg { width: 13px; height: 13px; flex: none; margin-top: 4px; fill: none; stroke: rgba(141, 189, 213, 0.62); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .note-row .note { margin-top: 0; }
+.upload-advice {
+  margin: 11px 2px 1px;
+  font-size: 11px;
+  line-height: 1.65;
+  letter-spacing: 0.02em;
+  color: rgba(239, 245, 241, 0.54);
+}
 .status { margin-top: 8px; min-height: 1.4em; font-size: 11.5px; line-height: 1.55; letter-spacing: 0.03em; color: var(--candle); }
 .status:empty { display: none; }
 .sublabel { margin-top: 1px; font-size: 11.5px; line-height: 1.6; letter-spacing: 0.04em; color: rgba(239, 245, 241, 0.54); }

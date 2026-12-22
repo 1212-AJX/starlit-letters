@@ -34,6 +34,7 @@
 | MediaPipe Hand Landmarker 模型（`hand_landmarker.task`） | `models/hand_landmarker.task` | 由上游随仓分发 | Apache License 2.0，Google LLC；模型卡见 MediaPipe 文档 |
 | Great Vibes | `fonts/` | 上游随仓字体 | SIL Open Font License 1.1，Copyright © TypeSETit |
 | Cormorant Garamond（含斜体） | `fonts/` | 上游随仓字体 | SIL Open Font License 1.1，Copyright © Christian Thalmann / Catharsis Fonts |
+| esbuild（仅开发构建工具，不进入日常站点；用于生成 `js/gift-runtime.bundle.js`） | `package.json` devDependencies；npm 安装 | `^0.28.2` | MIT，Copyright © 2020 Evan Wallace；许可随 npm 包分发。生成的礼物运行时头部保留 Three.js/MediaPipe 许可声明 |
 
 - 以上库和字体随站点本地分发，运行时不需要连接任何 CDN。
 - Apache 2.0 全文：<https://www.apache.org/licenses/LICENSE-2.0>；SIL OFL 1.1 全文：<https://openfontlicense.org/open-font-license-official-text/>。
@@ -50,6 +51,7 @@
 - v1.1 新增（全部原创、无外部素材）：`js/entrance.js` 的流星／霜晶星盘／螺旋光带／树顶绽放程序化入场 VFX；`js/ornament-kit.js` 的实例化清漆玻璃球、立体爱心、缎面蝴蝶结与程序化光晕；`js/meteor-field.js` 的相机空间远景流星池；`js/app.js` 的冷杉绿／宝石色配色、四角星芒与光斑粒子层、金环照片星泡和散开冲击环。
 - 用户提供的新参考仅用于理解“更复杂的珠宝树、暖金多彩星海、流星霜晶入场”的风格目标；没有下载或复制其中的视频、图片、音乐、字体、代码或专属符号。
 - v1.2 新增（在本项目内原创实现）：`js/valley-sky.js` 的 Canvas2D 冬夜长卷与动态极光帘；`js/winter-fauna.js` 的原创小鹿与暖窗木屋；`js/gift-ribbon.js` 的永久香槟金刺绣缎带；`js/sky-fireworks.js` 的四花型烟花；`js/star-snowfall.js` 的雪晶／五角星徽记与散开星雪流；`js/app.js` 的 8 颗可点按/拖拽的互动星屑与分层染色 shader。
+- v1.4 新增（本项目原创）：`js/gift-export.js` 的纯本地自包含 HTML 打包器与数据转义/内联字体/映射实现；`js/gift-entry.js` 离线礼物入口；`js/film-showcase.js` 的短片逐张照片时间线、姿态与 Canvas2D 纸卡排版；对应 gift-export/film-showcase 测试。用户上传的本地音乐仅在用户主动导出且该曲为当前曲时写入其私人 HTML 文件，不进入仓库、不上传服务端。
 
 ## 4. 许可提示
 

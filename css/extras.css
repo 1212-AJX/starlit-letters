@@ -679,6 +679,62 @@ body[data-scene="galaxy"] .countdown { text-shadow: 0 2px 16px rgba(4, 8, 21, 0.
     background: radial-gradient(ellipse at 42% 54%, rgba(4, 8, 21, 0.76) 0%, rgba(4, 8, 21, 0.45) 42%, rgba(4, 8, 21, 0) 78%);
   }
 }
+
+/* v1.4 — recipient gift: view-only keepsake chrome. Creation/management
+   controls are removed in gift mode; viewing, gestures, music and scene
+   preferences keep their normal styles. */
+body.gift-mode .upload-zone,
+body.gift-mode #btnClear,
+body.gift-mode #memoryManager,
+body.gift-mode label[for="inputMusic"],
+body.gift-mode #btnWish,
+body.gift-mode #btnPostcard,
+body.gift-mode [data-section="export"],
+body.gift-mode #exportModal,
+body.gift-mode #wishModal,
+body.gift-mode .dock-rule { display: none !important; }
+body.gift-mode [contenteditable] { pointer-events: none; }
+body.gift-mode .brand__pen { display: none; }
+body.gift-mode #titleBlock::before { content: none !important; display: none !important; }
+.xw-export-card--gift {
+  grid-column: 1 / -1;
+  background: linear-gradient(135deg, rgba(255, 247, 229, 0.96), rgba(248, 232, 197, 0.92));
+  border-color: rgba(174, 129, 67, 0.45);
+}
+.xw-export-card--gift .xw-export-card__mark { color: #865632; background: rgba(181, 132, 67, 0.14); }
+.xw-gift-result {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 13px 15px;
+  border: 1px solid rgba(181, 132, 67, 0.34);
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(255, 247, 229, 0.84), rgba(244, 226, 188, 0.62));
+  color: #3d2e23;
+}
+.xw-gift-result__seal {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  color: #fff4d4;
+  background: radial-gradient(circle at 35% 30%, #e48c49, #a33e4d 78%);
+  box-shadow: 0 3px 8px rgba(94, 45, 35, 0.22);
+}
+.xw-gift-result__copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.xw-gift-result__copy b { font-size: 14px; letter-spacing: 0.03em; }
+.xw-gift-result__copy small { font-size: 11.5px; color: rgba(54, 42, 31, 0.68); line-height: 1.5; }
+.xw-gift-result__open {
+  align-self: flex-start;
+  margin-top: 3px;
+  color: #8c4e2d;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   body[data-scene="galaxy"] .title-block::after { transition: none; }
 }

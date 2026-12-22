@@ -20,6 +20,16 @@ import { createStarSnowfall } from "./star-snowfall.js";
 import { createPinchFocusState, stepPinchFocus } from "./gesture-focus.js";
 import { buildBoughField, boughCountForTier } from "./fir-boughs.js";
 import { createStarAltar } from "./star-altar.js";
+import { packGiftHtml } from "./gift-export.js";
+import {
+  createFilmSchedule,
+  durationForPhotoCount,
+  filmClock,
+  filmBeatAt,
+  isShowcaseTime,
+  showcasePhotoIndex,
+  drawPhotoShowcase,
+} from "./film-showcase.js";
 
 // ─────────────────────────────────────────────────────────────
 // 星愿来信 · Starlit Letters
@@ -34,6 +44,12 @@ const clamp = THREE.MathUtils.clamp;
 const lerp = THREE.MathUtils.lerp;
 const TAU = Math.PI * 2;
 const params = new URLSearchParams(location.search);
+// A self-contained HTML gift boots this same app with its frozen, read-only
+// payload already present. The normal site never defines this global.
+const GIFT = globalThis.__STARLIT_GIFT__ && typeof globalThis.__STARLIT_GIFT__ === "object" ? globalThis.__STARLIT_GIFT__ : null;
+const giftMode = !!GIFT;
+const giftPrefs = (GIFT && GIFT.prefs && typeof GIFT.prefs === "object") ? GIFT.prefs : {};
+if (giftMode) document.body.classList.add("gift-mode");
 const prefersReduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const coarse = matchMedia("(pointer: coarse)").matches;
 const mobileAtBoot = coarse || innerWidth < 760;
@@ -117,7 +133,7 @@ const stardustView = {
 };
 function loadStardustDrops() {
   try {
-    const raw = JSON.parse(localStorage.getItem(STARDUST_KEY) || "[]");
+    const raw = giftMode ? (Array.isArray(GIFT.stardustDrops) ? GIFT.stardustDrops : []) : JSON.parse(localStorage.getItem(STARDUST_KEY) || "[]");
     if (!Array.isArray(raw)) return [];
     return raw
       .filter((d) => d && stardustColorById.has(d.id) && Number.isFinite(d.y))
@@ -132,19 +148,20 @@ const introInitiallyWanted = !(
   params.has("skipintro") ||
   params.has("clean") ||
   prefersReduced() ||
-  (sessionStorage.getItem("xw-intro-seen") === "1" && !params.has("intro"))
+  (!giftMode && sessionStorage.getItem("xw-intro-seen") === "1" && !params.has("intro"))
 );
 
-let qualityMode = localStorage.getItem("xw-quality") || "auto";
+let qualityMode = giftMode ? (["auto", "high", "balanced", "low"].includes(giftPrefs.quality) ? giftPrefs.quality : "auto") : (localStorage.getItem("xw-quality") || "auto");
 let activeTierName = qualityMode === "auto" ? (mobileAtBoot ? "balanced" : "high") : qualityMode;
 if (!QUALITY[activeTierName]) activeTierName = mobileAtBoot ? "balanced" : "high";
 if (prefersReduced()) activeTierName = activeTierName === "high" ? "balanced" : activeTierName;
 let activeTier = QUALITY[activeTierName];
 let autoDprScale = 1;
 
+const bootMode = giftMode ? (giftPrefs.mode === "galaxy" ? "galaxy" : "tree") : (params.get("mode") === "galaxy" ? "galaxy" : "tree");
 const state = {
-  mode: params.get("mode") === "galaxy" ? "galaxy" : "tree",
-  mix: params.get("mode") === "galaxy" ? 1 : 0,
+  mode: bootMode,
+  mix: bootMode === "galaxy" ? 1 : 0,
   intro: introInitiallyWanted ? 0 : 1,
   introElapsed: introInitiallyWanted ? 0 : INTRO_TIMELINE.duration,
   forceIntro: false,
@@ -164,13 +181,13 @@ const state = {
   modal: null,
   film: null,
   exporting: false,
-  autoRotate: localStorage.getItem("xw-autorotate") !== "0" && !prefersReduced(),
+  autoRotate: (giftMode ? giftPrefs.autoRotate !== false : localStorage.getItem("xw-autorotate") !== "0") && !prefersReduced(),
   qualityNoticeShown: false,
   wishBurstAt: 0,
   filmWish: 0,
   beat: 0,
   scatterPulse: 0,
-  lastModeForPulse: params.get("mode") === "galaxy" ? "galaxy" : "tree",
+  lastModeForPulse: bootMode,
   uiClean: false,
   lastFocus: null,
 };
@@ -1759,6 +1776,7 @@ const dateCaption = (ms) => {
 };
 
 async function addFiles(fileList) {
+  if (giftMode) return;
   const all = [...fileList];
   const images = all.filter((f) => f.type.startsWith("image/"));
   const ignored = all.length - images.length;
@@ -1819,7 +1837,42 @@ async function addFiles(fileList) {
   updatePhotoCount();
 }
 
+function giftDataUrlBlob(dataUrl) {
+  const comma = String(dataUrl || "").indexOf(",");
+  if (comma < 0) throw new Error("缺少照片数据");
+  const header = dataUrl.slice(5, comma);
+  if (!/^image\/(jpeg|png|webp);base64$/i.test(header)) throw new Error("不支持的嵌入照片类型");
+  const binary = atob(dataUrl.slice(comma + 1));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new Blob([bytes], { type: header.split(";")[0] });
+}
+async function restoreGiftPhotos() {
+  // The exported gift carries its memory images inside the HTML. It never
+  // reads the recipient's IndexedDB and never writes to it.
+  const embedded = Array.isArray(GIFT?.photos) ? GIFT.photos.slice(0, MAX_PHOTOS) : [];
+  for (const item of embedded) {
+    if (!item || typeof item.dataUrl !== "string") continue;
+    try {
+      const blob = giftDataUrlBlob(item.dataUrl);
+      photos.push(new Photo(await toBitmap(blob), {
+        caption: String(item.caption ?? "").slice(0, 28),
+        date: String(item.date ?? "").slice(0, 24),
+        alt: String(item.alt ?? "").slice(0, 120),
+        id: item.id == null ? null : String(item.id),
+        demo: !!item.demo,
+        blob: item.demo ? null : blob,
+        added: Date.now(),
+      }));
+    } catch (err) {
+      console.warn("Could not restore a photo packed in this gift", err);
+    }
+  }
+  if (!photos.length) showDemo();
+  else layoutPhotos();
+}
 async function restorePhotos() {
+  if (giftMode) return restoreGiftPhotos();
   let rows = [];
   try {
     rows = await loadPhotos();
@@ -1938,6 +1991,7 @@ function ensureMemoryManager() {
   });
 }
 function renderMemoryManager() {
+  if (giftMode) return;
   ensureMemoryManager();
   const grid = $("memoryManagerGrid");
   if (!grid) return;
@@ -1997,6 +2051,19 @@ let wishStarTexture = null;
 
 function loadWishes() {
   try {
+    if (giftMode) {
+      const embedded = Array.isArray(GIFT.wishes) ? GIFT.wishes : [];
+      const clean = embedded
+        .filter((w) => w && typeof w.text === "string" && w.text.trim())
+        .slice(0, MAX_WISHES)
+        .map((w, i) => ({
+          id: String(w.id || `gift-wish-${i}`),
+          text: w.text.trim().slice(0, 60),
+          createdAt: Number(w.createdAt) || Date.now(),
+          demo: !!w.demo,
+        }));
+      return clean.length ? clean : DEFAULT_WISHES.map((w) => ({ ...w }));
+    }
     const raw = localStorage.getItem(WISH_KEY);
     if (!raw) return DEFAULT_WISHES.map((w) => ({ ...w }));
     const arr = JSON.parse(raw);
@@ -2016,6 +2083,7 @@ function loadWishes() {
   }
 }
 function saveWishes() {
+  if (giftMode) return;
   try {
     localStorage.setItem(WISH_KEY, JSON.stringify(wishes));
   } catch {
@@ -2180,6 +2248,7 @@ function renderWishList() {
   setText($("wishCountLabel"), wishes.length ? `${wishes.length} 颗愿星亮着` : "");
 }
 function removeWish(id) {
+  if (giftMode) return;
   const i = wishes.findIndex((w) => w.id === id);
   if (i < 0) return;
   wishes.splice(i, 1);
@@ -2190,6 +2259,7 @@ function removeWish(id) {
   toast("这颗愿望星已经轻轻取下");
 }
 function submitWish() {
+  if (giftMode) return;
   const field = $("wishText");
   const err = $("wishError");
   if (!field) return;
@@ -2270,16 +2340,17 @@ function injectDynamicUi() {
     '    <button class="modal__close" type="button" data-xw-close aria-label="关闭保存面板">×</button>',
     '    <p class="modal__eyebrow">KEEP THE NIGHT</p>',
     '    <h2 class="modal__title" id="exportTitle">把这一晚，寄给想念的人</h2>',
-    '    <p class="modal__lead">明信片是一张干净的高清图；星动短片会自动完成聚树、散星河、再回到树梢许愿，并带上原创配乐。</p>',
+    '    <p class="modal__lead">明信片是一张干净的高清图；星动短片会聚树、散成星河，再让每一张回忆逐张飞到眼前，最后回到树梢许愿。HTML 回忆页把这一整夜装进一个可离线分享的文件。</p>',
     '    <div class="xw-export-grid">',
     '      <button class="xw-export-card" type="button" data-export="postcard-landscape"><span class="xw-export-card__mark">A</span><b>明信片 · 横版</b><small>2400 × 1500 · PNG</small></button>',
     '      <button class="xw-export-card" type="button" data-export="postcard-portrait"><span class="xw-export-card__mark">B</span><b>明信片 · 竖版</b><small>1350 × 1688 · PNG</small></button>',
-    '      <button class="xw-export-card" type="button" data-export="film-landscape"><span class="xw-export-card__mark">C</span><b>星动短片 · 横版</b><small>10 秒 · 1080p · 带配乐</small></button>',
-    '      <button class="xw-export-card" type="button" data-export="film-portrait"><span class="xw-export-card__mark">D</span><b>星动短片 · 竖版</b><small>10 秒 · 1080p · 带配乐</small></button>',
+    '      <button class="xw-export-card" type="button" data-export="film-landscape"><span class="xw-export-card__mark">C</span><b>星动短片 · 横版</b><small data-film-meta>全部回忆逐张入镜 · 1080p · 带配乐</small></button>',
+    '      <button class="xw-export-card" type="button" data-export="film-portrait"><span class="xw-export-card__mark">D</span><b>星动短片 · 竖版</b><small data-film-meta>全部回忆逐张入镜 · 1080p · 带配乐</small></button>',
+    '      <button class="xw-export-card xw-export-card--gift" type="button" data-export="gift-html"><span class="xw-export-card__mark">✦</span><b>HTML · 回忆礼物页</b><small>单个离线文件 · 只读回忆与手势 · 保留音乐和场景偏好</small></button>',
     '    </div>',
     '    <div class="xw-export-progress" id="exportProgress" hidden><div class="xw-export-bar"><i id="exportBar"></i></div><p id="exportStatus" role="status" aria-live="polite"></p></div>',
     '    <div class="xw-export-result" id="exportResult" hidden></div>',
-    '    <p class="xw-export-foot">一切都在你的浏览器里完成。照片与愿望不会上传到任何服务器。</p>',
+    '    <p class="xw-export-foot">一切都在你的浏览器里完成。照片、愿望与音乐不会上传到任何服务器。</p>',
     '  </div>',
     '</div>',
     '<div class="modal" id="confirmModal" aria-hidden="true">',
@@ -2753,6 +2824,7 @@ function bindDynamicUi() {
     }
     const wishDel = e.target.closest("[data-wish-delete]");
     if (wishDel) {
+      if (giftMode) return;
       const id = wishDel.dataset.wishDelete;
       const now = performance.now();
       if (wishDel.dataset.confirm === "1" && now - Number(wishDel.dataset.at || 0) < 3200) {
@@ -3052,6 +3124,15 @@ function setupInlineText() {
   for (const [id, key, fallback, max] of pairs) {
     const el = $(id);
     if (!el) continue;
+    if (giftMode) {
+      const frozen = GIFT.copy && typeof GIFT.copy[id] === "string" ? GIFT.copy[id] : "";
+      safeSetText(el, frozen || fallback, max);
+      el.removeAttribute("contenteditable");
+      el.removeAttribute("spellcheck");
+      el.removeAttribute("role");
+      el.removeAttribute("aria-label");
+      continue;
+    }
     el.textContent = localStorage.getItem(key) || fallback;
     el.setAttribute("contenteditable", "plaintext-only");
     el.setAttribute("spellcheck", "false");
@@ -3492,6 +3573,32 @@ function latestUserWish() {
   return [...wishes].reverse().find((w) => !w.demo) || null;
 }
 
+// The recipient's gift keeps the stage, gesture controls, music, viewing and
+// experience preferences. Only creation/management affordances are removed;
+// the action guards above enforce the same boundary for keyboard shortcuts.
+function applyGiftModeUi() {
+  if (!giftMode) return;
+  document.body.classList.add("gift-mode");
+  $("inputPhotos")?.closest(".upload-zone")?.remove();
+  document.querySelector(".upload-advice")?.remove();
+  $("btnClear")?.remove();
+  document.querySelector('label[for="inputMusic"]')?.remove();
+  $("btnWish")?.remove();
+  $("btnPostcard")?.remove();
+  document.querySelector('[data-section="export"]')?.remove();
+  document.querySelectorAll(".dock-rule").forEach((el) => el.remove());
+  const note = document.querySelector('[data-section="memories"] .note');
+  if (note) {
+    note.textContent = t("giftPhotoNote");
+    note.dataset.i18n = "giftPhotoNote";
+  }
+  const studio = $("btnStudio");
+  if (studio) {
+    studio.title = getLang() === "en" ? "View memories" : "翻看回忆";
+    studio.setAttribute("aria-label", studio.title);
+  }
+}
+
 // Render the live page into an arbitrary aspect ratio for export, then put
 // everything back exactly as it was. The main view is shifted with a camera
 // view offset (not a moved orbit pivot), so the tree can sit right of the
@@ -3568,7 +3675,81 @@ async function exportPostcard(format) {
 }
 
 // ─────────────────────────────────────────────────────────────
-// 10-second starfilm (real WebGL frames + original score)
+// v1.4 gift payload — the recipient gets a frozen, self-contained copy
+// ─────────────────────────────────────────────────────────────
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(reader.error || new Error("无法读取媒体文件"));
+    reader.readAsDataURL(blob);
+  });
+}
+async function giftPhotoDataUrl(photo) {
+  if (!photo) throw new Error("照片不存在");
+  // Uploaded photos already keep their compact JPEG blob (max 1600px).
+  if (photo.blob instanceof Blob) return blobToDataUrl(photo.blob.type ? photo.blob : new Blob([photo.blob], { type: "image/jpeg" }));
+  const source = photo.source;
+  if (source && typeof source.toDataURL === "function") return source.toDataURL("image/jpeg", 0.9);
+  const sw = source?.width || source?.naturalWidth || 640;
+  const sh = source?.height || source?.naturalHeight || 480;
+  const k = Math.min(1, 1600 / Math.max(sw, sh));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(sw * k));
+  c.height = Math.max(1, Math.round(sh * k));
+  c.getContext("2d").drawImage(source, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.9);
+}
+async function collectGiftPayload(onProgress = null) {
+  if (giftMode) throw new Error("回忆礼物页是只读的，不能再寄出一次");
+  // Commit a caption that is still focused in the album before snapshotting.
+  if (document.activeElement && typeof document.activeElement.blur === "function") document.activeElement.blur();
+  const snapshotPhotos = photos.slice(0, MAX_PHOTOS);
+  const frozenPhotos = [];
+  for (let i = 0; i < snapshotPhotos.length; i++) {
+    const p = snapshotPhotos[i];
+    onProgress?.(24 + Math.round((i / Math.max(1, snapshotPhotos.length)) * 38), `正在封存第 ${i + 1} / ${snapshotPhotos.length} 张回忆…`);
+    frozenPhotos.push({
+      id: p.id == null ? null : String(p.id),
+      caption: String(p.caption || "").slice(0, 28),
+      date: String(p.date || "").slice(0, 24),
+      alt: String(p.alt || p.caption || "回忆照片").slice(0, 120),
+      demo: !!p.demo,
+      dataUrl: await giftPhotoDataUrl(p),
+    });
+  }
+  const musicSnapshot = { mode: "synth" };
+  if (music.mode === "file" && (music.fileBlob instanceof Blob || music.objectUrl)) {
+    onProgress?.(68, "正在把这首属于你的音乐装进礼物…");
+    const blob = music.fileBlob instanceof Blob ? music.fileBlob : await (await fetch(music.objectUrl)).blob();
+    const dataUrl = await blobToDataUrl(blob);
+    musicSnapshot.mode = "file";
+    musicSnapshot.dataBase64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
+    musicSnapshot.mime = blob.type || "audio/mpeg";
+    musicSnapshot.name = String(music.trackName || blob.name || "my music").replace(/\.[^.]+$/, "");
+  }
+  return {
+    schema: "starlit-gift/1",
+    appVersion: "1.4.0",
+    createdAt: new Date().toISOString(),
+    lang: getLang() === "en" ? "en" : "zh",
+    copy: currentCopy(),
+    wishes: wishes.slice(0, MAX_WISHES).map((w) => ({ id: String(w.id), text: String(w.text).slice(0, 60), createdAt: Number(w.createdAt) || Date.now(), demo: !!w.demo })),
+    photos: frozenPhotos,
+    stardustDrops: stardustDrops.map((d) => ({ id: d.id, y: Number(d.y.toFixed(3)) })),
+    prefs: {
+      quality: qualityMode,
+      autoRotate: !!state.autoRotate,
+      volume: clamp((Number($("volumeRange")?.value ?? 68) || 68) / 100, 0, 1),
+      mode: state.mode === "galaxy" ? "galaxy" : "tree",
+    },
+    music: musicSnapshot,
+  };
+}
+
+// ─────────────────────────────────────────────────────────────
+// Starfilm (real WebGL frames + original score). The original ten-second
+// story stays intact; every current memory now takes its own bow in front.
 // ─────────────────────────────────────────────────────────────
 const FILM_DURATION = 10;
 let filmSequence = null;
@@ -3603,7 +3784,7 @@ function resetExportResult() {
   box.hidden = true;
 }
 let exportUrls = [];
-function showExportPreview(kind, blob) {
+function showExportPreview(kind, blob, meta = {}) {
   const box = $("exportResult");
   if (!box) return;
   resetExportResult();
@@ -3632,17 +3813,70 @@ function showExportPreview(kind, blob) {
   }
   const note = document.createElement("p");
   note.className = "xw-export-done";
-  note.textContent = kind === "image" ? "明信片已经保存到下载文件夹，也可以在上方长按保存。" : "短片已经保存到下载文件夹。它只有 10 秒，刚好够说一句想你。";
+  note.textContent = kind === "image"
+    ? "明信片已经保存到下载文件夹，也可以在上方长按保存。"
+    : `短片已经保存到下载文件夹。${filmSeconds(meta.duration || FILM_DURATION)} 秒里，有你的 ${meta.photoCount ?? 0} 张回忆。`;
+  box.append(note);
+}
+function filmSeconds(seconds) {
+  const n = Number(seconds) || 0;
+  return Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : n.toFixed(1);
+}
+function showGiftExportPreview(result) {
+  const box = $("exportResult");
+  if (!box) return;
+  resetExportResult();
+  const url = URL.createObjectURL(result.blob);
+  exportUrls.push(url);
+  box.hidden = false;
+  const card = document.createElement("div");
+  card.className = "xw-gift-result";
+  const seal = document.createElement("span");
+  seal.className = "xw-gift-result__seal";
+  seal.setAttribute("aria-hidden", "true");
+  seal.textContent = "✦";
+  const copy = document.createElement("div");
+  copy.className = "xw-gift-result__copy";
+  const title = document.createElement("b");
+  title.textContent = "这一夜的礼物，已经封存好了";
+  const meta = document.createElement("small");
+  const mb = (result.bytes / (1024 * 1024)).toFixed(1);
+  meta.textContent = `${result.photoCount} 张回忆 · ${result.musicMode === "file" ? "内置你选的音乐" : "原创配乐与音效"} · 单个 HTML · ${mb} MB`;
+  const open = document.createElement("a");
+  open.href = url;
+  open.download = result.filename;
+  open.className = "xw-gift-result__open";
+  open.textContent = "在新窗口预览这份礼物";
+  copy.append(title, meta, open);
+  card.append(seal, copy);
+  box.append(card);
+  const note = document.createElement("p");
+  note.className = "xw-export-done";
+  note.textContent = "文件已保存到下载文件夹。它包含这份礼物里的照片、文字、愿望与音乐，可以离线打开；请只分享给想念的人。";
   box.append(note);
 }
 async function handleExportChoice(choice) {
+  if (giftMode) return;
   if (state.exporting) return;
   resetExportResult();
   setExportBusy(true);
+  const isGift = choice === "gift-html";
   const isFilm = choice.startsWith("film-");
   const portrait = choice.endsWith("portrait");
   try {
-    if (isFilm) {
+    if (isGift) {
+      setExportStatus("正在把回忆装进一个离线礼物页…", 6);
+      const payload = await collectGiftPayload((progress, message) => setExportStatus(message, progress));
+      const result = await packGiftHtml(payload, {
+        onProgress: (info) => {
+          if (typeof info === "number") setExportStatus("正在把星光、字体与音乐封进礼物…", info);
+          else if (info && typeof info === "object") setExportStatus(info.message || "正在把星光、字体与音乐封进礼物…", Number.isFinite(info.percent) ? info.percent : null);
+        },
+      });
+      setExportStatus("", null);
+      downloadBlob(result.blob, result.filename);
+      showGiftExportPreview(result);
+    } else if (isFilm) {
       await exportFilm(portrait ? "portrait" : "landscape");
     } else {
       setExportStatus("正在铺开信纸 · 绘制高清明信片…", 20);
@@ -3663,26 +3897,29 @@ async function handleExportChoice(choice) {
 function applyFilmTimeline(elapsed) {
   const f = filmSequence;
   if (!f) return;
-  // The camera is ours for ten seconds: slower in the tree, quicker in the galaxy.
-  if (elapsed < 2.35) {
+  // The original ten-second choreography runs on its own clock. During the
+  // photo parade it stays just before the galaxy beat, holding the tree calmly
+  // behind the foreground memories; afterwards the legacy clock resumes.
+  const t = filmClock(f.schedule, elapsed);
+  if (t < 2.35) {
     state.mode = "tree";
     controls.autoRotateSpeed = 0.48;
     state.filmWish = 0;
-  } else if (elapsed < 5.95) {
+  } else if (t < 5.95) {
     state.mode = "galaxy";
     controls.autoRotateSpeed = 0.28;
     state.filmWish = 0;
-  } else if (elapsed < 7.65) {
+  } else if (t < 7.65) {
     state.mode = "tree";
     controls.autoRotateSpeed = 0.46;
-    state.filmWish = smoothstep((elapsed - 6.9) / 0.65);
+    state.filmWish = smoothstep((t - 6.9) / 0.65);
   } else {
     state.mode = "tree";
     controls.autoRotateSpeed = 0.48;
-    state.filmWish = 0.36 + Math.sin((elapsed - 7.65) * 2.2) * 0.22;
+    state.filmWish = 0.36 + Math.sin((t - 7.65) * 2.2) * 0.22;
   }
-  if (elapsed > 2.5 && !f.sfxMorph) { f.sfxMorph = true; music.playSfx?.("morph"); }
-  if (elapsed > 6.35 && !f.sfxBack) { f.sfxBack = true; music.playSfx?.("wish"); }
+  if (t > 2.5 && !f.sfxMorph) { f.sfxMorph = true; music.playSfx?.("morph"); }
+  if (t > 6.35 && !f.sfxBack) { f.sfxBack = true; music.playSfx?.("wish"); }
 }
 function drawFilmFrame(elapsed) {
   const f = filmSequence;
@@ -3690,30 +3927,52 @@ function drawFilmFrame(elapsed) {
   const { ctx, canvas: target, w, h, portrait } = f;
   ctx.drawImage(renderer.domElement, 0, 0, w, h);
   drawOverlayBrand(ctx, w, h, portrait);
-  const fadeIn = smoothstep(elapsed / 0.85);
-  ctx.save();
-  ctx.globalAlpha = fadeIn;
-  drawCoverTypography(ctx, w, h, { portrait, fadeWish: smoothstep((elapsed - 7.15) / 0.9) });
-  ctx.restore();
-  // quiet chapter line at the top-right; it is a film, not a screen recording.
-  ctx.save();
-  ctx.textAlign = portrait ? "center" : "right";
-  ctx.fillStyle = "rgba(237,236,231,0.45)";
-  ctx.font = `500 ${Math.round(Math.min(w, h) * 0.0165)}px "Cormorant Garamond", Georgia, serif`;
-  ctx.letterSpacing = "0.13em";
-  const chapter = elapsed < 2.55 ? "I.  雪落成树" : elapsed < 6.2 ? "II.  散作星河" : "III.  把愿望挂上星梢";
-  ctx.fillText(chapter, portrait ? w / 2 : w - w * 0.057, portrait ? h * 0.055 : h * 0.059);
-  ctx.letterSpacing = "0px";
-  ctx.restore();
+  const t = filmClock(f.schedule, elapsed);
+  if (isShowcaseTime(f.schedule, elapsed)) {
+    // Each memory takes a bow in front of the still-lit tree. The module paints
+    // the veil, warm paper card, caption, chapter title and x / y counter.
+    let anchor;
+    const index = showcasePhotoIndex(f.schedule, elapsed);
+    const sourcePhoto = f.photos[index];
+    if (sourcePhoto?.mesh) {
+      tmpV.setFromMatrixPosition(sourcePhoto.mesh.matrixWorld).project(camera);
+      if (Number.isFinite(tmpV.x) && Number.isFinite(tmpV.y) && tmpV.z < 1) {
+        anchor = { x: (tmpV.x * 0.5 + 0.5) * w, y: (-tmpV.y * 0.5 + 0.5) * h };
+      }
+    }
+    drawPhotoShowcase(ctx, { elapsed, schedule: f.schedule, photos: f.photos, w, h, portrait, anchor, reduced: false });
+  } else {
+    const fadeIn = smoothstep(t / 0.85);
+    ctx.save();
+    ctx.globalAlpha = fadeIn;
+    drawCoverTypography(ctx, w, h, { portrait, fadeWish: smoothstep((t - 7.15) / 0.9) });
+    ctx.restore();
+    // quiet chapter line at the top-right; it is a film, not a screen recording.
+    ctx.save();
+    ctx.textAlign = portrait ? "center" : "right";
+    ctx.fillStyle = "rgba(237,236,231,0.45)";
+    ctx.font = `500 ${Math.round(Math.min(w, h) * 0.0165)}px "Cormorant Garamond", Georgia, serif`;
+    ctx.letterSpacing = "0.13em";
+    const offset = f.schedule.count > 0 ? 1 : 0;
+    const galaxyChapter = `${offset ? "III" : "II"}.  散作星河`;
+    const wishChapter = `${offset ? "IV" : "III"}.  把愿望挂上星梢`;
+    const chapter = t < 2.55 ? "I.  雪落成树" : t < 6.2 ? galaxyChapter : wishChapter;
+    // Landscape: keep the chapter in the bottom editorial band so it never
+    // collides with the date line at the top-right. Portrait has room above.
+    ctx.fillText(chapter, portrait ? w / 2 : w - w * 0.057, portrait ? h * 0.055 : h - Math.min(w, h) * 0.046);
+    ctx.letterSpacing = "0px";
+    ctx.restore();
+  }
   // a gorgeous, unhurried fade from and to the midnight backdrop
-  const fadeOut = 1 - smoothstep((elapsed - (FILM_DURATION - 0.7)) / 0.7);
+  const fadeOut = 1 - smoothstep((elapsed - (f.schedule.totalDuration - 0.7)) / 0.7);
   if (fadeOut < 1) {
     ctx.fillStyle = `rgba(4,7,18,${(1 - fadeOut) * 0.9})`;
     ctx.fillRect(0, 0, w, h);
   }
 }
-function setupFilmProgressModal() {
+function setupFilmProgressModal(schedule = createFilmSchedule(0)) {
   if ($("filmModal")) $("filmModal").remove();
+  const totalSec = Math.ceil(schedule.totalDuration);
   const modal = document.createElement("div");
   modal.className = "modal open film-progress-modal";
   modal.id = "filmModal";
@@ -3725,19 +3984,28 @@ function setupFilmProgressModal() {
     '  <div class="xw-film-stars" aria-hidden="true"><i></i><i></i><i></i></div>',
     '  <p class="xw-kicker">MAKING A LITTLE STARFILM</p>',
     '  <h2>正在让星光流动</h2>',
-    '  <p id="filmStatus">第 1 / 10 秒 · 聚成一棵圣诞树</p>',
+    `  <p id="filmStatus">第 1 / ${totalSec} 秒 · 聚成一棵圣诞树</p>`,
     '  <div class="xw-export-bar"><i id="filmBar"></i></div>',
-    '  <small>请保持这个页面在前台，大约需要十秒。短片会包含原创配乐。</small>',
+    `  <small>请保持这个页面在前台，大约需要 ${totalSec} 秒。${schedule.count} 张回忆会逐张飞到眼前，短片会包含原创配乐。</small>`,
     '</div>',
   ].join("\n");
   document.body.append(modal);
   return modal;
 }
 function updateFilmProgress(elapsed) {
-  const text = elapsed < 2.55 ? "第 1 幕 · 雪光聚成一棵树" : elapsed < 6.2 ? "第 2 幕 · 把整棵树散成星河" : "第 3 幕 · 把愿望挂上星梢";
-  setText($("filmStatus"), `第 ${Math.min(FILM_DURATION, Math.floor(elapsed) + 1)} / 10 秒 · ${text}`);
+  const schedule = filmSequence?.schedule || createFilmSchedule(0);
+  const totalSec = Math.ceil(schedule.totalDuration);
+  const beat = filmBeatAt(schedule, elapsed);
+  let text = "雪光聚成一棵树";
+  if (beat === "showcase") {
+    const index = showcasePhotoIndex(schedule, elapsed);
+    text = `第 ${index + 1} / ${schedule.count} 张回忆 · 翻到眼前`;
+  } else if (beat === "galaxy") text = "把整棵树散成星河";
+  else if (beat === "return") text = "让星光慢慢回到枝头";
+  else if (beat === "wish" || beat === "ended") text = "把愿望挂上星梢";
+  setText($("filmStatus"), `第 ${Math.min(totalSec, Math.floor(elapsed) + 1)} / ${totalSec} 秒 · ${text}`);
   const bar = $("filmBar");
-  if (bar) bar.style.width = `${clamp(elapsed / FILM_DURATION, 0, 1) * 100}%`;
+  if (bar) bar.style.width = `${clamp(elapsed / schedule.totalDuration, 0, 1) * 100}%`;
 }
 
 async function exportFilm(orientation = "landscape") {
@@ -3748,6 +4016,8 @@ async function exportFilm(orientation = "landscape") {
   const portrait = orientation === "portrait";
   const w = portrait ? 1080 : 1920;
   const h = portrait ? 1920 : 1080;
+  const filmPhotos = photos.slice(0, MAX_PHOTOS);
+  const schedule = createFilmSchedule(filmPhotos.length);
   const prevMode = state.mode;
   const prevMix = state.mix;
   const prevAuto = state.autoRotate;
@@ -3763,10 +4033,10 @@ async function exportFilm(orientation = "landscape") {
   }
   state.mode = "tree";
   state.mix = 0;
-  state.film = { active: true, orientation, w, h };
+  state.film = { active: true, orientation, w, h, photoCount: filmPhotos.length, duration: schedule.totalDuration };
   controls.autoRotate = true;
   controls.enabled = false;
-  const progressModal = setupFilmProgressModal();
+  const progressModal = setupFilmProgressModal(schedule);
   document.body.classList.add("filming");
   const exportMod = $("exportModal");
   if (exportMod) {
@@ -3834,11 +4104,11 @@ async function exportFilm(orientation = "landscape") {
         const blob = new Blob(chunks, { type: mime[0].split(";")[0] });
         restoreAfterFilm();
         downloadBlob(blob, makeFilename(portrait ? "星愿来信-星动短片-竖版" : "星愿来信-星动短片-横版", mime[1]));
-        showExportPreview("video", blob);
-        setExportStatus(`${mime[1] === "mp4" ? "MP4" : "WebM"} · 10 秒 · ${w} × ${h} · 已保存，可预览`, null);
+        showExportPreview("video", blob, { duration: schedule.totalDuration, photoCount: filmPhotos.length });
+        setExportStatus(`${mime[1] === "mp4" ? "MP4" : "WebM"} · ${filmSeconds(schedule.totalDuration)} 秒 · ${w} × ${h} · 已保存，可预览`, null);
         openOverlay($("exportModal"), "#exportResult video, .modal__close");
         settled = true;
-        resolve({ blob, width: w, height: h, ext: mime[1] });
+        resolve({ blob, width: w, height: h, ext: mime[1], duration: schedule.totalDuration, photoCount: filmPhotos.length });
       } catch (err) {
         fail(err);
       }
@@ -3868,6 +4138,8 @@ async function exportFilm(orientation = "landscape") {
           w,
           h,
           portrait,
+          schedule,
+          photos: filmPhotos,
           sfxMorph: false,
           sfxBack: false,
         };
@@ -3876,7 +4148,7 @@ async function exportFilm(orientation = "landscape") {
           if (settled || finished || !filmSequence) return;
           const elapsed = (performance.now() - filmSequence.start) / 1000;
           updateFilmProgress(elapsed);
-          if (elapsed >= FILM_DURATION) {
+          if (elapsed >= filmSequence.schedule.totalDuration) {
             finished = true;
             if (recorder.state !== "inactive") recorder.stop();
             else succeed();
@@ -4014,6 +4286,7 @@ function toggleUiClean() {
   if (state.uiClean) setPanelOpen(false);
 }
 function openPostcardDialog() {
+  if (giftMode) return;
   resetExportResult();
   setExportStatus("", null);
   const modal = $("exportModal");
@@ -4022,13 +4295,21 @@ function openPostcardDialog() {
     b.disabled = !filmSupported;
     b.title = filmSupported ? "" : "当前浏览器不支持录制，请用最新版 Chrome / Edge";
   });
+  const filmCount = Math.min(photos.length, MAX_PHOTOS);
+  const filmTotal = durationForPhotoCount(filmCount);
+  const filmMeta = `${filmCount} 张回忆逐张入镜 · 约 ${filmSeconds(filmTotal)} 秒 · 1080p · 带配乐`;
+  document.querySelectorAll("#exportModal [data-film-meta]").forEach((el) => { el.textContent = filmMeta; });
   const foot = modal?.querySelector(".xw-export-foot");
   if (foot) foot.textContent = filmSupported
-    ? "高清明信片与短片都在本机生成；短片录制约需十秒，请保持页面在前台。"
-    : "高清明信片可用；星动短片需要 Chrome / Edge 的录制能力，当前浏览器暂不支持。";
+    ? `高清明信片、${filmCount} 张回忆短片与离线 HTML 都在本机生成；短片录制约需 ${filmSeconds(filmTotal)} 秒，请保持页面在前台。`
+    : "高清明信片与离线 HTML 可用；星动短片需要 Chrome / Edge 的录制能力，当前浏览器暂不支持。";
   openOverlay(modal, '[data-export="postcard-landscape"]');
 }
 function openWishDialog() {
+  if (giftMode) {
+    if (wishes.length) openWishReader(wishes[wishes.length - 1].id);
+    return;
+  }
   setText($("wishError"), "");
   $("wishText").value = "";
   updateWishCounter();
@@ -4036,6 +4317,7 @@ function openWishDialog() {
   openOverlay($("wishModal"), "#wishText");
 }
 async function confirmClearPhotos() {
+  if (giftMode) return;
   const mine = photos.filter((p) => !p.demo).length;
   if (!mine) {
     toast("目前展示的是示例回忆；上传自己的照片后会替换它们");
@@ -4071,6 +4353,7 @@ function setupStaticUiBindings() {
     e.target.value = "";
   });
   on("inputMusic", "change", async (e) => {
+    if (giftMode) return;
     const f = e.target.files?.[0];
     if (!f) return;
     try {
@@ -4105,6 +4388,7 @@ function setupStaticUiBindings() {
   addEventListener("drop", (e) => {
     e.preventDefault();
     document.body.classList.remove("is-dragover");
+    if (giftMode) return;
     if (state.film?.active || (state.intro < 1 && !state.exporting)) return;
     if (e.dataTransfer?.files?.length) {
       addFiles(e.dataTransfer.files);
@@ -4488,6 +4772,8 @@ function updatePhotos(time, dt, m) {
 // ─────────────────────────────────────────────────────────────
 // Boot
 // ─────────────────────────────────────────────────────────────
+if (giftMode) setLang(GIFT.lang === "en" ? "en" : "zh");
+applyGiftModeUi();
 applyI18n();
 injectDynamicUi();
 ensureStardustUi();
@@ -4508,10 +4794,23 @@ if (state.intro >= 1) {
   document.body.classList.add("intro-active", "intro-waiting");
 }
 // Volume preference is restored before the first click.
-const savedVolume = clamp((Number(localStorage.getItem("xw-volume") ?? 68) || 68) / 100, 0, 1);
+const savedVolume = giftMode
+  ? clamp(Number.isFinite(Number(giftPrefs.volume)) ? Number(giftPrefs.volume) : 0.68, 0, 1)
+  : clamp((Number(localStorage.getItem("xw-volume") ?? 68) || 68) / 100, 0, 1);
 music.setVolume?.(savedVolume);
 $("volumeRange") && ($("volumeRange").value = String(Math.round(savedVolume * 100)));
-if (getLang() === "en" && !localStorage.getItem("sm-lang")) {
+if (giftMode && GIFT.music?.mode === "file" && typeof GIFT.music.dataBase64 === "string" && typeof music.prepareGiftFile === "function") {
+  try {
+    const binary = atob(GIFT.music.dataBase64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const trackBlob = new Blob([bytes], { type: GIFT.music.mime || "audio/mpeg" });
+    await music.prepareGiftFile(trackBlob, GIFT.music.name || "music");
+  } catch (err) {
+    console.warn("Could not prepare the music packed in this gift", err);
+  }
+}
+if (!giftMode && getLang() === "en" && !localStorage.getItem("sm-lang")) {
   // The page is authored in Chinese and has its own editorial voice; keep `zh`
   // on first visit regardless of the browser locale so the copy is intentional.
   setLang("zh");
