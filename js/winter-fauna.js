@@ -1,10 +1,14 @@
-// Winter fauna layer for 《星愿来信》 — an original, hand-painted Canvas2D far scene.
+// Winter fauna layer for 《星愿来信》 — an original Canvas2D far scene.
 //
 // A small deer family (antlered stag, doe, fawn and one far doe) stands on the
 // snowfield in front of tiny snow-roofed cabins with warm windows and slow
-// chimney smoke. Every animal and cabin is painted procedurally into a small
-// canvas (no external images, no borrowed paths) and shown as a camera-space
-// sprite at z ≈ -33…-36, so it follows orbit / zoom like a painted backdrop.
+// chimney smoke. The herd is drawn as “鎏金星鹿”: adult stags with long,
+// alert necks and wide, rounded antlers, built from translucent warm-amber
+// glass, layered champagne / rose-gold filigree and tiny warm pearl lamps;
+// the stag and fawn wear small berry-satin bows (C94C64 family). Every animal
+// and cabin is painted procedurally into a canvas (no external images, no
+// borrowed paths) and shown as a camera-space sprite at z ≈ -33…-36, so it
+// follows orbit / zoom like a painted backdrop.
 //
 // Public API:
 //   const fauna = createWinterFauna({ THREE, camera, quality: "high", seed: 20261225 });
@@ -17,14 +21,18 @@
 // and converted to camera-local space from the camera's projection (fov, aspect,
 // zoom, and the `camera.view` lens offset created by camera.setViewOffset) every
 // time those change, so the herd stays pinned to the same screen composition.
-// The layer lowers itself into snow at y≈0.70 (wide) / ≈0.60 (portrait), keeps
-// clear of the title block (x<.45, y>.56) and the toolbar, hides itself by
-// galaxy≈.55, and is visible only faintly during the opening animation.
+// Wide deltas: the hero stag stands on the right snowfield (h=.184, alpha .97),
+// the lighter fawn answers from the lower right (h=.09), while a smaller doe
+// and far doe are faded back.  Portrait frames both key deer as bold, simplified
+// minis.  The herd keeps clear of the title block and toolbar (asserted by
+// tests/winter-fauna.test.mjs via faunaSlotRect), hides itself by galaxy≈.55,
+// and is only faintly visible during the opening animation.
 //
 // Animation is deliberately slow: poses are re-painted at 7–9 fps per animal,
 // staggered across frames, with breathing, occasional grazing, head turns,
-// ear flicks, blinking and smoke / window-light breathing. reduced=true freezes
-// the herd on a calm alert pose. update() allocates nothing in its hot path.
+// ear flicks, blinking, soft pearl twinkle and smoke / window-light breathing.
+// reduced=true freezes the herd on a calm alert pose. update() allocates
+// nothing in its hot path.
 //
 // Pure helpers (quality names, fade curve, preset selection, screen→local math)
 // are exported for deterministic static tests.
@@ -46,8 +54,8 @@ export const FAUNA_LIMITS = Object.freeze({
 
 export const FAUNA_SUMMARY = Object.freeze({
   name: "winter-fauna",
-  version: "1.2.0",
-  wide: Object.freeze({ deer: [4, 3, 2], cabins: [3, 2, 2], order: ["high", "balanced", "low"] }),
+  version: "1.3.0",
+  wide: Object.freeze({ deer: [4, 3, 2], cabins: [3, 2, 1], order: ["high", "balanced", "low"] }),
   portrait: Object.freeze({ deer: [2, 2, 2], cabins: [1, 1, 1], order: ["high", "balanced", "low"] }),
   depthRange: Object.freeze([33.2, 35.8]),
 });
@@ -311,143 +319,570 @@ function traceRibbon(ctx, rib) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Palette — ink night, frost blue, pale snow and restrained candle gold
+// 鎏金星鹿 — gilded filigree deer
 // ─────────────────────────────────────────────────────────────────────────────
+// Local rig space: hooves on y=0, facing −x, antler crown near y=−585.  Every
+// silhouette is translucent warm amber glass; a structured skeleton of hand-
+// placed champagne / rose-gold wires (contours, rib arches, haunch & shoulder
+// scrolls, neck swags, tapering antler branches) is then laid over it, with tiny
+// warm pearls sitting at the junctions.  Nothing is random noise: the filigree
+// is authored as deliberate tiered curves, so low quality / miniatures keep the
+// readable "deer" gesture with fewer, slightly bolder wires and lamps.
 
-const PAL = {
-  ink: "#081221",
-  deep: "#14273d",
-  slate: "#233d56",
-  steel: "#355570",
-  mist: "#587c99",
-  blue: "#7d9fb8",
-  frost: "#a7c7d8",
-  pale: "#cfe2ea",
-  snow: "#e8f1f0",
-  cream: "#efe0c4",
-  warmPale: "#f1d9b0",
-  gold: "#e3bf8c",
-  amber: "#c6925f",
-  ember: "#ffd18a",
-  hide: "#1a2c40",
-};
+export const GILT_DEER_PALETTE = Object.freeze({
+  champagne: "#FFDBA2",
+  lightGold: "#FFF2D2",
+  roseGold: "#F0AA86",
+  antiqueGold: "#D79A5A",
+  bronze: "#9B5E32",
+  deepBronze: "#5A3018",
+  warmAmber: "#8C4A20",
+  darkAmber: "#34190F",
+  warmWhite: "#FFF7E4",
+  candle: "#FFD58C",
+  berry: "#C94C64",
+  berryLight: "#F68BA1",
+  berryDark: "#9A334B",
+  berryDeep: "#6B2136",
+  eye: "#190B10",
+  eyeIris: "#9B5527",
+});
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Deer anatomy — one base side-profile design, specialised per animal
-// Local base space: ground at y=0, animal faces −x, roughly 420 units tall.
-// ─────────────────────────────────────────────────────────────────────────────
+const GILT_ROLE_PALETTES = Object.freeze({
+  stag: Object.freeze({
+    champagne: "#FFDBA2", lightGold: "#FFF2D2", roseGold: "#F0AA86", antiqueGold: "#D79A5A",
+    bronze: "#9B5E32", deepBronze: "#5A3018", warmAmber: "#8C4A20", darkAmber: "#34190F",
+    warmWhite: "#FFF7E4", candle: "#FFD58C", berry: "#C94C64", berryLight: "#F68BA1",
+    berryDark: "#9A334B", berryDeep: "#6B2136", eye: "#190B10", eyeIris: "#9B5527",
+  }),
+  fawn: Object.freeze({
+    champagne: "#FFDDAE", lightGold: "#FFF3D4", roseGold: "#F5B092", antiqueGold: "#DDA05F",
+    bronze: "#A36638", deepBronze: "#64391F", warmAmber: "#935023", darkAmber: "#381C11",
+    warmWhite: "#FFF7E7", candle: "#FFD996", berry: "#C94C64", berryLight: "#FA93A8",
+    berryDark: "#A03650", berryDeep: "#70243A", eye: "#1B0C11", eyeIris: "#A25C2D",
+  }),
+  doe: Object.freeze({
+    champagne: "#D7BE9F", lightGold: "#ECD9BF", roseGold: "#CA9D8B", antiqueGold: "#AA8768",
+    bronze: "#7B5D49", deepBronze: "#4C3830", warmAmber: "#59392D", darkAmber: "#231A16",
+    warmWhite: "#F4E8D6", candle: "#E5C698", berry: "#B0576A", berryLight: "#D88C9D",
+    berryDark: "#763347", berryDeep: "#4D2131", eye: "#1A1012", eyeIris: "#875237",
+  }),
+  far: Object.freeze({
+    champagne: "#CCBBA7", lightGold: "#E7D9C5", roseGold: "#BA9A8D", antiqueGold: "#A08B77",
+    bronze: "#705E54", deepBronze: "#483C37", warmAmber: "#4B3932", darkAmber: "#201A19",
+    warmWhite: "#EBE1D4", candle: "#D3BC9F", berry: "#A85B6A", berryLight: "#C7909B",
+    berryDark: "#704451", berryDeep: "#482B35", eye: "#1B1314", eyeIris: "#7F5A46",
+  }),
+});
 
-const DEER_BASE = {
-  B: [-62, -184],
-  H: [-126, -276],
-  neckPts: [[-62, -184], [-80, -213], [-98, -244], [-115, -272], [-128, -284]],
-  neckW: [25, 24.5, 21, 15.5, 11.5],
-  legs: {
-    hindFar: { pts: [[62, -152], [79, -124], [89, -99], [91, -77], [81, -50], [74, -25], [73, -9]], widths: [21, 18.5, 12.5, 9.4, 6.6, 6.2, 7.2], hoofX: 73, hoofW: 12.5 },
-    hindNear: { pts: [[92, -173], [86, -156], [101, -131], [112, -104], [114, -78], [103, -48], [95, -24], [94, -9]], widths: [8, 21, 23, 15.5, 11.2, 7.8, 7.0, 8.0], hoofX: 94, hoofW: 15.5 },
-    foreFar: { pts: [[-52, -146], [-52, -114], [-51, -80], [-51, -56], [-50, -24], [-50, -9]], widths: [14.5, 13, 9.2, 7.5, 6.2, 7.0], hoofX: -51, hoofW: 12.5 },
-    foreNear: { pts: [[-79, -165], [-79, -150], [-74, -116], [-70, -80], [-70, -56], [-72, -24], [-73, -9]], widths: [7.5, 16, 17, 11.6, 9.2, 7.4, 8.2], hoofX: -74, hoofW: 15.5 },
-  },
-  antler: [
-    { pts: [[0, 0], [6, -22], [13, -43], [24, -62], [32, -81], [30, -99], [21, -116], [9, -130]], widths: [4.7, 4.5, 4.1, 3.7, 3.3, 2.9, 2.4, 1.7] },
-    { pts: [[2, -12], [-11, -15], [-26, -22], [-39, -38]], widths: [3.3, 2.9, 2.3, 1.4] },
-    { pts: [[10, -40], [-4, -50], [-15, -64], [-20, -84]], widths: [3.1, 2.7, 2.2, 1.3] },
-    { pts: [[24, -65], [38, -72], [48, -86], [51, -104]], widths: [3, 2.6, 2.1, 1.3] },
-    { pts: [[29, -92], [42, -99], [51, -113], [53, -131]], widths: [2.7, 2.3, 1.8, 1.2] },
-    { pts: [[17, -120], [-1, -126], [-17, -137], [-24, -152]], widths: [2.5, 2.1, 1.6, 1.1] },
+// Pose windows are ordered [start, easeIn, easeOut, end] in one slow cycle.
+// Every offset sits before the first window, so t=0 (and reduced=true) is the
+// calm, alert silhouette with ears forward/up and the head held high.
+export const GILT_DEER_STYLES = Object.freeze({
+  stag: Object.freeze({
+    id: "stag", sx: 1, sy: 1, facing: 1,
+    headScale: 1.22, earScale: 0.95, eyeScale: 0.93, antlerScale: 1.0,
+    neckTilt: 0, headTilt: 0.10,
+    lineAlpha: 1, fillAlpha: 1, lampAlpha: 1, detailCap: 2,
+    ribbon: Object.freeze({ type: "bow", scale: 1.0 }),
+    palette: GILT_ROLE_PALETTES.stag,
+    pose: {
+      period: 40, offset: 0.06, graze: [0.55, 0.61, 0.72, 0.78], grazeAmt: 0.26,
+      look: [0.20, 0.26, 0.38, 0.44], lookAmt: 0.62, earA: [0.12, 0.135, 0.16, 0.185],
+      earB: [0.84, 0.855, 0.875, 0.90], tail: [0.915, 0.93, 0.945, 0.96],
+      breathPer: 4.8, breathPhase: 0.4, blinkPer: 5.9, blinkOff: 1.3,
+      earBase: 0.72, earFar: 0.98,
+    },
+  }),
+  fawn: Object.freeze({
+    id: "fawn", sx: 0.64, sy: 0.64, facing: 1,
+    headScale: 1.3, earScale: 1.42, eyeScale: 1.1, antlerScale: 0,
+    neckTilt: 0.025, headTilt: 0.21,
+    lineAlpha: 1, fillAlpha: 0.98, lampAlpha: 1, detailCap: 2,
+    ribbon: Object.freeze({ type: "bow", scale: 0.88 }),
+    palette: GILT_ROLE_PALETTES.fawn,
+    pose: {
+      period: 27, offset: 0.05, graze: [0.50, 0.56, 0.66, 0.72], grazeAmt: 0.20,
+      look: [0.16, 0.21, 0.32, 0.38], lookAmt: 0.68, earA: [0.09, 0.105, 0.13, 0.15],
+      earB: [0.74, 0.755, 0.78, 0.80], tail: [0.86, 0.875, 0.895, 0.92],
+      breathPer: 3.2, breathPhase: 1.4, blinkPer: 4.6, blinkOff: 1.8,
+      earBase: 0.76, earFar: 1.02,
+    },
+  }),
+  doe: Object.freeze({
+    id: "doe", sx: 0.93, sy: 0.90, facing: 1,
+    headScale: 1.08, earScale: 1.12, eyeScale: 0.96, antlerScale: 0,
+    neckTilt: -0.01, headTilt: 0.05,
+    lineAlpha: 0.6, fillAlpha: 0.66, lampAlpha: 0.58, detailCap: 1,
+    ribbon: Object.freeze({ type: "band", scale: 0.84 }),
+    palette: GILT_ROLE_PALETTES.doe,
+    pose: {
+      period: 31, offset: 0.04, graze: [0.48, 0.54, 0.64, 0.70], grazeAmt: 0.25,
+      look: [0.18, 0.24, 0.34, 0.40], lookAmt: 0.46, earA: [0.10, 0.115, 0.135, 0.155],
+      earB: [0.82, 0.84, 0.86, 0.88], tail: [0.90, 0.915, 0.93, 0.945],
+      breathPer: 4.4, breathPhase: 2.2, blinkPer: 5.8, blinkOff: 3.2,
+      earBase: 0.74, earFar: 1.0,
+    },
+  }),
+  far: Object.freeze({
+    id: "far", sx: 0.86, sy: 0.82, facing: -1,
+    headScale: 1.0, earScale: 1.06, eyeScale: 0.96, antlerScale: 0,
+    neckTilt: -0.015, headTilt: -0.03,
+    lineAlpha: 0.42, fillAlpha: 0.48, lampAlpha: 0.36, detailCap: 0,
+    ribbon: Object.freeze({ type: "none", scale: 0 }),
+    palette: GILT_ROLE_PALETTES.far,
+    pose: {
+      period: 34, offset: 0.07, graze: [0.50, 0.57, 0.67, 0.73], grazeAmt: 0.21,
+      look: [0.18, 0.24, 0.36, 0.42], lookAmt: 0.36, earA: [0.10, 0.118, 0.14, 0.16],
+      earB: [0.80, 0.82, 0.84, 0.86], tail: [0.90, 0.916, 0.935, 0.95],
+      breathPer: 4.6, breathPhase: 3.3, blinkPer: 6.4, blinkOff: 4.1,
+      earBase: 0.72, earFar: 0.98,
+    },
+  }),
+});
+
+// Feature tiers: 0 always (low / mini), 1 balanced, 2 high.  Miniature actors
+// multiply the quality detail value by detailMul, so they normally draw tier 0–1.
+/** Pure tier / stroke-weight plan for a detail value and bold multiplier. */
+export function giltDetailPlan(detailK, bold) {
+  const d = clamp01(Number.isFinite(+detailK) ? +detailK : 1);
+  const b = Number.isFinite(+bold) && +bold > 0 ? clamp(+bold, 0.5, 3) : 1;
+  return {
+    detail: d,
+    bold: b,
+    level: d >= 0.9 ? 2 : d >= 0.62 ? 1 : 0,
+    lineMul: b * (1 + (1 - d) * 0.22),
+    lampScale: (1 + (b - 1) * 0.5) * 1.15,
+  };
+}
+
+/** Slow, deterministic pearl twinkle; stays inside [0.72, 1] (never a strobe). */
+export function giltDeerTwinkle(phase, t) {
+  const p = Number.isFinite(+phase) ? +phase : 0;
+  const s = Number.isFinite(+t) ? +t : 0;
+  const frac = p - Math.floor(p);
+  return 0.86 + 0.14 * Math.sin(s * (0.85 + frac * 0.55) + p * TAU);
+}
+
+/** Deterministic pose for a gilded deer style (pure; exported for tests). */
+export function giltDeerPose(styleId, t) {
+  const st = GILT_DEER_STYLES[styleId] || GILT_DEER_STYLES.stag;
+  return deerPose(st.pose, Number.isFinite(+t) ? +t : 0);
+}
+
+// ── Rig geometry (all numbers are authored, in rig units) ───────────────────
+
+const GILT_RIG = Object.freeze({
+  shoulder: [-68, -285],
+  headAnchor: [-143, -421],
+  bodyPivot: [10, -226],
+  tail: [129, -296],
+});
+
+const GILT_TORSO_PATH = [
+  ["M", -90, -305],
+  ["C", -72, -314, -46, -312, -24, -302],
+  ["C", 0, -294, 26, -291, 52, -294],
+  ["C", 76, -297, 96, -309, 115, -313],
+  ["C", 131, -315, 143, -301, 145, -280],
+  ["C", 147, -258, 137, -237, 118, -227],
+  ["C", 104, -220, 91, -225, 82, -237],
+  ["C", 73, -250, 59, -255, 43, -248],
+  ["C", 24, -235, 4, -219, -20, -218],
+  ["C", -48, -217, -74, -231, -96, -246],
+  ["C", -108, -253, -122, -262, -127, -277],
+  ["C", -132, -292, -120, -303, -103, -305],
+  ["C", -99, -306, -94, -305, -90, -305],
+];
+
+const GILT_HEAD_PATH = [
+  ["M", 12, -10],
+  ["C", 8, -18, -2, -20, -12, -17],
+  ["C", -24, -15, -35, -10, -44, -5],
+  ["C", -52, -1, -59, 3, -65, 7],
+  ["C", -69, 10, -69, 15, -64, 17],
+  ["C", -59, 19, -54, 18, -49, 18],
+  ["C", -40, 20, -28, 20, -17, 18],
+  ["C", -6, 19, 5, 16, 12, 11],
+  ["C", 17, 7, 18, 0, 12, -10],
+];
+
+const GILT_EAR_PATH = [
+  ["M", 0, 4],
+  ["C", -9, -4, -13, -17, -8, -30],
+  ["C", -4, -40, 2, -43, 6, -37],
+  ["C", 12, -27, 14, -13, 9, 2],
+  ["C", 6, 6, 2, 6, 0, 4],
+];
+
+const GILT_EAR_INNER_PATH = [
+  ["M", 0.5, -2],
+  ["C", -4, -8, -7, -17, -3, -27],
+  ["C", -1, -32, 2, -32, 3, -29],
+  ["C", 7, -21, 8, -10, 5, -1],
+  ["C", 3, 1, 1, 1, 0.5, -2],
+];
+
+const GILT_TAIL_PATH = [
+  ["M", 0, 0],
+  ["C", 10, -5, 19, 3, 19, 16],
+  ["C", 19, 27, 12, 37, 4, 44],
+  ["C", -3, 36, -6, 22, -4, 10],
+  ["C", -3, 4, -1, 1, 0, 0],
+];
+
+const GILT_NECK_DEF = Object.freeze({
+  pts: [[-68, -280], [-76, -311], [-88, -342], [-105, -371], [-125, -397], [-143, -421]],
+  half: [38, 34, 29, 24, 19, 14.5],
+});
+
+const GILT_LEG_DEFS = Object.freeze({
+  hindFar: Object.freeze({
+    pts: [[82, -267], [74, -243], [64, -218], [68, -191], [82, -165], [94, -139], [92, -110], [85, -71], [80, -37], [80, -17]],
+    half: [18, 17.5, 15, 11.5, 12, 11, 6.4, 4.8, 6.2, 4.8],
+    hoofX: 79, far: true, joints: [[0.49, 2.8, 0], [0.84, 1.65, 2]],
+  }),
+  hindNear: Object.freeze({
+    pts: [[100, -274], [90, -250], [77, -222], [83, -194], [99, -168], [112, -140], [111, -111], [104, -72], [98, -37], [98, -17]],
+    half: [22, 21, 17.5, 13.5, 13.4, 12.2, 7.4, 5.2, 6.8, 5.2],
+    hoofX: 97, far: false, joints: [[0.47, 3.7, 0], [0.84, 2.35, 1]],
+  }),
+  foreFar: Object.freeze({
+    pts: [[-50, -268], [-51, -236], [-54, -199], [-55, -166], [-54, -137], [-51, -105], [-49, -68], [-49, -35], [-53, -17]],
+    half: [17, 15.8, 12.5, 9.8, 11.4, 6.6, 4.6, 6.0, 4.6],
+    hoofX: -54, far: true, joints: [[0.48, 2.6, 0], [0.83, 1.55, 2]],
+  }),
+  foreNear: Object.freeze({
+    pts: [[-72, -270], [-75, -240], [-81, -203], [-87, -169], [-86, -139], [-82, -108], [-78, -70], [-76, -36], [-82, -18]],
+    half: [22, 19.5, 14.5, 11.2, 12.8, 7.2, 5.0, 6.6, 5.0],
+    hoofX: -90, far: false, joints: [[0.47, 3.45, 0], [0.84, 2.15, 1]],
+  }),
+});
+
+const GILT_ANTLER_DEFS = Object.freeze({
+  branches: [
+    { pts: [[0, -13], [5, -27], [14, -43], [28, -58], [43, -72], [56, -88], [60, -102], [54, -114], [44, -121]], half: [6.8, 6.2, 5.5, 4.7, 4.2, 3.8, 3.3, 2.7, 2.0], tier: 0 },
+    { pts: [[2, -20], [-11, -26], [-24, -34], [-34, -46], [-38, -59], [-36, -68]], half: [4.8, 4.3, 3.7, 3.1, 2.4, 1.7], tier: 0 },
+    { pts: [[13, -41], [0, -49], [-14, -59], [-24, -73], [-27, -86], [-22, -96]], half: [4.1, 3.7, 3.2, 2.6, 2.1, 1.5], tier: 0 },
+    { pts: [[27, -59], [17, -69], [10, -82], [9, -95], [14, -105], [21, -109]], half: [3.6, 3.2, 2.8, 2.3, 1.8, 1.3], tier: 0 },
+    { pts: [[45, -75], [33, -85], [25, -98], [24, -111], [30, -121]], half: [3.6, 3.2, 2.8, 2.2, 1.5], tier: 0 },
+    { pts: [[57, -90], [69, -97], [78, -109], [82, -122]], half: [3.3, 2.9, 2.4, 1.6], tier: 1 },
+    { pts: [[52, -110], [59, -117], [63, -126]], half: [2.5, 2.0, 1.4], tier: 2 },
   ],
-};
+  nodes: [
+    { x: 0, y: -15, r: 3.9, tier: 0, kind: "pearl" },
+    { x: 14, y: -43, r: 2.9, tier: 0, kind: "gold" },
+    { x: 28, y: -58, r: 2.85, tier: 1, kind: "pearl" },
+    { x: 43, y: -72, r: 2.45, tier: 2, kind: "gold" },
+    { x: 57, y: -89, r: 2.7, tier: 1, kind: "gold" },
+    { x: 82, y: -122, r: 2.5, tier: 0, kind: "pearl" },
+    { x: -36, y: -68, r: 2.25, tier: 2, kind: "pearl" },
+    { x: -22, y: -96, r: 2.25, tier: 2, kind: "gold" },
+    { x: 30, y: -121, r: 2.25, tier: 2, kind: "pearl" },
+  ],
+  farNodes: [
+    { x: 0, y: -15, r: 3.0, tier: 0, kind: "gold" },
+    { x: 14, y: -43, r: 2.0, tier: 2, kind: "pearl" },
+    { x: 43, y: -72, r: 2.0, tier: 2, kind: "gold" },
+  ],
+});
 
-const DEER_SPECS = {
-  stag: {
-    sx: 1, sy: 1, headScale: 0.98, earScale: 1, antlerScale: 0.97, eyeScale: 1,
-    sxHeadExtra: 1, facing: 1,
-    palette: {
-      rimWarm: "#edcfa0", rimCool: "#bcd9e6", rimMid: "#d3cebc",
-      coatTop: "#bdc6c0", coatHi: "#9fb8c2", coatUpper: "#7fa2b8", coatMid: "#567b98",
-      coatLow: "#355570", coatDeep: "#203952", bounce: "#6f8fa4",
-      legNear: ["#3d5f7b", "#345673", "#284660", "#1c334b"], legFar: ["#243f59", "#1b334c", "#152a40"],
-      markLight: ["#c9dce4", "#b6cedb", "#d9ceb8", "#a5c2d1"], markDark: ["#0d2035", "#142b43", "#0a1b2e"],
-    },
-    mane: 1, dapple: 0, rumpDapple: 0, fluff: true,
-    pose: {
-      period: 36, offset: 0.1, graze: [0.5, 0.56, 0.68, 0.76], grazeAmt: 0.24,
-      look: [0.22, 0.28, 0.42, 0.5], lookAmt: 0.7, earA: [0.05, 0.062, 0.082, 0.1],
-      earB: [0.79, 0.802, 0.825, 0.845], tail: [0.86, 0.88, 0.9, 0.93],
-      breathPer: 4.8, breathPhase: 0.4, blinkPer: 5.7, blinkOff: 1.3,
-      earBase: 0.36, earFar: 0.6,
-    },
-  },
-  doe: {
-    sx: 0.94, sy: 0.86, headScale: 0.88, earScale: 1.27, antlerScale: 0, eyeScale: 1.08,
-    facing: 1,
-    palette: {
-      rimWarm: "#e8c998", rimCool: "#bddae6", rimMid: "#d6cfbf",
-      coatTop: "#c0c4bc", coatHi: "#a3b7c0", coatUpper: "#84a5ba", coatMid: "#5d7e9a",
-      coatLow: "#3a5a76", coatDeep: "#243e58", bounce: "#7594a8",
-      legNear: ["#41617c", "#365572", "#29455f", "#1e334a"], legFar: ["#27435c", "#1e374f", "#162b40"],
-      markLight: ["#cfdfe5", "#b9d0db", "#dcd0bb", "#a9c4d1"], markDark: ["#102338", "#172d45", "#0b1c2f"],
-    },
-    mane: 0.45, dapple: 0, rumpDapple: 4, fluff: true,
-    pose: {
-      period: 28, offset: 0.08, graze: [0.46, 0.52, 0.66, 0.72], grazeAmt: 0.94,
-      look: [0.18, 0.24, 0.34, 0.4], lookAmt: 0.55, earA: [0.9, 0.912, 0.932, 0.945],
-      earB: [0.04, 0.05, 0.07, 0.085], tail: [0.1, 0.12, 0.14, 0.18],
-      breathPer: 4.1, breathPhase: 2.1, blinkPer: 6.4, blinkOff: 3.0,
-      earBase: 0.42, earFar: 0.68,
-    },
-  },
-  fawn: {
-    sx: 0.72, sy: 0.68, headScale: 0.78, earScale: 1.36, antlerScale: 0, eyeScale: 1.16,
-    facing: 1,
-    palette: {
-      rimWarm: "#e8d0a6", rimCool: "#bddae6", rimMid: "#d6cfbf",
-      coatTop: "#c3baa8", coatHi: "#a7b3b2", coatUpper: "#88a2b1", coatMid: "#648294",
-      coatLow: "#456278", coatDeep: "#2e485f", bounce: "#7f9cac",
-      legNear: ["#46637c", "#3b5873", "#2c4861", "#203950"], legFar: ["#2b465e", "#223a51", "#182e43"],
-      markLight: ["#d2dfdc", "#bdd2d3", "#e0d3b9", "#adc6ce"], markDark: ["#172b3f", "#1e374e", "#112538"],
-    },
-    mane: 0.2, dapple: 1, rumpDapple: 0, fluff: true,
-    pose: {
-      period: 23, offset: 0.12, graze: [0.44, 0.5, 0.62, 0.69], grazeAmt: 0.62,
-      look: [0.16, 0.22, 0.3, 0.37], lookAmt: 0.75, earA: [0.8, 0.812, 0.832, 0.845],
-      earB: [0.05, 0.06, 0.08, 0.095], tail: [0.24, 0.26, 0.275, 0.3],
-      breathPer: 3.2, breathPhase: 4.3, blinkPer: 4.6, blinkOff: 2.0,
-      earBase: 0.44, earFar: 0.72,
-    },
-  },
-  far: {
-    sx: 0.93, sy: 0.82, headScale: 0.86, earScale: 1.2, antlerScale: 0, eyeScale: 1, facing: -1,
-    palette: {
-      rimWarm: "#d6c5a8", rimCool: "#aac8d7", rimMid: "#b4c7cd",
-      coatTop: "#9fb4bd", coatHi: "#8aa6b6", coatUpper: "#7193a8", coatMid: "#55768e",
-      coatLow: "#37566f", coatDeep: "#263f56", bounce: "#5f7f95",
-      legNear: ["#385871", "#304e67", "#264159", "#1c334a"], legFar: ["#223c55", "#1c334a", "#15293d"],
-      markLight: ["#aec8d3", "#9fbdcb", "#c0c2b6", "#91b1c2"], markDark: ["#112439", "#182e45", "#0d1f33"],
-    },
-    mane: 0.3, dapple: 0, rumpDapple: 3, fluff: false,
-    pose: {
-      period: 31, offset: 0.06, graze: [0.4, 0.47, 0.62, 0.7], grazeAmt: 0.72,
-      look: [0.16, 0.22, 0.3, 0.36], lookAmt: 0.42, earA: [0.84, 0.852, 0.87, 0.882],
-      earB: [0.04, 0.05, 0.068, 0.08], tail: [0.14, 0.16, 0.175, 0.2],
-      breathPer: 4.4, breathPhase: 1.1, blinkPer: 6.8, blinkOff: 4.2,
-      earBase: 0.4, earFar: 0.66,
-    },
-  },
-};
+// Structured torso wirework.  Ribs start at the dorsal ridge and curl into the
+// belly; scrolls coil inside the shoulder and haunch; two long S-lines tie the
+// regions together.  `tier` controls detail degradation, never random omission.
+const GILT_TORSO_WIRES = [
+  // ── tier 0: primary gold wirework, drawn at every quality ────────────────
+  { pts: [[-78, -302], [-59, -289], [-47, -267], [-49, -247], [-60, -233], [-70, -238], [-71, -247]], w: 3.05, tone: "champagne", a: 0.98, tier: 0, hi: true, kind: "rib" },
+  { pts: [[-30, -296], [-10, -285], [5, -264], [2, -242], [-6, -225], [-19, -221], [-26, -231]], w: 2.8, tone: "lightGold", a: 0.97, tier: 0, hi: true, kind: "rib" },
+  { pts: [[27, -291], [45, -281], [58, -264], [54, -251], [43, -243], [34, -248]], w: 2.65, tone: "champagne", a: 0.95, tier: 0, hi: true, kind: "rib" },
+  { pts: [[-105, -296], [-90, -299], [-75, -290], [-68, -274], [-72, -260], [-83, -251], [-95, -254], [-101, -264], [-95, -272], [-87, -268]], w: 3.0, tone: "champagne", a: 0.97, tier: 0, hi: true, kind: "shoulder" },
+  { pts: [[122, -301], [104, -306], [85, -297], [75, -279], [74, -259], [85, -242], [102, -236], [115, -246]], w: 3.15, tone: "lightGold", a: 0.99, tier: 0, hi: true, kind: "haunch" },
+  { pts: [[-118, -280], [-113, -264], [-102, -250], [-88, -243], [-76, -245]], w: 2.8, tone: "champagne", a: 0.94, tier: 0, hi: true, kind: "chest" },
 
-const RIB_CACHE = (() => {
+  // ── tier 1: balanced adds secondary ribs, scroll coils, flank S-lines ────
+  { pts: [[-54, -297], [-34, -287], [-21, -267], [-23, -245], [-34, -227], [-45, -232], [-45, -242]], w: 2.35, tone: "roseGold", a: 0.95, tier: 1, hi: true, kind: "rib" },
+  { pts: [[-3, -289], [18, -279], [33, -262], [30, -248], [20, -234], [8, -236], [7, -246]], w: 2.25, tone: "roseGold", a: 0.92, tier: 1, hi: true, kind: "rib" },
+  { pts: [[-93, -289], [-82, -284], [-77, -272], [-81, -262], [-89, -259], [-94, -265], [-90, -271]], w: 2.05, tone: "lightGold", a: 0.9, tier: 1, hi: false, kind: "shoulder" },
+  { pts: [[120, -286], [110, -290], [97, -285], [89, -272], [90, -258], [100, -249], [111, -254], [112, -265]], w: 2.3, tone: "roseGold", a: 0.93, tier: 1, hi: true, kind: "haunch" },
+  { pts: [[-102, -272], [-82, -279], [-59, -273], [-37, -261], [-17, -247], [3, -236], [22, -238], [35, -242]], w: 1.95, tone: "champagne", a: 0.86, tier: 1, hi: false, kind: "flank" },
+  { pts: [[-84, -303], [-55, -302], [-24, -294], [4, -285], [32, -284], [58, -287], [84, -295], [110, -303]], w: 1.8, tone: "lightGold", a: 0.8, tier: 1, hi: false, kind: "dorsal" },
+  { pts: [[-92, -249], [-69, -237], [-48, -228], [-30, -221], [-12, -221], [10, -226], [29, -236]], w: 1.85, tone: "roseGold", a: 0.85, tier: 1, hi: false, kind: "ventral" },
+  { pts: [[112, -231], [103, -246], [99, -263], [106, -282], [120, -298]], w: 1.9, tone: "roseGold", a: 0.82, tier: 1, hi: false, kind: "haunch" },
+  { pts: [[-122, -287], [-115, -270], [-103, -256], [-90, -249]], w: 2.0, tone: "champagne", a: 0.82, tier: 1, hi: false, kind: "chest" },
+
+  // ── tier 2: high-detail echoes & inner curls ────────────────────────────
+  { pts: [[-71, -299], [-55, -286], [-44, -267], [-47, -250], [-54, -241]], w: 1.55, tone: "roseGold", a: 0.8, tier: 2, hi: false, kind: "rib" },
+  { pts: [[-23, -290], [-5, -280], [8, -263], [5, -245], [-1, -232]], w: 1.5, tone: "roseGold", a: 0.78, tier: 2, hi: false, kind: "rib" },
+  { pts: [[110, -282], [103, -279], [99, -271], [102, -263], [109, -264], [111, -272]], w: 2.0, tone: "champagne", a: 0.95, tier: 2, hi: true, kind: "haunch" },
+  { pts: [[-102, -279], [-92, -266], [-80, -256], [-72, -257]], w: 1.5, tone: "lightGold", a: 0.74, tier: 2, hi: false, kind: "shoulder" },
+  { pts: [[62, -289], [76, -286], [90, -290], [101, -297]], w: 1.6, tone: "lightGold", a: 0.74, tier: 2, hi: false, kind: "filigree" },
+  { pts: [[-110, -278], [-101, -270], [-92, -267], [-84, -269]], w: 1.45, tone: "lightGold", a: 0.72, tier: 2, hi: false, kind: "chest" },
+];
+
+const GILT_TORSO_NODES = [
+  { x: -90, y: -273, r: 5.2, tier: 0, kind: "pearl" },
+  { x: -120, y: -274, r: 3.8, tier: 0, kind: "gold" },
+  { x: -60, y: -242, r: 2.7, tier: 0, kind: "gold" },
+  { x: -8, y: -228, r: 3.2, tier: 0, kind: "pearl" },
+  { x: 101, y: -256, r: 5.4, tier: 0, kind: "pearl" },
+  { x: -30, y: -294, r: 3.0, tier: 1, kind: "pearl" },
+  { x: -42, y: -230, r: 2.4, tier: 1, kind: "gold" },
+  { x: 121, y: -298, r: 3.2, tier: 1, kind: "pearl" },
+  { x: 45, y: -243, r: 2.7, tier: 1, kind: "pearl" },
+  { x: 95, y: -305, r: 2.8, tier: 2, kind: "gold" },
+  { x: 132, y: -267, r: 2.4, tier: 2, kind: "gold" },
+  { x: -55, y: -294, r: 2.7, tier: 1, kind: "pearl" },
+  { x: 22, y: -236, r: 2.6, tier: 1, kind: "gold" },
+  { x: -100, y: -248, r: 2.5, tier: 2, kind: "pearl" },
+].map((n, i) => ({ ...n, phase: nodePhase(i + 0.5, 0.9) }));
+
+const GILT_NECK_NODE_DEFS = [
+  { i: 4, side: "l", f: 0.15, r: 2.65, tier: 0, kind: "gold" },
+  { i: 12, side: "l", f: 0.22, r: 2.75, tier: 1, kind: "pearl" },
+  { i: 7, side: "r", f: 0.12, r: 2.35, tier: 0, kind: "pearl" },
+  { i: 15, side: "r", f: 0.12, r: 2.45, tier: 1, kind: "gold" },
+  { i: 19, side: "c", f: 0, r: 2.5, tier: 2, kind: "pearl" },
+];
+
+function mixP(a, b, t) {
+  return [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+}
+
+function sampleRibbon(rib, f) {
+  const n = rib.center.length - 1;
+  const t = clamp01(f) * n;
+  const i = Math.min(n - 1, Math.floor(t));
+  const k = t - i;
+  const at = (arr) => [lerp(arr[i][0], arr[i + 1][0], k), lerp(arr[i][1], arr[i + 1][1], k)];
+  return {
+    l: at(rib.left), c: at(rib.center), r: at(rib.right),
+    w: lerp(rib.widths[i], rib.widths[i + 1], k),
+  };
+}
+
+function sliceLine(pts, f0, f1) {
+  const n = pts.length - 1;
+  const a = Math.max(0, Math.round(clamp01(f0) * n));
+  const b = Math.min(n, Math.round(clamp01(f1) * n));
+  return pts.slice(a, b + 1);
+}
+
+const GILT_CACHE = (() => {
   const legs = {};
-  for (const key of Object.keys(DEER_BASE.legs)) {
-    const l = DEER_BASE.legs[key];
-    legs[key] = { rib: ribbonOutline(l.pts, l.widths, 4), hoofX: l.hoofX, hoofW: l.hoofW, topY: l.pts[0][1] };
+  for (const key of Object.keys(GILT_LEG_DEFS)) {
+    const l = GILT_LEG_DEFS[key];
+    legs[key] = { ...l, key, rib: ribbonOutline(l.pts, l.half, 4), topY: l.pts[0][1] };
   }
-  const neck = ribbonOutline(DEER_BASE.neckPts, DEER_BASE.neckW, 3);
-  const antler = DEER_BASE.antler.map((b) => ribbonOutline(b.pts, b.widths, 3));
+  const neck = ribbonOutline(GILT_NECK_DEF.pts, GILT_NECK_DEF.half, 4);
+  const antler = GILT_ANTLER_DEFS.branches.map((b) => {
+    const half = b.half.map((v) => v * 1.2);
+    return { ...b, half, rib: ribbonOutline(b.pts, half, 4) };
+  });
   return { legs, neck, antler };
 })();
 
-// A calm, deterministic pose sampled from the animal's own slow clock.
+const GILT_NECK_WIRES = (() => {
+  const rib = GILT_CACHE.neck;
+  const C = rib.center;
+  const L = rib.left;
+  const R = rib.right;
+  const defs = [
+    { a: 2, span: 4, tier: 0, w: 2.0, tone: "champagne", alpha: 0.84, echoTier: 1 },
+    { a: 6, span: 4, tier: 1, w: 1.7, tone: "roseGold", alpha: 0.78, echoTier: null },
+    { a: 10, span: 3, tier: 0, w: 1.85, tone: "roseGold", alpha: 0.82, echoTier: 1 },
+    { a: 14, span: 3, tier: 1, w: 1.7, tone: "champagne", alpha: 0.8, echoTier: null },
+    { a: 17, span: 2, tier: 2, w: 1.45, tone: "lightGold", alpha: 0.74, echoTier: null },
+  ];
+  const out = [];
+  for (const d of defs) {
+    const a = d.a;
+    const e = d.a + d.span;
+    const mid = mixP(C[a + 2], C[Math.min(20, e + 1)], 0.22);
+    const pts = [
+      L[a],
+      mid,
+      R[e],
+    ];
+    out.push({ pts, w: d.w, tone: d.tone, a: d.alpha, tier: d.tier, hi: d.tier === 0 });
+    if (d.echoTier != null) {
+      const echo = [
+        mixP(L[a], C[a], 0.24),
+        mixP(C[a + 2], C[Math.min(20, e + 1)], 0.1),
+        mixP(R[e], C[e], 0.22),
+      ];
+      out.push({ pts: echo, w: 1.0, tone: "lightGold", a: 0.46, tier: d.echoTier, hi: false });
+    }
+  }
+  return out;
+})();
+
+const GILT_NECK_NODES = GILT_NECK_NODE_DEFS.map((d) => {
+  const rib = GILT_CACHE.neck;
+  const side = d.side === "l" ? rib.left : d.side === "r" ? rib.right : rib.center;
+  const p = d.f ? mixP(side[d.i], rib.center[d.i], d.f) : side[d.i];
+  return { x: p[0], y: p[1], r: d.r, tier: d.tier, kind: d.kind, phase: nodePhase(d.i + d.r, 2.1) };
+});
+
+const GILT_NECK_INNER_CREST = (() => {
+  const rib = GILT_CACHE.neck;
+  const out = [];
+  for (let i = 1; i < rib.center.length - 1; i++) out.push(mixP(rib.left[i], rib.center[i], 0.3));
+  return out;
+})();
+
+const GILT_TAIL_NODE = Object.freeze({ x: 5, y: 43, r: 2.2, tier: 2, kind: "pearl", phase: 0.61 });
+
+const GILT_STROKE_ACCENT = Object.freeze([
+  [-96, -303], [-78, -308], [-52, -307], [-26, -299], [-2, -290], [24, -286], [50, -289], [74, -293], [94, -303], [113, -308],
+]);
+const GILT_FOREHEAD_ACCENT = Object.freeze([
+  [8, -15], [-8, -17], [-25, -13], [-41, -7], [-54, -1], [-63, 5],
+]);
+
+// ── Low-level drawing helpers ───────────────────────────────────────────────
+
+function tracePathCmds(ctx, cmds) {
+  ctx.beginPath();
+  for (let i = 0; i < cmds.length; i++) {
+    const c = cmds[i];
+    if (c[0] === "M") ctx.moveTo(c[1], c[2]);
+    else if (c[0] === "L") ctx.lineTo(c[1], c[2]);
+    else if (c[0] === "C") ctx.bezierCurveTo(c[1], c[2], c[3], c[4], c[5], c[6]);
+    else if (c[0] === "Q") ctx.quadraticCurveTo(c[1], c[2], c[3], c[4]);
+  }
+  ctx.closePath();
+}
+
+/** Trace a smooth Catmull-Rom spline as cubic Béziers (no polyline facets). */
+function traceSmooth(ctx, pts, closed) {
+  const n = pts.length;
+  if (!n) return;
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  if (n === 2) {
+    ctx.lineTo(pts[1][0], pts[1][1]);
+    return;
+  }
+  const count = closed ? n : n - 1;
+  for (let i = 0; i < count; i++) {
+    const p0 = closed ? pts[(i - 1 + n) % n] : pts[Math.max(0, i - 1)];
+    const p1 = pts[i];
+    const p2 = pts[closed ? (i + 1) % n : i + 1];
+    const p3 = closed ? pts[(i + 2) % n] : pts[Math.min(n - 1, i + 2)];
+    ctx.bezierCurveTo(
+      p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6,
+      p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6,
+      p2[0], p2[1],
+    );
+  }
+  if (closed) ctx.closePath();
+}
+
+function paintWire(ctx, pts, color, width, alpha, glowColor, glowAlpha, hiColor, hiAlpha) {
+  if (alpha <= 0.004) return;
+  if (glowAlpha > 0.004) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    traceSmooth(ctx, pts, false);
+    ctx.strokeStyle = rgba(glowColor, glowAlpha);
+    ctx.lineWidth = width * 3.8;
+    ctx.stroke();
+    ctx.restore();
+  }
+  traceSmooth(ctx, pts, false);
+  ctx.strokeStyle = rgba(color, alpha);
+  ctx.lineWidth = width;
+  ctx.stroke();
+  if (hiColor && hiAlpha > 0.004) {
+    traceSmooth(ctx, pts, false);
+    ctx.strokeStyle = rgba(hiColor, hiAlpha);
+    ctx.lineWidth = Math.max(0.8, width * 0.38);
+    ctx.stroke();
+  }
+}
+
+function nodePhase(i, salt) {
+  const x = Math.sin((i + 1) * 12.9898 + (salt || 0) * 78.233 + 3.17) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+/** One warm pearl / gold lamp bead: additive halo + crisp luminous core. */
+function paintLamp(ctx, x, y, r, intensity, pal, kind, alphaScale) {
+  if (!(r > 0.05) || intensity <= 0.02) return;
+  const k = clamp01(intensity);
+  const a = clamp01(alphaScale == null ? 1 : alphaScale) * k;
+  if (a <= 0.015) return;
+  ctx.save();
+  // Soft additive halo (kept in Canvas2D; no shared bloom changes needed).
+  ctx.globalCompositeOperation = "lighter";
+  const R = r * 5.6 + 3.0;
+  const halo = ctx.createRadialGradient(x, y, 0, x, y, R);
+  halo.addColorStop(0, rgba(pal.candle, 0.6 * a));
+  halo.addColorStop(0.26, rgba(pal.candle, 0.36 * a));
+  halo.addColorStop(0.58, rgba(pal.roseGold, 0.14 * a));
+  halo.addColorStop(1, rgba(pal.roseGold, 0));
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(x, y, R, 0, TAU);
+  ctx.fill();
+  if (r >= 3.1) {
+    // A restrained glint on the larger beads (only visible as a tiny sparkle).
+    ctx.strokeStyle = rgba(pal.warmWhite, 0.28 * a);
+    ctx.lineWidth = Math.max(0.7, r * 0.16);
+    ctx.beginPath();
+    ctx.moveTo(x - R * 0.5, y);
+    ctx.lineTo(x + R * 0.5, y);
+    ctx.moveTo(x, y - R * 0.5);
+    ctx.lineTo(x, y + R * 0.5);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Bead body (normal blend so the cream highlight stays opaque & jewel-like).
+  ctx.save();
+  const g = ctx.createRadialGradient(x - r * 0.34, y - r * 0.38, r * 0.06, x, y, r * 1.08);
+  if (kind === "gold") {
+    g.addColorStop(0, rgba(pal.warmWhite, 0.99 * a));
+    g.addColorStop(0.36, rgba(pal.lightGold, 0.97 * a));
+    g.addColorStop(0.72, rgba(pal.champagne, 0.93 * a));
+    g.addColorStop(0.96, rgba(pal.antiqueGold, 0.88 * a));
+    g.addColorStop(1, rgba(pal.bronze, 0.62 * a));
+  } else {
+    g.addColorStop(0, `rgba(255,254,246,${(0.99 * a).toFixed(3)})`);
+    g.addColorStop(0.34, rgba(pal.warmWhite, 0.98 * a));
+    g.addColorStop(0.7, rgba(pal.candle, 0.94 * a));
+    g.addColorStop(0.95, rgba(pal.antiqueGold, 0.86 * a));
+    g.addColorStop(1, rgba(pal.bronze, 0.6 * a));
+  }
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, r * 1.08, 0, TAU);
+  ctx.fill();
+  if (r * 1.08 > 1.15) {
+    ctx.strokeStyle = rgba(pal.deepBronze, 0.42 * a);
+    ctx.lineWidth = Math.max(0.55, r * 0.26);
+    ctx.beginPath();
+    ctx.arc(x, y, r * 1.1, 0.15, Math.PI * 1.15);
+    ctx.stroke();
+    ctx.fillStyle = rgba(pal.warmWhite, 0.9 * a);
+    ctx.beginPath();
+    ctx.arc(x - r * 0.28, y - r * 0.32, r * 0.3, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function paintLampList(ctx, nodes, tier, pal, style, plan, t, alphaMul) {
+  const k = style.lampAlpha * (alphaMul == null ? 1 : alphaMul);
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i];
+    if (n.tier > tier) continue;
+    const tw = giltDeerTwinkle(n.phase != null ? n.phase : nodePhase(i, 1.7), t);
+    paintLamp(ctx, n.x, n.y, n.r * plan.lampScale, tw, pal, n.kind, k);
+  }
+}
+// ── Slow pose sampling (the same calm window envelopes as the old fur rig) ───
+
 function deerPose(cfg, t) {
   const period = cfg.period;
   const cycF = t / period + cfg.offset;
@@ -467,834 +902,1075 @@ function deerPose(cfg, t) {
   return { graze, look, earFlick: earA + earB * 0.7, tail, breath, nibble, sway, blink, cyc };
 }
 
-// Fur strokes are generated once with a seeded RNG and reused every redraw.
-function buildFurMarks(rng, spec) {
-  const pal = spec.palette;
-  const marks = [];
-  const pick = (arr) => arr[Math.floor(rng() * arr.length) % arr.length];
-  const count = spec.fluff ? 70 : 34;
+// ── Legs and hooves ─────────────────────────────────────────────────────────
 
-  const add = (x, y, dx, dy, bend, w, color, alpha) => {
-    marks.push({ x, y, dx, dy, bend, w, color: rgba(color, alpha) });
-  };
-
-  // dorsal band — pale frost / warm rim fuzz
-  for (let i = 0; i < Math.round(count * 0.36); i++) {
-    const x = lerp(-92, 118, rng());
-    const y = -197 + rng() * 30 + (x > 96 ? (x - 96) * 0.34 : 0);
-    const dx = 9 + rng() * 17;
-    add(x, y, dx, -dx * 0.1 + (rng() - 0.5) * 5, (rng() - 0.5) * 4, 0.9 + rng() * 0.9, pick(pal.markLight), 0.07 + rng() * 0.13);
-  }
-  // flank — longer directional fur
-  for (let i = 0; i < Math.round(count * 0.36); i++) {
-    const x = lerp(-72, 122, rng());
-    const y = -168 + rng() * 38;
-    const dx = 12 + rng() * 20;
-    const light = rng() < 0.44;
-    add(x, y, dx, dx * 0.16 + (rng() - 0.5) * 5, (rng() - 0.5) * 5, 0.9 + rng() * 0.95, light ? pick(pal.markLight) : pick(pal.markDark), light ? 0.05 + rng() * 0.08 : 0.08 + rng() * 0.1);
-  }
-  // shoulder / chest ruff
-  for (let i = 0; i < Math.round(count * 0.16); i++) {
-    const x = lerp(-110, -58, rng());
-    const y = -186 + rng() * 50;
-    const dx = 7 + rng() * 12;
-    add(x, y, dx, dx * 0.38 + (rng() - 0.5) * 5, (rng() - 0.5) * 3.5, 0.9 + rng() * 0.8, pick(pal.markLight), 0.06 + rng() * 0.1);
-  }
-  // rump — short curved strokes following the haunch
-  for (let i = 0; i < Math.round(count * 0.12); i++) {
-    const x = 96 + rng() * 40;
-    const y = -192 + rng() * 46;
-    add(x, y, 2 + rng() * 5, 9 + rng() * 12, 2 + rng() * 2.5, 0.9 + rng() * 0.8, pick(pal.markLight), 0.06 + rng() * 0.1);
-  }
-  return marks;
-}
-
-function buildDapples(rng, spec) {
-  const out = [];
-  if (spec.dapple) {
-    const base = [
-      [-52, -180], [-30, -184], [-6, -177], [18, -181], [42, -172], [66, -178], [88, -169],
-      [-16, -162], [10, -160], [36, -154], [60, -156], [82, -150], [-36, -168], [30, -166],
-    ];
-    for (const b of base) {
-      out.push({ x: b[0] + (rng() - 0.5) * 5, y: b[1] + (rng() - 0.5) * 4, rx: 3.4 + rng() * 2.4, ry: 2.2 + rng() * 1.2, a: 0.2 + rng() * 0.16, rot: (rng() - 0.5) * 0.5 });
-    }
-  }
-  if (spec.rumpDapple) {
-    const base = [[120, -178], [131, -166], [113, -160], [126, -152], [106, -182], [134, -181]];
-    for (let i = 0; i < base.length && i < spec.rumpDapple + 2; i++) {
-      out.push({ x: base[i][0], y: base[i][1], rx: 3 + rng() * 1.8, ry: 2.1 + rng() * 0.8, a: 0.1 + rng() * 0.08, rot: (rng() - 0.5) * 0.4 });
-    }
-  }
-  return out;
-}
-
-function traceTorso(ctx) {
+function paintHoof(ctx, leg, style, pal, plan) {
+  const near = !leg.far;
+  const lm = plan.lineMul;
+  const la = style.lineAlpha * (near ? 1 : 0.66);
+  const fa = style.fillAlpha * (near ? 1 : 0.68);
+  ctx.save();
+  ctx.translate(leg.hoofX, 0);
+  ctx.scale(1.08, 1.04);
   ctx.beginPath();
-  ctx.moveTo(-94, -191);
-  ctx.bezierCurveTo(-72, -205, -40, -198, -6, -188);
-  ctx.bezierCurveTo(30, -180, 68, -183, 96, -193);
-  ctx.bezierCurveTo(118, -201, 137, -187, 139, -164);
-  ctx.bezierCurveTo(141, -148, 133, -132, 120, -123);
-  ctx.bezierCurveTo(104, -115, 90, -118, 80, -129);
-  ctx.bezierCurveTo(56, -122, 20, -118, -16, -120);
-  ctx.bezierCurveTo(-52, -122, -88, -131, -106, -147);
-  ctx.bezierCurveTo(-118, -160, -114, -180, -101, -188);
+  ctx.moveTo(-8, -16);
+  ctx.lineTo(3.5, -16);
+  ctx.bezierCurveTo(4.5, -11, 6.3, -6, 7.2, -1.8);
+  ctx.quadraticCurveTo(7.9, 0.8, 4.6, 0.8);
+  ctx.lineTo(-7, 0.8);
+  ctx.quadraticCurveTo(-10.2, 0.8, -10.6, -2.6);
+  ctx.lineTo(-11.2, -8.8);
+  ctx.bezierCurveTo(-11.6, -13, -10.2, -16, -8, -16);
+  ctx.closePath();
+  const g = ctx.createLinearGradient(0, -16, 0, 1);
+  g.addColorStop(0, rgba(pal.champagne, 0.95 * fa));
+  g.addColorStop(0.32, rgba(pal.antiqueGold, 0.94 * fa));
+  g.addColorStop(0.68, rgba(pal.warmAmber, 0.96 * fa));
+  g.addColorStop(1, rgba(pal.darkAmber, 0.98 * fa));
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.strokeStyle = rgba(pal.deepBronze, 0.94 * la);
+  ctx.lineWidth = 4.8 * lm;
+  ctx.stroke();
+  ctx.strokeStyle = rgba(pal.lightGold, 0.96 * la);
+  ctx.lineWidth = 2.15 * lm;
+  ctx.stroke();
+  // Coronet band, cleft and toe sheen.
+  ctx.beginPath();
+  ctx.moveTo(-8, -14.2);
+  ctx.quadraticCurveTo(-2, -17.2, 3.8, -14.2);
+  ctx.strokeStyle = rgba(pal.warmWhite, 0.9 * la);
+  ctx.lineWidth = 1.65 * lm;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-2.2, -13.8);
+  ctx.quadraticCurveTo(-3.6, -7, -4.2, -0.4);
+  ctx.strokeStyle = rgba(pal.deepBronze, 0.84 * la);
+  ctx.lineWidth = 1.55 * lm;
+  ctx.stroke();
+  if (near) {
+    ctx.beginPath();
+    ctx.moveTo(-8.6, -5.6);
+    ctx.quadraticCurveTo(-6.4, -3.8, -4.6, -6.1);
+    ctx.strokeStyle = rgba(pal.lightGold, 0.75 * la);
+    ctx.lineWidth = 1.35 * lm;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function paintLeg(ctx, leg, style, pal, plan, t) {
+  const near = !leg.far;
+  const rib = leg.rib;
+  const n = rib.center.length;
+  const lm = plan.lineMul;
+  const lvl = plan.level;
+  const la = style.lineAlpha * (near ? 1 : 0.64);
+  const fa = style.fillAlpha * (near ? 1 : 0.62);
+  const topY = leg.topY;
+
+  // Deep amber glass ribbon: lit shoulder/thigh tapering to darker lower leg.
+  traceRibbon(ctx, rib);
+  const fill = ctx.createLinearGradient(0, topY, 0, -4);
+  fill.addColorStop(0, rgba(pal.warmAmber, 0.9 * fa));
+  fill.addColorStop(0.38, rgba(pal.warmAmber, 0.8 * fa));
+  fill.addColorStop(0.68, rgba(pal.bronze, 0.74 * fa));
+  fill.addColorStop(1, rgba(pal.darkAmber, 0.86 * fa));
+  ctx.fillStyle = fill;
+  ctx.fill();
+
+  ctx.save();
+  traceRibbon(ctx, rib);
+  ctx.clip();
+
+  // Warm lit muscle sheen on the leading half of the leg.
+  traceSmooth(ctx, sliceLine(rib.center, 0.04, 0.95), false);
+  ctx.strokeStyle = rgba(pal.roseGold, (near ? 0.22 : 0.1) * fa);
+  ctx.lineWidth = Math.max(4.2, rib.widths[Math.floor(n * 0.32)] * 1.08);
+  ctx.stroke();
+  traceSmooth(ctx, sliceLine(rib.center, 0.05, 0.93), false);
+  ctx.strokeStyle = rgba(pal.lightGold, (near ? 0.3 : 0.14) * fa);
+  ctx.lineWidth = Math.max(2.2, rib.widths[Math.floor(n * 0.36)] * 0.5);
+  ctx.stroke();
+
+  // Sculpted joint caps at knee/hock and fetlock.
+  for (let j = 0; j < leg.joints.length; j++) {
+    const jd = leg.joints[j];
+    if (jd[2] > lvl) continue;
+    if (!near && jd[2] > 0) continue;
+    const s = sampleRibbon(rib, jd[0]);
+    const prev = sampleRibbon(rib, Math.max(0, jd[0] - 0.04)).c;
+    const next = sampleRibbon(rib, Math.min(1, jd[0] + 0.04)).c;
+    const ang = Math.atan2(next[1] - prev[1], next[0] - prev[0]) - Math.PI / 2;
+    ctx.save();
+    ctx.translate(s.c[0], s.c[1]);
+    ctx.rotate(ang);
+    const jg = ctx.createRadialGradient(-s.w * 0.2, -1.5, 1, 0, 0, s.w * 1.3);
+    jg.addColorStop(0, rgba(pal.lightGold, 0.42 * la));
+    jg.addColorStop(0.66, rgba(pal.roseGold, 0.18 * la));
+    jg.addColorStop(1, rgba(pal.roseGold, 0));
+    ctx.fillStyle = jg;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s.w * 1.24 + 1.2, s.w * 0.7 + 0.8, 0, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = rgba(pal.lightGold, 0.88 * la);
+    ctx.lineWidth = 1.9 * lm;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, s.w * 0.98 + 0.9, s.w * 0.48 + 0.4, 0, Math.PI * 0.06, Math.PI * 0.94);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+
+  const f0 = near ? 0.13 : 0.05;
+  const leftEdge = sliceLine(rib.left, f0, 1);
+  const rightEdge = sliceLine(rib.right, f0, 1);
+
+  // Soft additive rim light around the leg.
+  if (near) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    strokePolyline(ctx, leftEdge, rgba(pal.candle, 0.085 * la), 9 * lm);
+    strokePolyline(ctx, rightEdge, rgba(pal.candle, 0.052 * la), 7 * lm);
+    ctx.restore();
+  }
+
+  // Edge wires: bronze backing keeps them readable on bright snow; the inner
+  // hot line gives the gold tube a rounded, lit rim.
+  const edge = ctx.createLinearGradient(0, topY, 0, 0);
+  edge.addColorStop(0, rgba(pal.roseGold, 0.98 * la));
+  edge.addColorStop(0.3, rgba(pal.champagne, 1 * la));
+  edge.addColorStop(0.72, rgba(pal.lightGold, 1 * la));
+  edge.addColorStop(1, rgba(pal.champagne, 0.98 * la));
+  strokePolyline(ctx, leftEdge, rgba(pal.deepBronze, 0.92 * la), (near ? 5.2 : 3.9) * lm);
+  strokePolyline(ctx, leftEdge, edge, (near ? 3.35 : 2.25) * lm);
+  strokePolyline(ctx, rightEdge, rgba(pal.deepBronze, 0.9 * la), (near ? 4.5 : 3.5) * lm);
+  strokePolyline(ctx, rightEdge, edge, (near ? 2.75 : 2.0) * lm);
+  if (near) {
+    strokePolyline(ctx, leftEdge, rgba(pal.lightGold, 0.86 * la), 1.25 * lm);
+    strokePolyline(ctx, rightEdge, rgba(pal.lightGold, 0.7 * la), 1.0 * lm);
+  }
+
+  if (near && lvl >= 1) {
+    traceSmooth(ctx, sliceLine(rib.center, 0.11, 0.93), false);
+    ctx.strokeStyle = rgba(pal.lightGold, 0.62 * la);
+    ctx.lineWidth = 1.6 * lm;
+    ctx.stroke();
+  }
+
+  // Clear joint lamps: knees/hocks on the near legs at every tier, fetlocks
+  // from balanced quality up; far legs stay quiet except at high detail.
+  for (let j = 0; j < leg.joints.length; j++) {
+    const jd = leg.joints[j];
+    if (jd[2] > lvl) continue;
+    if (!near && jd[2] > 0) continue;
+    if (!near && lvl < 2) continue;
+    const s = sampleRibbon(rib, jd[0]);
+    const tw = giltDeerTwinkle(nodePhase(j + 1, leg.far ? 2.3 : 3.1), t);
+    paintLamp(ctx, s.c[0], s.c[1], jd[1] * plan.lampScale, tw, pal, jd[2] === 0 ? "pearl" : "gold", la * (near ? 1 : 0.82));
+  }
+
+  paintHoof(ctx, leg, style, pal, plan);
+}
+
+// ── Tail ────────────────────────────────────────────────────────────────────
+
+function paintTail(ctx, style, pal, p, plan, t) {
+  const lm = plan.lineMul;
+  const la = style.lineAlpha;
+  const fa = style.fillAlpha;
+  ctx.save();
+  ctx.translate(GILT_RIG.tail[0], GILT_RIG.tail[1]);
+  ctx.rotate(-0.27 - p.tail * 0.46 + p.sway * 0.022);
+  ctx.scale(0.82, 0.82);
+  tracePathCmds(ctx, GILT_TAIL_PATH);
+  const g = ctx.createLinearGradient(0, 0, 10, 44);
+  g.addColorStop(0, rgba(pal.warmAmber, 0.9 * fa));
+  g.addColorStop(0.5, rgba(pal.bronze, 0.84 * fa));
+  g.addColorStop(1, rgba(pal.lightGold, 0.78 * fa));
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.strokeStyle = rgba(pal.deepBronze, 0.92 * la);
+  ctx.lineWidth = 4.8 * lm;
+  ctx.stroke();
+  const lg = ctx.createLinearGradient(0, 0, 6, 44);
+  lg.addColorStop(0, rgba(pal.roseGold, 0.99 * la));
+  lg.addColorStop(1, rgba(pal.lightGold, 1 * la));
+  ctx.strokeStyle = lg;
+  ctx.lineWidth = 2.85 * lm;
+  ctx.stroke();
+  ctx.strokeStyle = rgba(pal.lightGold, 0.84 * la);
+  ctx.lineWidth = 1.15 * lm;
+  ctx.stroke();
+  paintWire(ctx, [[2, 8], [5, 19], [3, 33]], pal.lightGold, 1.45 * lm, 0.8 * la, pal.candle, 0.08 * la);
+  if (GILT_TAIL_NODE.tier <= plan.level) {
+    paintLamp(ctx, GILT_TAIL_NODE.x, GILT_TAIL_NODE.y, GILT_TAIL_NODE.r * plan.lampScale, giltDeerTwinkle(GILT_TAIL_NODE.phase, t), pal, GILT_TAIL_NODE.kind, style.lampAlpha);
+  }
+  ctx.restore();
+}
+
+// ── Torso: amber glass, rib cage wirework, scrolls, contour and lamps ────────
+
+function paintTorso(ctx, style, pal, plan, t) {
+  const lm = plan.lineMul;
+  const la = style.lineAlpha;
+  const fa = style.fillAlpha;
+  const lvl = plan.level;
+
+  // Deep translucent amber glass: opaque enough to hold a dark warm volume
+  // against moonlit snow, while light washes still read as lit glass.
+  tracePathCmds(ctx, GILT_TORSO_PATH);
+  const g = ctx.createLinearGradient(0, -316, 0, -216);
+  g.addColorStop(0, rgba(pal.warmAmber, 0.88 * fa));
+  g.addColorStop(0.28, rgba(pal.bronze, 0.82 * fa));
+  g.addColorStop(0.6, rgba(pal.warmAmber, 0.82 * fa));
+  g.addColorStop(0.84, rgba(pal.darkAmber, 0.8 * fa));
+  g.addColorStop(1, rgba(pal.darkAmber, 0.7 * fa));
+  ctx.fillStyle = g;
+  ctx.fill();
+
+  ctx.save();
+  tracePathCmds(ctx, GILT_TORSO_PATH);
+  ctx.clip();
+
+  // Volumetric washes: lit back & chest, warm haunch, shaded belly.
+  softEllipse(ctx, 2, -301, 118, 23, [0, rgba(pal.lightGold, 0.3 * fa), 0.52, rgba(pal.roseGold, 0.11 * fa), 1, rgba(pal.roseGold, 0)]);
+  softEllipse(ctx, -88, -278, 50, 46, [0, rgba(pal.lightGold, 0.26 * fa), 0.5, rgba(pal.roseGold, 0.1 * fa), 1, rgba(pal.roseGold, 0)]);
+  softEllipse(ctx, 102, -270, 48, 46, [0, rgba(pal.roseGold, 0.26 * fa), 0.52, rgba(pal.lightGold, 0.1 * fa), 1, rgba(pal.roseGold, 0)]);
+  softEllipse(ctx, 20, -260, 70, 22, [0, rgba(pal.champagne, 0.12 * fa), 1, rgba(pal.champagne, 0)]);
+  const sh = ctx.createLinearGradient(0, -251, 0, -217);
+  sh.addColorStop(0, rgba(pal.darkAmber, 0));
+  sh.addColorStop(1, rgba(pal.darkAmber, 0.46 * fa));
+  ctx.fillStyle = sh;
+  ctx.fillRect(-150, -253, 310, 44);
+
+  // Authored wirework (clipped to the silhouette). Primary wires are thick,
+  // bright, softly self-lit and carry a hot inner highlight; secondary wires
+  // stay slimmer and rosier for hierarchy.
+  for (let i = 0; i < GILT_TORSO_WIRES.length; i++) {
+    const s = GILT_TORSO_WIRES[i];
+    if (s.tier > lvl) continue;
+    const ww = Math.min(3.3, s.w * 1.08);
+    const wa = Math.min(1, s.a * 1.03);
+    const glow = s.hi ? (s.tier === 0 ? 0.18 : 0.12) * la : 0;
+    const hiA = s.w >= 2.2 ? wa * la * 0.86 : wa * la * 0.42;
+    paintWire(ctx, s.pts, pal[s.tone], ww * lm, wa * la, pal.candle, glow, pal.lightGold, hiA);
+  }
+  ctx.restore();
+
+  // Layered contour: wide additive halo → deep bronze backing → gold gradient
+  // → fine light-gold core. The bronze backing guarantees contrast on snow.
+  ctx.save();
+  tracePathCmds(ctx, GILT_TORSO_PATH);
+  ctx.globalCompositeOperation = "lighter";
+  ctx.strokeStyle = rgba(pal.candle, 0.105 * la);
+  ctx.lineWidth = 14 * lm;
+  ctx.stroke();
+  ctx.strokeStyle = rgba(pal.candle, 0.065 * la);
+  ctx.lineWidth = 6.5 * lm;
+  ctx.stroke();
+  ctx.restore();
+
+  tracePathCmds(ctx, GILT_TORSO_PATH);
+  ctx.strokeStyle = rgba(pal.deepBronze, 0.94 * la);
+  ctx.lineWidth = 6.1 * lm;
+  ctx.stroke();
+  const cg = ctx.createLinearGradient(-130, 0, 149, 0);
+  cg.addColorStop(0, rgba(pal.roseGold, 0.98 * la));
+  cg.addColorStop(0.22, rgba(pal.champagne, 1 * la));
+  cg.addColorStop(0.46, rgba(pal.antiqueGold, 0.98 * la));
+  cg.addColorStop(0.69, rgba(pal.lightGold, 1 * la));
+  cg.addColorStop(0.86, rgba(pal.roseGold, 0.98 * la));
+  cg.addColorStop(1, rgba(pal.champagne, 0.98 * la));
+  tracePathCmds(ctx, GILT_TORSO_PATH);
+  ctx.strokeStyle = cg;
+  ctx.lineWidth = 4.15 * lm;
+  ctx.stroke();
+  tracePathCmds(ctx, GILT_TORSO_PATH);
+  ctx.strokeStyle = rgba(pal.lightGold, 0.86 * la);
+  ctx.lineWidth = 1.55 * lm;
+  ctx.stroke();
+
+  // Dorsal light-catching wire and tiny hot glints along the shoulder / croup.
+  paintWire(ctx, GILT_STROKE_ACCENT, pal.lightGold, 2.25 * lm, 0.96 * la, pal.candle, 0.17 * la, pal.warmWhite, 0.72 * la);
+
+  paintLampList(ctx, GILT_TORSO_NODES, lvl, pal, style, plan, t, 1);
+}
+
+// ── Neck: swagged drapery wires, crest & throat, amber glass ────────────────
+
+function paintNeck(ctx, style, pal, plan, t) {
+  const rib = GILT_CACHE.neck;
+  const lm = plan.lineMul;
+  const la = style.lineAlpha;
+  const fa = style.fillAlpha;
+  const lvl = plan.level;
+
+  traceRibbon(ctx, rib);
+  const g = ctx.createLinearGradient(-58, -280, -150, -430);
+  g.addColorStop(0, rgba(pal.warmAmber, 0.9 * fa));
+  g.addColorStop(0.42, rgba(pal.bronze, 0.84 * fa));
+  g.addColorStop(0.76, rgba(pal.warmAmber, 0.82 * fa));
+  g.addColorStop(1, rgba(pal.darkAmber, 0.72 * fa));
+  ctx.fillStyle = g;
+  ctx.fill();
+
+  ctx.save();
+  traceRibbon(ctx, rib);
+  ctx.clip();
+  softEllipse(ctx, -99, -346, 25, 48, [0, rgba(pal.lightGold, 0.27 * fa), 0.52, rgba(pal.roseGold, 0.1 * fa), 1, rgba(pal.roseGold, 0)]);
+  softEllipse(ctx, -134, -407, 18, 31, [0, rgba(pal.lightGold, 0.22 * fa), 0.6, rgba(pal.champagne, 0.06 * fa), 1, rgba(pal.champagne, 0)]);
+  softEllipse(ctx, -82, -300, 38, 30, [0, rgba(pal.darkAmber, 0.32 * fa), 1, rgba(pal.darkAmber, 0)]);
+  for (let i = 0; i < GILT_NECK_WIRES.length; i++) {
+    const w = GILT_NECK_WIRES[i];
+    if (w.tier > lvl) continue;
+    const ww = Math.min(2.95, w.w * 1.24);
+    const wa = Math.min(1, w.a * 1.06);
+    const glow = w.hi ? (w.tier === 0 ? 0.155 : 0.1) : 0;
+    paintWire(ctx, w.pts, pal[w.tone], ww * lm, wa * la, pal.candle, glow, pal.lightGold, ww >= 2 ? wa * la * 0.82 : wa * la * 0.42);
+  }
+  if (lvl >= 1) {
+    paintWire(ctx, rib.center.slice(2, 19), pal.champagne, 1.45 * lm, 0.54 * la, pal.candle, 0.06 * la, pal.lightGold, 0.3 * la);
+    paintWire(ctx, GILT_NECK_INNER_CREST.slice(1, 17), pal.lightGold, 1.5 * lm, 0.7 * la, pal.candle, 0.09 * la, pal.warmWhite, 0.42 * la);
+  }
+  ctx.restore();
+
+  const crestG = ctx.createLinearGradient(-38, -302, -158, -450);
+  crestG.addColorStop(0, rgba(pal.roseGold, 0.98 * la));
+  crestG.addColorStop(0.35, rgba(pal.champagne, 1 * la));
+  crestG.addColorStop(0.72, rgba(pal.lightGold, 1 * la));
+  crestG.addColorStop(1, rgba(pal.champagne, 1 * la));
+  const throatG = ctx.createLinearGradient(-104, -280, -160, -432);
+  throatG.addColorStop(0, rgba(pal.antiqueGold, 0.92 * la));
+  throatG.addColorStop(0.34, rgba(pal.roseGold, 0.97 * la));
+  throatG.addColorStop(0.75, rgba(pal.champagne, 0.98 * la));
+  throatG.addColorStop(1, rgba(pal.lightGold, 1 * la));
+
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  strokePolyline(ctx, rib.left, rgba(pal.candle, 0.095 * la), 13 * lm);
+  strokePolyline(ctx, rib.left, rgba(pal.candle, 0.06 * la), 6 * lm);
+  strokePolyline(ctx, rib.right, rgba(pal.candle, 0.065 * la), 9.5 * lm);
+  ctx.restore();
+
+  // Crest wire (back of neck) — slightly thicker than the throat wire.
+  strokePolyline(ctx, rib.left, rgba(pal.deepBronze, 0.94 * la), 5.8 * lm);
+  strokePolyline(ctx, rib.left, crestG, 3.95 * lm);
+  strokePolyline(ctx, rib.left, rgba(pal.lightGold, 0.9 * la), 1.45 * lm);
+  // Throat wire.
+  strokePolyline(ctx, rib.right, rgba(pal.deepBronze, 0.9 * la), 4.9 * lm);
+  strokePolyline(ctx, rib.right, throatG, 3.2 * lm);
+  strokePolyline(ctx, rib.right, rgba(pal.lightGold, 0.8 * la), 1.15 * lm);
+
+  paintLampList(ctx, GILT_NECK_NODES, lvl, pal, style, plan, t, 1);
+}
+
+// ── Berry satin collar & bow (C94C64 family, small and jewel-like) ──────────
+
+function traceBowTail(ctx, dir, len) {
+  // dir=+1 → right tail, dir=-1 → left tail.  len 0..1 trims the tail for the
+  // doe's quieter band-knot.
+  const l = len == null ? 1 : len;
+  ctx.beginPath();
+  ctx.moveTo(-1.2, 2.2);
+  ctx.bezierCurveTo(-5.6, 9 * l, -11, 17 * l, -19.5, 26.5 * l);
+  ctx.lineTo(-11, 31.6 * l);
+  ctx.bezierCurveTo(-5.8, 22 * l, -0.8, 11.5 * l, 3.4, 2.8);
+  ctx.quadraticCurveTo(1.2, 1, -1.2, 2.2);
   ctx.closePath();
 }
 
-function traceTail(ctx) {
+function traceBowLoop(ctx) {
   ctx.beginPath();
   ctx.moveTo(0, 0);
-  ctx.bezierCurveTo(11, -4, 17, 8, 16, 22);
-  ctx.bezierCurveTo(15, 34, 8, 43, 0, 45);
-  ctx.bezierCurveTo(-7, 38, -8, 14, 0, 0);
+  ctx.bezierCurveTo(5.6, -11.5, 19.5, -17.2, 29.5, -11.2);
+  ctx.bezierCurveTo(36.4, -6.6, 34.4, 3.2, 24.2, 6.4);
+  ctx.bezierCurveTo(15.4, 8.8, 5.6, 4.4, 0, 0);
   ctx.closePath();
 }
 
-function paintHoof(ctx, leg, near, bold) {
-  const hx = leg.hoofX;
-  const hw = leg.hoofW * 0.5;
-  const by = -10;
-  const g = ctx.createLinearGradient(0, by, 0, 0);
-  if (near) {
-    g.addColorStop(0, "#213448");
-    g.addColorStop(0.55, "#152538");
-    g.addColorStop(1, "#0a1523");
-  } else {
-    g.addColorStop(0, "#16283b");
-    g.addColorStop(1, "#0a1624");
-  }
-  ctx.beginPath();
-  ctx.moveTo(hx - hw * 0.8, by);
-  ctx.lineTo(hx + hw * 0.8, by);
-  ctx.lineTo(hx + hw * 1.02, -3.4);
-  ctx.quadraticCurveTo(hx + hw * 1.04, 0, hx + hw * 0.5, 0);
-  ctx.lineTo(hx - hw * 0.98, 0);
-  ctx.quadraticCurveTo(hx - hw * 1.14, -1.4, hx - hw * 0.96, by * 0.42);
-  ctx.closePath();
-  ctx.fillStyle = g;
-  ctx.fill();
-  // coronet band + cold highlight on the toe
-  ctx.beginPath();
-  ctx.moveTo(hx - hw * 0.8, by + 0.8);
-  ctx.quadraticCurveTo(hx, by - 2.2, hx + hw * 0.8, by + 0.8);
-  ctx.strokeStyle = near ? "rgba(177,205,219,0.42)" : "rgba(120,150,172,0.28)";
-  ctx.lineWidth = 1.1 * bold;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(hx - hw * 0.86, -4.2);
-  ctx.quadraticCurveTo(hx - hw * 0.72, -3.2, hx - hw * 0.56, -4.8);
-  ctx.strokeStyle = "rgba(126,166,188,0.26)";
-  ctx.lineWidth = 0.9 * bold;
-  ctx.stroke();
-}
-
-function paintLeg(ctx, leg, spec, near, bold, detailK) {
-  const pal = spec.palette;
-  const cols = near ? pal.legNear : pal.legFar;
-  const topY = leg.topY;
-  const g = ctx.createLinearGradient(0, topY, 0, -2);
-  if (near) {
-    g.addColorStop(0, cols[0]);
-    g.addColorStop(0.3, cols[0]);
-    g.addColorStop(0.52, cols[1]);
-    g.addColorStop(0.78, cols[2]);
-    g.addColorStop(1, cols[3]);
-  } else {
-    g.addColorStop(0, cols[0]);
-    g.addColorStop(0.5, cols[1]);
-    g.addColorStop(1, cols[2]);
-  }
-  traceRibbon(ctx, leg.rib);
-  ctx.fillStyle = g;
-  ctx.fill();
-
-  if (near) {
-    // cold leading edge, soft as frost-lit fur
-    ctx.save();
-    ctx.globalAlpha = 0.5;
-    strokePolyline(ctx, leg.rib.left.slice(2, Math.max(4, leg.rib.left.length - 2)), "rgba(164,199,216,0.34)", 1.25 * bold);
-    ctx.globalAlpha = 0.35;
-    strokePolyline(ctx, leg.rib.right.slice(1, leg.rib.right.length - 3), "rgba(12,27,44,0.6)", 1.1 * bold);
-    ctx.restore();
-  }
-
-  // soft light on the upper leg / front of the haunch
-  const mid = leg.rib.center[Math.floor(leg.rib.center.length * 0.3)];
-  softEllipse(ctx, mid[0] - (near ? 2 : 0), mid[1], 9, 20, [
-    0, near ? "rgba(170,205,224,0.15)" : "rgba(130,165,190,0.1)",
-    1, "rgba(196,222,235,0)",
-  ]);
-  // knee / hock hint
-  if (near && detailK > 0.55) {
-    const kj = leg.rib.center[Math.floor(leg.rib.center.length * 0.52)];
-    softEllipse(ctx, kj[0] + 1, kj[1], 7, 6, [0, "rgba(180,206,220,0.18)", 1, "rgba(180,206,220,0)"]);
-  }
-  paintHoof(ctx, leg, near, bold);
-}
-
-function paintTail(ctx, spec, tailLift, sway, bold) {
-  const pal = spec.palette;
+function paintBow(ctx, x, y, rot, scale, pal, alpha, lineMul, plan, t, lampK) {
   ctx.save();
-  ctx.translate(132, -190);
-  ctx.rotate(-tailLift * 0.34 + sway * 0.018);
-  const g = ctx.createLinearGradient(-6, -4, 8, 46);
-  g.addColorStop(0, "#d4d5c8");
-  g.addColorStop(0.28, "#a9bfc8");
-  g.addColorStop(0.62, "#7294ac");
-  g.addColorStop(1, pal.coatDeep);
-  traceTail(ctx);
-  ctx.fillStyle = g;
+  ctx.translate(x, y);
+  ctx.rotate(rot);
+  ctx.scale(scale, scale);
+
+  // Hanging satin tails behind the loops.
+  traceBowTail(ctx, -1, 1);
+  let tg = ctx.createLinearGradient(-10, 2, -18, 31);
+  tg.addColorStop(0, rgba(pal.berry, 1));
+  tg.addColorStop(0.48, rgba(pal.berry, 0.99));
+  tg.addColorStop(0.8, rgba(pal.berryDark, 0.99));
+  tg.addColorStop(1, rgba(pal.berryDeep, 0.99));
+  ctx.fillStyle = tg;
   ctx.fill();
-  // pale rump fringe
-  ctx.beginPath();
-  ctx.moveTo(-4, 4);
-  ctx.bezierCurveTo(4, 12, 5, 30, 0, 42);
-  ctx.strokeStyle = rgba(pal.rimWarm, 0.42);
-  ctx.lineWidth = 1.5 * bold;
+  ctx.strokeStyle = rgba(pal.berryDeep, 0.7 * alpha);
+  ctx.lineWidth = 1.2 * lineMul;
   ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(11, 4);
-  ctx.bezierCurveTo(17, 14, 15, 28, 8, 38);
-  ctx.strokeStyle = "rgba(14,30,48,0.35)";
-  ctx.lineWidth = 1.3 * bold;
+  ctx.moveTo(-3.4, 4.5);
+  ctx.quadraticCurveTo(-7.8, 12, -14.6, 23.4);
+  ctx.strokeStyle = rgba(pal.berryLight, 0.55 * alpha);
+  ctx.lineWidth = 1.05 * lineMul;
   ctx.stroke();
+
+  ctx.save();
+  ctx.scale(-1, 1);
+  ctx.rotate(-0.07);
+  traceBowTail(ctx, 1, 0.93);
+  ctx.restore();
+  ctx.fillStyle = tg;
+  ctx.fill();
+  ctx.strokeStyle = rgba(pal.berryDeep, 0.7 * alpha);
+  ctx.lineWidth = 1.2 * lineMul;
+  ctx.stroke();
+  ctx.save();
+  ctx.scale(-1, 1);
+  ctx.rotate(-0.07);
+  ctx.beginPath();
+  ctx.moveTo(-3.6, 4.5);
+  ctx.quadraticCurveTo(-8.2, 11.6, -14.2, 22);
+  ctx.restore();
+  ctx.strokeStyle = rgba(pal.berryLight, 0.48 * alpha);
+  ctx.lineWidth = 1.05 * lineMul;
+  ctx.stroke();
+
+  // Left loop (mirrored right loop), slightly tilted like tied satin.
+  ctx.save();
+  ctx.rotate(-0.05);
+  ctx.scale(-1, -0.93);
+  traceBowLoop(ctx);
+  let lg = ctx.createLinearGradient(7, -14, 25, 8);
+  lg.addColorStop(0, rgba(pal.berryLight, 0.98));
+  lg.addColorStop(0.24, rgba(pal.berry, 1));
+  lg.addColorStop(0.64, rgba(pal.berry, 1));
+  lg.addColorStop(0.9, rgba(pal.berryDark, 1));
+  lg.addColorStop(1, rgba(pal.berryDeep, 0.98));
+  ctx.fillStyle = lg;
+  ctx.fill();
+  ctx.strokeStyle = rgba(pal.berryDeep, 0.68 * alpha);
+  ctx.lineWidth = 1.15 * lineMul;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(4, -1.5);
+  ctx.bezierCurveTo(9.5, -5.2, 17, -7.8, 26, -5.2);
+  ctx.strokeStyle = rgba(pal.berryDeep, 0.62 * alpha);
+  ctx.lineWidth = 1.5 * lineMul;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(27, -11.4);
+  ctx.bezierCurveTo(22.5, -14.7, 15.8, -14.2, 11.5, -11.2);
+  ctx.strokeStyle = rgba(pal.berryLight, 0.78 * alpha);
+  ctx.lineWidth = 1.35 * lineMul;
+  ctx.stroke();
+  ctx.restore();
+
+  // Right loop — lit top front, shaded inner curl.
+  ctx.save();
+  ctx.rotate(0.045);
+  traceBowLoop(ctx);
+  lg = ctx.createLinearGradient(26, -13, 7, 7);
+  lg.addColorStop(0, rgba(pal.berryLight, 1));
+  lg.addColorStop(0.24, rgba(pal.berry, 1));
+  lg.addColorStop(0.68, rgba(pal.berry, 1));
+  lg.addColorStop(0.92, rgba(pal.berryDark, 1));
+  lg.addColorStop(1, rgba(pal.berryDeep, 0.98));
+  ctx.fillStyle = lg;
+  ctx.fill();
+  ctx.strokeStyle = rgba(pal.berryDeep, 0.68 * alpha);
+  ctx.lineWidth = 1.15 * lineMul;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(4.2, -1.5);
+  ctx.bezierCurveTo(10, -5.4, 18, -8.2, 26, -5.6);
+  ctx.strokeStyle = rgba(pal.berryDeep, 0.64 * alpha);
+  ctx.lineWidth = 1.5 * lineMul;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(27, -10.8);
+  ctx.bezierCurveTo(22, -14.6, 15.2, -13.6, 10.5, -10.6);
+  ctx.strokeStyle = rgba(pal.berryLight, 0.74 * alpha);
+  ctx.lineWidth = 1.3 * lineMul;
+  ctx.stroke();
+  ctx.restore();
+
+  // Knot: berry satin pinch + tiny warm-gold pin.
+  ctx.beginPath();
+  ctx.ellipse(0, -0.7, 6.2, 7.5, -0.08, 0, TAU);
+  const kg = ctx.createLinearGradient(-4.5, -7.5, 4.2, 6.5);
+  kg.addColorStop(0, rgba(pal.berryLight, 0.98));
+  kg.addColorStop(0.3, rgba(pal.berry, 1));
+  kg.addColorStop(0.72, rgba(pal.berry, 1));
+  kg.addColorStop(1, rgba(pal.berryDark, 1));
+  ctx.fillStyle = kg;
+  ctx.fill();
+  ctx.strokeStyle = rgba(pal.berryDeep, 0.72 * alpha);
+  ctx.lineWidth = 1.25 * lineMul;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-3.3, 0.4);
+  ctx.quadraticCurveTo(0, 2.8, 3.3, 0.2);
+  ctx.strokeStyle = rgba(pal.berryDeep, 0.62 * alpha);
+  ctx.lineWidth = 1.2 * lineMul;
+  ctx.stroke();
+  ctx.restore();
+
+  // Pin is drawn in the parent (unscaled) frame so its halo is round.
+  const cos = Math.cos(rot);
+  const sin = Math.sin(rot);
+  const pinX = x + (-0.5 * cos - (-1.3) * sin) * scale;
+  const pinY = y + (-0.5 * sin + (-1.3) * cos) * scale;
+  paintLamp(ctx, pinX, pinY, 1.72, giltDeerTwinkle(0.42, t), pal, "gold", lampK);
+}
+
+function paintBandKnot(ctx, x, y, scale, pal, alpha, lineMul, plan, t, lampK) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(-0.16);
+  ctx.scale(scale * 0.92, scale * 0.92);
+  traceBowTail(ctx, -1, 0.7);
+  let tg = ctx.createLinearGradient(-8, 2, -14, 24);
+  tg.addColorStop(0, rgba(pal.berryDark, 0.95));
+  tg.addColorStop(1, rgba(pal.berryDeep, 0.95));
+  ctx.fillStyle = tg;
+  ctx.fill();
+  ctx.strokeStyle = rgba(pal.berryDeep, 0.8 * alpha);
+  ctx.lineWidth = 1.2 * lineMul;
+  ctx.stroke();
+  ctx.save();
+  ctx.scale(-1, 1);
+  ctx.rotate(-0.08);
+  traceBowTail(ctx, 1, 0.62);
+  ctx.restore();
+  ctx.fillStyle = tg;
+  ctx.fill();
+  ctx.strokeStyle = rgba(pal.berryDeep, 0.8 * alpha);
+  ctx.lineWidth = 1.2 * lineMul;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(-4.8, 1.4);
+  ctx.quadraticCurveTo(0, 4.6, 4.8, 1.2);
+  ctx.quadraticCurveTo(3, -3.4, 0, -3.8);
+  ctx.quadraticCurveTo(-3, -3.4, -4.8, 1.4);
+  ctx.closePath();
+  const kg = ctx.createLinearGradient(-4, -3.6, 4, 4);
+  kg.addColorStop(0, rgba(pal.berry, 0.98));
+  kg.addColorStop(0.55, rgba(pal.berryDark, 1));
+  kg.addColorStop(1, rgba(pal.berryDeep, 1));
+  ctx.fillStyle = kg;
+  ctx.fill();
+  ctx.strokeStyle = rgba(pal.berryDeep, 0.8 * alpha);
+  ctx.lineWidth = 1.15 * lineMul;
+  ctx.stroke();
+  ctx.restore();
+  paintLamp(ctx, x + 0.3, y + 0.4, 1.45, giltDeerTwinkle(0.42, t), pal, "gold", lampK);
+}
+
+function paintCollarBow(ctx, style, pal, p, plan, t) {
+  const ribbon = style.ribbon;
+  if (!ribbon || ribbon.type === "none" || !(ribbon.scale > 0)) return;
+  const rib = GILT_CACHE.neck;
+  const A = sampleRibbon(rib, 0.439);
+  const B = sampleRibbon(rib, 0.561);
+  const lm = plan.lineMul;
+  const la = style.lineAlpha;
+  const lvl = plan.level;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(A.l[0], A.l[1]);
+  ctx.lineTo(B.l[0], B.l[1]);
+  ctx.lineTo(B.r[0], B.r[1]);
+  ctx.lineTo(A.r[0], A.r[1]);
+  ctx.closePath();
+  const bandG = ctx.createLinearGradient(A.l[0], A.l[1], B.r[0], B.r[1]);
+  bandG.addColorStop(0, rgba(pal.berryLight, 0.98 * la + 0.02));
+  bandG.addColorStop(0.26, rgba(pal.berry, 1));
+  bandG.addColorStop(0.68, rgba(pal.berry, 1));
+  bandG.addColorStop(0.92, rgba(pal.berryDark, 1));
+  bandG.addColorStop(1, rgba(pal.berryDeep, 1));
+  ctx.fillStyle = bandG;
+  ctx.fill();
+
+  // Thin gold piping on both collar edges.
+  ctx.strokeStyle = rgba(pal.lightGold, 0.6 * la);
+  ctx.lineWidth = 1.05 * lm;
+  ctx.beginPath();
+  ctx.moveTo(A.l[0], A.l[1]);
+  ctx.lineTo(B.l[0], B.l[1]);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(A.r[0], A.r[1]);
+  ctx.lineTo(B.r[0], B.r[1]);
+  ctx.stroke();
+
+  // Satin specular & deep underside crease.
+  const hlA = mixP(A.l, A.r, 0.16);
+  const hlB = mixP(B.l, B.r, 0.26);
+  ctx.strokeStyle = rgba(pal.warmWhite, 0.72 * la);
+  ctx.lineWidth = 2.2 * lm;
+  ctx.beginPath();
+  ctx.moveTo(hlA[0], hlA[1]);
+  ctx.lineTo(hlB[0], hlB[1]);
+  ctx.stroke();
+  const edgeM = mixP(A.r, B.r, 0.55);
+  ctx.strokeStyle = rgba(pal.berryDeep, 0.8);
+  ctx.lineWidth = 1.55 * lm;
+  ctx.beginPath();
+  ctx.moveTo(A.r[0], A.r[1]);
+  ctx.lineTo(edgeM[0], edgeM[1]);
+  ctx.stroke();
+
+  if (lvl >= 1) {
+    const sA = mixP(A.l, A.r, 0.14);
+    paintLamp(ctx, sA[0], sA[1], 1.35 * plan.lampScale, giltDeerTwinkle(0.27, t), pal, "gold", style.lampAlpha);
+    if (ribbon.type === "bow") {
+      const sB = mixP(B.l, B.r, 0.86);
+      paintLamp(ctx, sB[0], sB[1], 1.3 * plan.lampScale, giltDeerTwinkle(0.53, t), pal, "pearl", style.lampAlpha);
+    }
+  }
+
+  const ax = lerp(A.l[0], A.r[0], 0.36) + 1.5;
+  const ay = lerp(A.l[1], A.r[1], 0.36) + 2.5;
+  if (ribbon.type === "bow") {
+    paintBow(ctx, ax, ay, -0.2 + p.sway * 0.018, ribbon.scale, pal, la, lm, plan, t, style.lampAlpha);
+  } else {
+    paintBandKnot(ctx, ax, ay, ribbon.scale, pal, la, lm, plan, t, style.lampAlpha);
+  }
   ctx.restore();
 }
 
-function paintTorso(ctx, spec, p, def, detailK, bold, marks, dapples) {
-  const pal = spec.palette;
-  traceTorso(ctx);
-  const g = ctx.createLinearGradient(0, -206, 0, -114);
-  g.addColorStop(0, pal.coatTop);
-  g.addColorStop(0.09, pal.coatHi);
-  g.addColorStop(0.22, pal.coatUpper);
-  g.addColorStop(0.46, pal.coatMid);
-  g.addColorStop(0.7, pal.coatLow);
-  g.addColorStop(0.9, pal.coatDeep);
-  g.addColorStop(1, "#1a2f45");
-  ctx.fillStyle = g;
-  ctx.fill();
+// ── Antlers: tapering rounded gold branches, forks & crown ──────────────────
+
+function paintAntlerLayer(ctx, style, pal, plan, t, base, scale, rot, far) {
+  const lm = plan.lineMul;
+  const lvl = plan.level;
+  const la = style.lineAlpha * (far ? 0.68 : 1);
+  const fa = style.fillAlpha * (far ? 0.78 : 1);
+  const branches = GILT_CACHE.antler;
 
   ctx.save();
-  traceTorso(ctx);
-  ctx.clip();
+  ctx.translate(base[0], base[1]);
+  ctx.rotate(rot);
+  ctx.scale(scale, scale);
 
-  // volume: light pooling along the back and haunch, shadow under the belly
-  softEllipse(ctx, 10, -186, 112, 32, [0, rgba(pal.rimWarm, 0.23), 0.55, rgba(pal.rimMid, 0.09), 1, rgba(pal.rimMid, 0)]);
-  softEllipse(ctx, -62, -166, 46, 40, [0, "rgba(184,212,226,0.18)", 0.7, "rgba(184,212,226,0.04)", 1, "rgba(184,212,226,0)"]);
-  softEllipse(ctx, 102, -168, 46, 48, [0, "rgba(192,214,224,0.16)", 1, "rgba(192,214,224,0)"]);
-  softEllipse(ctx, 24, -124, 96, 17, [0, "rgba(180,175,158,0.1)", 1, "rgba(180,175,158,0)"]);
-  const sh = ctx.createLinearGradient(0, -144, 0, -112);
-  sh.addColorStop(0, "rgba(8,20,36,0)");
-  sh.addColorStop(0.65, "rgba(8,20,36,0.28)");
-  sh.addColorStop(1, "rgba(8,20,36,0.5)");
-  ctx.fillStyle = sh;
-  ctx.fillRect(-130, -146, 280, 42);
-  softEllipse(ctx, -108, -150, 30, 46, [0, "rgba(11,24,40,0.36)", 1, "rgba(11,24,40,0)"]);
-  softEllipse(ctx, 140, -146, 26, 42, [0, "rgba(10,22,38,0.32)", 1, "rgba(10,22,38,0)"]);
-
-  // winter dapples (fawn / faint doe rump flecks)
-  for (let i = 0; i < dapples.length; i++) {
-    const s = dapples[i];
-    ctx.save();
-    ctx.translate(s.x, s.y);
-    ctx.rotate(s.rot);
-    const dg = ctx.createRadialGradient(0, 0, 0, 0, 0, s.rx);
-    dg.addColorStop(0, `rgba(233,241,232,${s.a.toFixed(3)})`);
-    dg.addColorStop(0.6, `rgba(226,237,229,${(s.a * 0.55).toFixed(3)})`);
-    dg.addColorStop(1, "rgba(226,237,229,0)");
-    ctx.scale(1, s.ry / s.rx);
-    ctx.fillStyle = dg;
-    ctx.beginPath();
-    ctx.arc(0, 0, s.rx, 0, TAU);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // directional fur strokes
-  const n = Math.max(8, Math.round(marks.length * detailK));
-  for (let i = 0; i < n; i++) {
-    const m = marks[i];
-    ctx.beginPath();
-    ctx.moveTo(m.x, m.y);
-    ctx.quadraticCurveTo(m.x + m.dx * 0.5, m.y + m.dy * 0.5 - m.bend, m.x + m.dx, m.y + m.dy);
-    ctx.strokeStyle = m.color;
-    ctx.lineWidth = m.w * bold;
-    ctx.stroke();
-  }
-
-  // snow flecks caught on the back
-  if (detailK > 0.6) {
-    ctx.fillStyle = "rgba(230,242,243,0.42)";
-    for (const sp of [[-54, -194, 1.5], [-8, -187, 1.1], [36, -182, 1.4], [74, -186, 1.1], [112, -194, 1.3], [22, -180, 0.9]]) {
-      ctx.beginPath();
-      ctx.ellipse(sp[0], sp[1], sp[2] * 1.5, sp[2], 0, 0, TAU);
-      ctx.fill();
+  // Soft additive halo behind the beam.
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i < branches.length; i++) {
+      const b = branches[i];
+      if (b.tier > lvl) continue;
+      if (pass === 0) strokePolyline(ctx, b.rib.center, rgba(pal.candle, (far ? 0.045 : 0.085) * la), 15 * lm);
+      else strokePolyline(ctx, b.rib.center, rgba(pal.candle, (far ? 0.04 : 0.065) * la), 6.5 * lm);
     }
   }
   ctx.restore();
 
-  // moon-gold dorsal rim + cool chest rim (drawn unclipped so the edge glows a little)
-  const back = () => {
-    ctx.beginPath();
-    ctx.moveTo(-100, -190);
-    ctx.bezierCurveTo(-78, -204, -42, -199, -6, -189);
-    ctx.bezierCurveTo(30, -181, 68, -184, 96, -194);
-    ctx.bezierCurveTo(117, -201, 135, -188, 138, -169);
-  };
-  const rg = ctx.createLinearGradient(-112, 0, 142, 0);
-  rg.addColorStop(0, rgba(pal.rimWarm, 0.58));
-  rg.addColorStop(0.3, rgba(pal.rimMid, 0.45));
-  rg.addColorStop(0.62, rgba(pal.rimMid, 0.34));
-  rg.addColorStop(0.84, rgba(pal.rimWarm, 0.5));
-  rg.addColorStop(1, rgba(pal.rimWarm, 0.66));
-  ctx.save();
-  ctx.lineCap = "round";
-  ctx.shadowColor = rgba(pal.rimWarm, 0.45);
-  ctx.shadowBlur = 6;
-  back();
-  ctx.strokeStyle = rgba(pal.rimWarm, 0.18);
-  ctx.lineWidth = 4.2 * bold;
-  ctx.stroke();
-  ctx.shadowBlur = 0;
-  back();
-  ctx.strokeStyle = rg;
-  ctx.lineWidth = 1.65 * bold;
-  ctx.stroke();
-  // inner chalky second rim
-  ctx.beginPath();
-  ctx.moveTo(-82, -191);
-  ctx.bezierCurveTo(-58, -197, -30, -192, -4, -184);
-  ctx.bezierCurveTo(32, -176, 70, -179, 98, -189);
-  ctx.strokeStyle = "rgba(222,238,241,0.22)";
-  ctx.lineWidth = 1.05 * bold;
-  ctx.stroke();
+  const ag = ctx.createLinearGradient(-38, 0, 82, -128);
+  ag.addColorStop(0, rgba(pal.antiqueGold, 0.98 * la));
+  ag.addColorStop(0.28, rgba(pal.champagne, 1 * la));
+  ag.addColorStop(0.62, rgba(pal.roseGold, 0.98 * la));
+  ag.addColorStop(1, rgba(pal.lightGold, 1 * la));
 
-  // chest / brisket rim (cooler)
-  ctx.beginPath();
-  ctx.moveTo(-100, -189);
-  ctx.bezierCurveTo(-114, -178, -119, -159, -107, -147);
-  ctx.bezierCurveTo(-102, -141, -96, -137, -88, -134);
-  const cg = ctx.createLinearGradient(-118, -190, -88, -134);
-  cg.addColorStop(0, rgba(pal.rimWarm, 0.4));
-  cg.addColorStop(0.45, rgba(pal.rimCool, 0.46));
-  cg.addColorStop(1, rgba(pal.rimCool, 0.16));
-  ctx.strokeStyle = cg;
-  ctx.lineWidth = 1.7 * bold;
-  ctx.stroke();
-  // soft backlight halo behind the shoulder silhouette
-  ctx.beginPath();
-  ctx.moveTo(-100, -190);
-  ctx.bezierCurveTo(-114, -178, -119, -159, -107, -147);
-  ctx.shadowColor = rgba(pal.rimCool, 0.4);
-  ctx.shadowBlur = 6;
-  ctx.strokeStyle = rgba(pal.rimCool, 0.16);
-  ctx.lineWidth = 3 * bold;
-  ctx.stroke();
-  ctx.restore();
-}
+  for (let i = 0; i < branches.length; i++) {
+    const b = branches[i];
+    if (b.tier > lvl) continue;
+    const rib = b.rib;
+    let sl = 0;
+    let sr = 0;
+    for (let k = 0; k < rib.left.length; k++) {
+      sl += rib.left[k][0] + rib.left[k][1];
+      sr += rib.right[k][0] + rib.right[k][1];
+    }
+    const lit = sl <= sr ? rib.left : rib.right;
+    const dark = lit === rib.left ? rib.right : rib.left;
 
-function paintNeck(ctx, spec, detailK, bold, maneStrokes) {
-  const pal = spec.palette;
-  const rib = RIB_CACHE.neck;
-  traceRibbon(ctx, rib);
-  const g = ctx.createLinearGradient(-74, -242, -116, -214);
-  g.addColorStop(0, pal.coatTop);
-  g.addColorStop(0.16, pal.coatUpper);
-  g.addColorStop(0.42, pal.coatMid);
-  g.addColorStop(0.72, pal.coatLow);
-  g.addColorStop(1, pal.coatDeep);
-  ctx.fillStyle = g;
-  ctx.fill();
-
-  // soft throat shadow and lit crest modelled inside the ribbon
-  ctx.save();
-  traceRibbon(ctx, rib);
-  ctx.clip();
-  softEllipse(ctx, -100, -226, 28, 56, [0, "rgba(237,226,205,0.22)", 0.5, "rgba(224,224,212,0.08)", 1, "rgba(224,224,212,0)"]);
-  softEllipse(ctx, -80, -212, 26, 40, [0, "rgba(9,22,38,0.42)", 0.7, "rgba(9,22,38,0.15)", 1, "rgba(9,22,38,0)"]);
-  // a few neck fur locks
-  const locks = Math.max(4, Math.round(11 * detailK * (spec.fluff ? 1 : 0.6)));
-  for (let i = 0; i < locks; i++) {
-    const idx = 3 + Math.floor((i / locks) * (rib.center.length - 7));
-    const c = rib.center[idx];
-    const l = rib.left[Math.min(rib.left.length - 1, idx + 1)];
-    ctx.beginPath();
-    ctx.moveTo(lerp(c[0], l[0], 0.82), lerp(c[1], l[1], 0.82));
-    ctx.quadraticCurveTo(lerp(c[0], l[0], 0.45) - 3, lerp(c[1], l[1], 0.45) - 2, lerp(c[0], l[0], 0.15), lerp(c[1], l[1], 0.15) + 2);
-    ctx.strokeStyle = i % 3 === 0 ? "rgba(237,223,200,0.24)" : "rgba(14,30,48,0.25)";
-    ctx.lineWidth = (1.3 + (i % 2) * 0.5) * bold;
+    // Deep bronze backing makes each branch read as a solid carved-gold form.
+    traceRibbon(ctx, rib);
+    ctx.fillStyle = rgba(pal.deepBronze, 0.94 * la);
+    ctx.fill();
+    ctx.strokeStyle = rgba(pal.deepBronze, 0.85 * la);
+    ctx.lineWidth = 3.0 * lm;
     ctx.stroke();
-  }
-  // shaggy stag mane along the crest
-  if (spec.mane > 0.4) {
-    for (let i = 0; i < maneStrokes.length; i++) {
-      const m = maneStrokes[i];
-      ctx.beginPath();
-      ctx.moveTo(m.x, m.y);
-      ctx.quadraticCurveTo(m.x + m.mx, m.y + m.my, m.x + m.ex, m.y + m.ey);
-      ctx.strokeStyle = m.color;
-      ctx.lineWidth = m.w * bold;
+
+    // Slightly inset golden body leaves a thin dark border on both sides.
+    ctx.save();
+    ctx.translate(0, -0.5);
+    traceRibbon(ctx, rib);
+    ctx.fillStyle = ag;
+    ctx.fill();
+    ctx.restore();
+
+    // Rounded tip cap (never a sharp point).
+    const last = rib.center.length - 1;
+    const tipC = rib.center[last];
+    const tipR = b.half[b.half.length - 1] * 0.95;
+    ctx.fillStyle = rgba(pal.deepBronze, 0.94 * la);
+    ctx.beginPath();
+    ctx.arc(tipC[0], tipC[1], tipR + 0.6 * lm, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = rgba(pal.lightGold, 0.98 * la);
+    ctx.beginPath();
+    ctx.arc(tipC[0], tipC[1], tipR, 0, TAU);
+    ctx.fill();
+
+    // Dark underside and bright bevel along the light-facing edge.
+    strokePolyline(ctx, dark, rgba(pal.deepBronze, 0.78 * la), 1.85 * lm);
+    const high = [];
+    for (let k = 1; k < rib.center.length - 1; k++) high.push(mixP(lit[k], rib.center[k], 0.24));
+    traceSmooth(ctx, high, false);
+    ctx.strokeStyle = rgba(pal.warmWhite, (far ? 0.55 : 0.9) * la);
+    ctx.lineWidth = 1.75 * lm;
+    ctx.stroke();
+    if (lvl >= 1) {
+      traceSmooth(ctx, rib.center.slice(2, rib.center.length - 2), false);
+      ctx.strokeStyle = rgba(pal.lightGold, 0.7 * la);
+      ctx.lineWidth = 1.05 * lm;
       ctx.stroke();
     }
   }
-  ctx.restore();
 
-  // crest rim light
-  const cg = ctx.createLinearGradient(-40, -200, -120, -283);
-  cg.addColorStop(0, rgba(pal.rimCool, 0.4));
-  cg.addColorStop(0.45, rgba(pal.rimMid, 0.42));
-  cg.addColorStop(1, rgba(pal.rimWarm, 0.58));
-  strokePolyline(ctx, rib.left, cg, 2.0 * bold);
-  // faint widest bloom
-  ctx.save();
-  ctx.globalAlpha = 0.22;
-  ctx.shadowColor = rgba(pal.rimWarm, 0.5);
-  ctx.shadowBlur = 7;
-  strokePolyline(ctx, rib.left, rgba(pal.rimWarm, 0.5), 3.4 * bold);
-  ctx.restore();
-  // throat bounce
-  strokePolyline(ctx, rib.right.slice(2, rib.right.length - 2), "rgba(157,196,216,0.26)", 1.4 * bold);
-}
+  // Pedicle coronet ring.
+  ctx.beginPath();
+  ctx.ellipse(0, -10.5, 8.6, 4.8, -0.12, 0, TAU);
+  ctx.fillStyle = rgba(pal.warmAmber, 0.9 * fa);
+  ctx.fill();
+  ctx.strokeStyle = rgba(pal.deepBronze, 0.88 * la);
+  ctx.lineWidth = 3.4 * lm;
+  ctx.stroke();
+  ctx.strokeStyle = rgba(pal.lightGold, 0.96 * la);
+  ctx.lineWidth = 1.8 * lm;
+  ctx.stroke();
 
-function buildManeStrokes(rib) {
-  const out = [];
-  const L = rib.left;
-  const C = rib.center;
-  const picks = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20];
-  for (const idx of picks) {
-    const i = Math.min(L.length - 2, Math.max(1, idx));
-    const p = L[i];
-    const q = C[i];
-    let nx = p[0] - q[0];
-    let ny = p[1] - q[1];
-    const len = Math.hypot(nx, ny) || 1;
-    nx /= len;
-    ny /= len;
-    const k = 5 + (i % 3) * 1.8;
-    out.push({ x: p[0] - nx * 2, y: p[1] - ny * 2, mx: nx * k * 0.6 + 2.4, my: ny * k * 0.6 - 1.2, ex: nx * k + 4.2, ey: ny * k - 3, w: 1.25 + (i % 2) * 0.35, color: i % 2 ? "rgba(238,222,196,0.34)" : "rgba(190,215,227,0.26)" });
+  const nodes = far ? GILT_ANTLER_DEFS.farNodes : GILT_ANTLER_DEFS.nodes;
+  for (let i = 0; i < nodes.length; i++) {
+    const n = nodes[i];
+    if (n.tier > lvl) continue;
+    if (far && n.tier > 0 && lvl < 2) continue;
+    paintLamp(ctx, n.x, n.y, n.r * plan.lampScale, giltDeerTwinkle(nodePhase(i, far ? 5.1 : 4.3), t), pal, n.kind, style.lampAlpha * la);
   }
-  return out;
+  ctx.restore();
 }
 
-function traceHead(ctx) {
-  ctx.beginPath();
-  ctx.moveTo(28, -13);
-  ctx.bezierCurveTo(24, -26, 10, -29, -2, -25);
-  ctx.bezierCurveTo(-16, -21, -30, -17, -42, -8);
-  ctx.bezierCurveTo(-50, -3, -54, 2, -53, 7);
-  ctx.bezierCurveTo(-52, 12, -46, 15, -40, 15);
-  ctx.bezierCurveTo(-34, 16, -28, 17, -22, 17);
-  ctx.bezierCurveTo(-12, 23, -2, 22, 8, 19);
-  ctx.bezierCurveTo(18, 16, 26, 10, 30, 3);
-  ctx.bezierCurveTo(33, -2, 32, -8, 28, -13);
-  ctx.closePath();
-}
+// ── Ears ────────────────────────────────────────────────────────────────────
 
-function traceEar(ctx) {
-  ctx.beginPath();
-  ctx.moveTo(0, 3);
-  ctx.bezierCurveTo(-8, -6, -11, -22, -5, -38);
-  ctx.bezierCurveTo(-2, -43, 1, -44, 3, -42);
-  ctx.bezierCurveTo(10, -30, 12, -14, 8, 2);
-  ctx.closePath();
-}
-
-function traceEarInner(ctx) {
-  ctx.beginPath();
-  ctx.moveTo(0.5, -2);
-  ctx.bezierCurveTo(-4, -8, -6, -20, -2, -32);
-  ctx.bezierCurveTo(0, -36, 2, -36, 3, -34);
-  ctx.bezierCurveTo(7, -25, 8, -12, 5, -1);
-  ctx.closePath();
-}
-
-function paintEar(ctx, bx, by, rot, scale, spec, near, bold) {
-  const pal = spec.palette;
+function paintEar(ctx, style, pal, plan, t, bx, by, rot, scale, near, phase) {
+  const lm = plan.lineMul;
+  const lvl = plan.level;
+  const la = style.lineAlpha * (near ? 1 : 0.64);
+  const fa = style.fillAlpha * (near ? 1 : 0.72);
   ctx.save();
   ctx.translate(bx, by);
   ctx.rotate(rot);
   ctx.scale(scale, scale);
-  traceEar(ctx);
-  const g = ctx.createLinearGradient(-8, -40, 10, 4);
-  if (near) {
-    g.addColorStop(0, pal.coatHi);
-    g.addColorStop(0.3, pal.coatUpper);
-    g.addColorStop(0.7, pal.coatMid);
-    g.addColorStop(1, pal.coatLow);
-  } else {
-    g.addColorStop(0, "#587a93");
-    g.addColorStop(0.5, "#3c5c77");
-    g.addColorStop(1, "#28445f");
-  }
+
+  tracePathCmds(ctx, GILT_EAR_PATH);
+  const g = ctx.createLinearGradient(-8, -44, 8, 3);
+  g.addColorStop(0, rgba(pal.warmAmber, 0.9 * fa));
+  g.addColorStop(0.5, rgba(pal.bronze, 0.84 * fa));
+  g.addColorStop(1, rgba(pal.darkAmber, 0.82 * fa));
   ctx.fillStyle = g;
   ctx.fill();
 
-  // warm, dim inner ear (rose-taupe, never saturated)
-  traceEarInner(ctx);
-  const ig = ctx.createLinearGradient(2, -34, -2, 0);
-  if (near) {
-    ig.addColorStop(0, "rgba(190,156,133,0.82)");
-    ig.addColorStop(0.45, "rgba(124,94,99,0.78)");
-    ig.addColorStop(1, "rgba(48,46,63,0.82)");
-  } else {
-    ig.addColorStop(0, "rgba(96,86,96,0.55)");
-    ig.addColorStop(1, "rgba(42,48,66,0.6)");
-  }
-  ctx.fillStyle = ig;
-  ctx.fill();
-
-  // inner fuzz
-  if (near && bold < 1.6) {
-    ctx.save();
-    traceEarInner(ctx);
-    ctx.clip();
-    for (let i = 0; i < 4; i++) {
-      ctx.beginPath();
-      ctx.moveTo(1 + i * 1.2, -3 - i * 6);
-      ctx.quadraticCurveTo(4 + i * 0.4, -8 - i * 6, 5.5, -11 - i * 6);
-      ctx.strokeStyle = "rgba(235,213,188,0.3)";
-      ctx.lineWidth = 0.85 * bold;
-      ctx.stroke();
-    }
-    ctx.restore();
-  }
-
-  // rim light on the outer (upper/forward) edge
-  ctx.beginPath();
-  ctx.moveTo(-6, -30);
-  ctx.bezierCurveTo(-8, -35, -4, -40, 1, -43);
-  ctx.strokeStyle = rgba(pal.rimWarm, near ? 0.68 : 0.35);
-  ctx.lineWidth = 1.55 * bold;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(-8, -14);
-  ctx.bezierCurveTo(-11, -23, -10, -30, -7, -36);
-  ctx.strokeStyle = "rgba(163,198,216,0.4)";
-  ctx.lineWidth = 1.05 * bold;
-  ctx.stroke();
-  // dark back edge
-  ctx.beginPath();
-  ctx.moveTo(8, 0);
-  ctx.bezierCurveTo(11, -13, 9, -28, 3, -41);
-  ctx.strokeStyle = "rgba(12,27,44,0.42)";
-  ctx.lineWidth = 1.1 * bold;
-  ctx.stroke();
-  ctx.restore();
-}
-
-function paintAntlerLayer(ctx, spec, pedicle, scale, rot, far, bold) {
-  const pal = spec.palette;
   ctx.save();
-  ctx.translate(pedicle[0], pedicle[1]);
-  ctx.rotate(rot);
-  ctx.scale(scale, scale);
-  const g = ctx.createLinearGradient(-10, 0, 30, -152);
-  if (far) {
-    g.addColorStop(0, "#34495f");
-    g.addColorStop(0.42, "#536b80");
-    g.addColorStop(0.8, "#7f9098");
-    g.addColorStop(1, "#a3aca4");
-  } else {
-    g.addColorStop(0, "#576b7e");
-    g.addColorStop(0.28, "#82939a");
-    g.addColorStop(0.62, "#a7a99d");
-    g.addColorStop(0.88, "#c5b99f");
-    g.addColorStop(1, "#d7c5a5");
+  tracePathCmds(ctx, GILT_EAR_PATH);
+  ctx.clip();
+  tracePathCmds(ctx, GILT_EAR_INNER_PATH);
+  ctx.fillStyle = rgba(pal.roseGold, near ? 0.4 * fa : 0.2 * fa);
+  ctx.fill();
+  if (near) softEllipse(ctx, 1, -18, 7, 15, [0, rgba(pal.lightGold, 0.26 * fa), 1, rgba(pal.lightGold, 0)]);
+  ctx.restore();
+
+  tracePathCmds(ctx, GILT_EAR_PATH);
+  ctx.strokeStyle = rgba(pal.deepBronze, 0.93 * la);
+  ctx.lineWidth = 4.6 * lm;
+  ctx.stroke();
+  const og = ctx.createLinearGradient(-6, -44, 6, 4);
+  og.addColorStop(0, rgba(pal.lightGold, 1 * la));
+  og.addColorStop(0.5, rgba(pal.champagne, 0.98 * la));
+  og.addColorStop(1, rgba(pal.roseGold, 0.95 * la));
+  tracePathCmds(ctx, GILT_EAR_PATH);
+  ctx.strokeStyle = og;
+  ctx.lineWidth = 2.8 * lm;
+  ctx.stroke();
+
+  paintWire(ctx, [[1, -3], [2, -17], [2, -33]], pal.lightGold, 1.75 * lm, 0.9 * la, pal.candle, 0.1 * la, pal.warmWhite, 0.55 * la);
+  if (lvl >= 1) {
+    paintWire(ctx, [[2, -11], [-2.8, -18], [-2.6, -25]], pal.roseGold, 1.3 * lm, 0.78 * la, pal.candle, 0, pal.lightGold, 0.32 * la);
+    paintWire(ctx, [[2.4, -17], [6.8, -23], [6.2, -29]], pal.roseGold, 1.3 * lm, 0.78 * la, pal.candle, 0, pal.lightGold, 0.32 * la);
   }
-  for (let i = 0; i < RIB_CACHE.antler.length; i++) {
-    const rib = RIB_CACHE.antler[i];
-    traceRibbon(ctx, rib);
-    ctx.fillStyle = g;
-    ctx.fill();
-    if (!far) {
-      // warm upper-left rim along the beam
-      strokePolyline(ctx, rib.left, rgba(pal.rimWarm, 0.36), 1.15 * bold);
-      // cold shadow underside
-      const rEnd = rib.right[Math.floor(rib.right.length * 0.55)];
-      strokePolyline(ctx, [rib.right[0], rEnd], "rgba(33,58,80,0.25)", 1.0 * bold);
-    }
+  if (lvl >= 2 && near) {
+    paintWire(ctx, [[1.2, -20], [0.4, -26], [-1.2, -30]], pal.lightGold, 1.0 * lm, 0.6 * la, pal.candle, 0);
   }
-  if (!far) {
-    // tiny snow caught in the forks
-    ctx.fillStyle = "rgba(228,240,242,0.62)";
-    for (const sp of [[26, -66, 2.1], [31, -92, 1.7], [-11, -55, 1.5], [48, -105, 1.4]]) {
-      ctx.beginPath();
-      ctx.ellipse(sp[0], sp[1], sp[2] * 1.6, sp[2], -0.3, 0, TAU);
-      ctx.fill();
-    }
+  if (near || lvl >= 2) {
+    paintLamp(ctx, 2, -37.5, 2.15 * plan.lampScale, giltDeerTwinkle(phase, t), pal, near ? "pearl" : "gold", style.lampAlpha * la);
+  }
+  if (near && lvl >= 2) {
+    paintLamp(ctx, 4.6, -4, 1.7 * plan.lampScale, giltDeerTwinkle(phase + 0.37, t), pal, "gold", style.lampAlpha * la);
   }
   ctx.restore();
 }
 
-function paintHead(ctx, spec, p, detailK, bold) {
-  const pal = spec.palette;
-  const pal2 = pal;
+// ── Head: refined profile, gem eye, blinks, antlers & ears ──────────────────
 
-  // far ear + far antler first (behind the head)
-  paintEar(ctx, 14, -22, spec.pose.earFar - p.earFlick * 0.28, spec.earScale * 0.86, spec, false, bold);
-  if (spec.antlerScale > 0) {
-    paintAntlerLayer(ctx, spec, [15, -21], spec.antlerScale * 0.86, 0.09, true, bold);
+function paintHead(ctx, style, pal, p, plan, t) {
+  const lm = plan.lineMul;
+  const la = style.lineAlpha;
+  const fa = style.fillAlpha;
+  const lvl = plan.level;
+  const es = style.eyeScale;
+  const b = p.breath;
+
+  // Far ear / far antler first.
+  paintEar(ctx, style, pal, plan, t, 11, -12, style.pose.earFar - p.earFlick * 0.18 + p.look * 0.02, style.earScale * 0.88, false, nodePhase(3, 1.1));
+  if (style.antlerScale > 0) {
+    paintAntlerLayer(ctx, style, pal, plan, t, [12, -11], style.antlerScale * 0.88, 0.17, true);
   }
 
-  // head silhouette
-  traceHead(ctx);
-  const hg = ctx.createLinearGradient(8, -30, -8, 22);
-  hg.addColorStop(0, pal2.coatTop);
-  hg.addColorStop(0.2, pal2.coatUpper);
-  hg.addColorStop(0.52, pal2.coatMid);
-  hg.addColorStop(0.8, pal2.coatLow);
-  hg.addColorStop(1, pal2.coatDeep);
+  // Deep amber glass head.
+  tracePathCmds(ctx, GILT_HEAD_PATH);
+  const hg = ctx.createLinearGradient(4, -22, -26, 24);
+  hg.addColorStop(0, rgba(pal.warmAmber, 0.92 * fa));
+  hg.addColorStop(0.45, rgba(pal.bronze, 0.85 * fa));
+  hg.addColorStop(1, rgba(pal.darkAmber, 0.86 * fa));
   ctx.fillStyle = hg;
   ctx.fill();
 
   ctx.save();
-  traceHead(ctx);
+  tracePathCmds(ctx, GILT_HEAD_PATH);
   ctx.clip();
-  // cheek highlight, muzzle shade, soft pale throat
-  softEllipse(ctx, -4, -2, 27, 18, [0, "rgba(205,228,236,0.3)", 0.6, "rgba(205,228,236,0.08)", 1, "rgba(205,228,236,0)"]);
-  softEllipse(ctx, -44, 10, 17, 14, [0, "rgba(11,25,41,0.36)", 1, "rgba(11,25,41,0)"]);
-  softEllipse(ctx, 8, 14, 22, 12, [0, "rgba(215,231,234,0.36)", 1, "rgba(215,231,234,0)"]);
-  softEllipse(ctx, -30, -14, 20, 5, [0, "rgba(237,223,202,0.25)", 1, "rgba(237,223,202,0)"]);
-  // a few fur ticks on the cheek
-  if (detailK > 0.5) {
-    for (const fk of [[4, -8, 9, 5], [-8, 3, 9, 3], [10, 5, 8, 6], [-22, -8, 7, 2]]) {
-      ctx.beginPath();
-      ctx.moveTo(fk[0], fk[1]);
-      ctx.quadraticCurveTo(fk[0] + fk[2] * 0.5, fk[1] + fk[3] * 0.3 - 1.4, fk[0] + fk[2], fk[1] + fk[3]);
-      ctx.strokeStyle = "rgba(227,235,232,0.14)";
-      ctx.lineWidth = 1.1 * bold;
-      ctx.stroke();
-    }
+  softEllipse(ctx, -10, -1, 27, 17, [0, rgba(pal.lightGold, 0.3 * fa), 0.5, rgba(pal.roseGold, 0.11 * fa), 1, rgba(pal.lightGold, 0)]);
+  softEllipse(ctx, -26, -13, 23, 7, [0, rgba(pal.roseGold, 0.3 * fa), 1, rgba(pal.roseGold, 0)]);
+  softEllipse(ctx, -52, 7, 17, 11, [0, rgba(pal.darkAmber, 0.34 * fa), 1, rgba(pal.darkAmber, 0)]);
+  if (lvl >= 1) {
+    paintWire(ctx, [[6, -3], [-1, -7], [-9, -2], [-12, 6], [-7, 13], [1, 12], [3, 6], [0, 3], [-4, 5]], pal.roseGold, 2.15 * lm, 0.95 * la, pal.candle, 0.15 * la, pal.lightGold, 0.8 * la);
   }
+  if (lvl >= 2) {
+    paintWire(ctx, [[-5, -11], [-12, -11], [-17, -5], [-19, 3]], pal.champagne, 1.45 * lm, 0.78 * la, pal.candle, 0.08 * la, pal.lightGold, 0.4 * la);
+  }
+  paintWire(ctx, [[-55, 16.5], [-43, 18.2], [-29, 19], [-16, 18.2], [-4, 16.2]], pal.lightGold, 1.45 * lm, 0.72 * la, pal.candle, 0);
   ctx.restore();
 
-  // near antler then near ear (antlers grow behind the ears)
-  if (spec.antlerScale > 0) {
-    paintAntlerLayer(ctx, spec, [5, -23], spec.antlerScale, 0, false, bold);
+  // Near antler sits behind the near ear.
+  if (style.antlerScale > 0) {
+    paintAntlerLayer(ctx, style, pal, plan, t, [0, -13], style.antlerScale, 0, false);
   }
-  paintEar(ctx, 8, -23, spec.pose.earBase + p.earFlick * 0.58 - p.look * 0.14 + p.breath * 0.018, spec.earScale, spec, true, bold);
+  paintEar(ctx, style, pal, plan, t, 3, -13, style.pose.earBase + p.earFlick * 0.55 + p.look * 0.05 + b * 0.012, style.earScale, true, nodePhase(2, 0.6));
 
-  // ── face details ───────────────────────────────────────────────────────────
-  const eyeX = -15.5;
-  const eyeY = -7.6;
-  softEllipse(ctx, eyeX + 0.5, eyeY + 0.6, 12, 9, [0, "rgba(10,24,40,0.42)", 0.7, "rgba(10,24,40,0.12)", 1, "rgba(10,24,40,0)"]);
+  // Profile outline: soft halo → bronze backing → gold gradient → inner light.
+  ctx.save();
+  tracePathCmds(ctx, GILT_HEAD_PATH);
+  ctx.globalCompositeOperation = "lighter";
+  ctx.strokeStyle = rgba(pal.candle, 0.105 * la);
+  ctx.lineWidth = 12 * lm;
+  ctx.stroke();
+  ctx.strokeStyle = rgba(pal.candle, 0.062 * la);
+  ctx.lineWidth = 6 * lm;
+  ctx.stroke();
+  ctx.restore();
+  tracePathCmds(ctx, GILT_HEAD_PATH);
+  ctx.strokeStyle = rgba(pal.deepBronze, 0.94 * la);
+  ctx.lineWidth = 5.5 * lm;
+  ctx.stroke();
+  const og = ctx.createLinearGradient(14, -18, -70, 16);
+  og.addColorStop(0, rgba(pal.champagne, 0.99 * la));
+  og.addColorStop(0.45, rgba(pal.champagne, 1 * la));
+  og.addColorStop(0.78, rgba(pal.roseGold, 0.99 * la));
+  og.addColorStop(1, rgba(pal.lightGold, 0.98 * la));
+  tracePathCmds(ctx, GILT_HEAD_PATH);
+  ctx.strokeStyle = og;
+  ctx.lineWidth = 3.65 * lm;
+  ctx.stroke();
+  tracePathCmds(ctx, GILT_HEAD_PATH);
+  ctx.strokeStyle = rgba(pal.lightGold, 0.88 * la);
+  ctx.lineWidth = 1.35 * lm;
+  ctx.stroke();
+  paintWire(ctx, GILT_FOREHEAD_ACCENT, pal.lightGold, 1.9 * lm, 0.95 * la, pal.candle, 0.16 * la, pal.warmWhite, 0.66 * la);
 
-  const erx = 5.1 * spec.eyeScale;
-  const ery = 4.35 * spec.eyeScale;
+  // Gem eye with amber iris depth and a crisp catch-light.
+  const eyeX = -22;
+  const eyeY = -4.3;
+  const rx = 5.7 * es;
+  const ry = 4.65 * es;
+  softEllipse(ctx, eyeX + 0.6, eyeY + 0.5, 11.5 * es, 8.2 * es, [0, rgba(pal.darkAmber, 0.5 * la), 0.65, rgba(pal.darkAmber, 0.16 * la), 1, rgba(pal.darkAmber, 0)]);
   if (p.blink < 0.55) {
     ctx.save();
     ctx.translate(eyeX, eyeY);
     ctx.rotate(0.12);
+    const eg = ctx.createRadialGradient(-rx * 0.26, -ry * 0.2, rx * 0.08, 0, 0, rx * 1.14);
+    eg.addColorStop(0, "#AF6A32");
+    eg.addColorStop(0.36, rgba(pal.eyeIris, 0.96));
+    eg.addColorStop(0.66, rgba(pal.eye, 1));
+    eg.addColorStop(1, "#0C0508");
     ctx.beginPath();
-    ctx.ellipse(0, 0, erx, ery, 0, 0, TAU);
-    ctx.fillStyle = "#0b1523";
+    ctx.ellipse(0, 0, rx, ry, 0, 0, TAU);
+    ctx.fillStyle = eg;
     ctx.fill();
-    // dusty warm rim light on the upper lid
+    ctx.strokeStyle = rgba(pal.deepBronze, 0.95 * la);
+    ctx.lineWidth = 2.2 * lm;
     ctx.beginPath();
-    ctx.ellipse(0, 0.3, erx + 0.5, ery + 0.1, 0, Math.PI * 1.04, Math.PI * 1.96);
-    ctx.strokeStyle = rgba(pal.rimWarm, 0.55);
-    ctx.lineWidth = 1.25 * bold;
+    ctx.ellipse(0, 0, rx + 0.25, ry + 0.1, 0, Math.PI * 0.98, Math.PI * 2.0);
     ctx.stroke();
-    // catch-light
+    ctx.strokeStyle = rgba(pal.lightGold, 0.88 * la);
+    ctx.lineWidth = 1.45 * lm;
     ctx.beginPath();
-    ctx.arc(-erx * 0.28, -ery * 0.32, 1.2 * Math.min(1.25, spec.eyeScale), 0, TAU);
-    ctx.fillStyle = "rgba(247,242,224,0.95)";
+    ctx.ellipse(0, 0, rx + 0.2, ry + 0.05, 0, Math.PI * 1.05, Math.PI * 1.92);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(-rx * 0.28, -ry * 0.32, 1.55 * es, 0, TAU);
+    ctx.fillStyle = rgba(pal.warmWhite, 1);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(erx * 0.18, ery * 0.18, 0.7, 0, TAU);
-    ctx.fillStyle = "rgba(208,226,236,0.55)";
+    ctx.arc(rx * 0.24, ry * 0.24, 0.85 * es, 0, TAU);
+    ctx.fillStyle = rgba(pal.candle, 0.82);
     ctx.fill();
     ctx.restore();
-    // lower lid shade
     ctx.beginPath();
-    ctx.moveTo(eyeX - erx, eyeY + ery * 0.75);
-    ctx.quadraticCurveTo(eyeX, eyeY + ery * 1.5, eyeX + erx, eyeY + ery * 0.6);
-    ctx.strokeStyle = "rgba(12,27,44,0.4)";
-    ctx.lineWidth = 0.9 * bold;
+    ctx.moveTo(eyeX - rx * 0.95, eyeY + ry * 0.72);
+    ctx.quadraticCurveTo(eyeX, eyeY + ry * 1.5, eyeX + rx * 0.95, eyeY + ry * 0.58);
+    ctx.strokeStyle = rgba(pal.darkAmber, 0.46 * la);
+    ctx.lineWidth = 1.3 * lm;
     ctx.stroke();
   } else {
-    // closed eye — a calm curved lash
     ctx.beginPath();
-    ctx.moveTo(eyeX - erx, eyeY - 0.4);
-    ctx.quadraticCurveTo(eyeX, eyeY + ery * 0.95, eyeX + erx, eyeY - 0.8);
-    ctx.strokeStyle = "rgba(10,22,36,0.88)";
-    ctx.lineWidth = 1.7 * bold;
+    ctx.moveTo(eyeX - rx, eyeY - 0.3);
+    ctx.quadraticCurveTo(eyeX, eyeY + ry * 0.95, eyeX + rx, eyeY - 0.7);
+    ctx.strokeStyle = rgba(pal.deepBronze, 0.96 * la);
+    ctx.lineWidth = 2.3 * lm;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(eyeX + rx * 0.55, eyeY + 0.8);
+    ctx.lineTo(eyeX + rx * 0.9, eyeY + 2.0);
+    ctx.strokeStyle = rgba(pal.deepBronze, 0.72 * la);
+    ctx.lineWidth = 1.45 * lm;
     ctx.stroke();
   }
-  // brow light
-  ctx.beginPath();
-  ctx.moveTo(eyeX - 6, eyeY - 7.2);
-  ctx.quadraticCurveTo(eyeX, eyeY - 9.6, eyeX + 7, eyeY - 6.4);
-  ctx.strokeStyle = rgba(pal.rimWarm, 0.34);
-  ctx.lineWidth = 1.2 * bold;
-  ctx.stroke();
-  // when turning, the far eye slides into view
-  if (p.look > 0.18) {
-    const la = clamp01((p.look - 0.18) * 2.6);
+
+  // Far eye glides into view when the head turns.
+  if (p.look > 0.2) {
     ctx.save();
-    ctx.globalAlpha = la * 0.55;
+    ctx.globalAlpha = clamp01((p.look - 0.2) * 2.4) * 0.55;
     ctx.beginPath();
-    ctx.ellipse(9.5, -8.2, 3.1, 3.6, 0.1, 0, TAU);
-    ctx.fillStyle = "#0d1826";
+    ctx.ellipse(11.4, -6.6, 2.9 * es, 3.4 * es, 0.1, 0, TAU);
+    ctx.fillStyle = rgba(pal.eye, 0.98);
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(8.6, -9.4, 0.8, 0, TAU);
-    ctx.fillStyle = "rgba(238,240,226,0.8)";
+    ctx.arc(10.6, -7.6, 0.95 * es, 0, TAU);
+    ctx.fillStyle = rgba(pal.warmWhite, 0.9);
     ctx.fill();
     ctx.restore();
   }
 
-  // nose — slate blue, never red
-  softEllipse(ctx, -48, 6.5, 11, 9.5, [0, "rgba(21,36,52,0.96)", 0.7, "rgba(21,36,52,0.85)", 1, "rgba(21,36,52,0)"]);
-  softEllipse(ctx, -50.5, 2.8, 4.6, 2.6, [0, "rgba(166,193,208,0.5)", 1, "rgba(166,193,208,0)"]);
+  // Nose, nostril, mouth and soft chin highlight.
+  softEllipse(ctx, -63.4, 11.6, 8.4, 6.3, [0, "rgba(24,10,7,0.99)", 0.62, rgba(pal.deepBronze, 0.96), 0.9, rgba(pal.darkAmber, 0.75), 1, rgba(pal.darkAmber, 0)]);
+  paintWire(ctx, [[-67, 9.7], [-63.5, 8], [-59.8, 8.9]], pal.roseGold, 1.65 * lm, 0.88 * la, pal.candle, 0.06 * la, pal.lightGold, 0.5 * la);
   ctx.beginPath();
-  ctx.moveTo(-51.2, 6.8);
-  ctx.quadraticCurveTo(-48.4, 8.4, -46.4, 6.4);
-  ctx.strokeStyle = "rgba(4,12,22,0.8)";
-  ctx.lineWidth = 1.35 * bold;
+  ctx.moveTo(-65.4, 12.4);
+  ctx.quadraticCurveTo(-63, 14.2, -60.8, 12.2);
+  ctx.strokeStyle = rgba("#170B09", 0.9 * la);
+  ctx.lineWidth = 1.6 * lm;
   ctx.stroke();
+  paintWire(ctx, [[-62.5, 16.8], [-53, 18.6], [-42, 19.4], [-31, 18.8]], pal.deepBronze, 1.65 * lm, 0.88 * la, pal.lightGold, 0);
+  paintWire(ctx, [[-54, 17.6], [-45, 18.1], [-37, 17.8]], pal.lightGold, 1.15 * lm, 0.56 * la, pal.lightGold, 0);
+}
 
-  // mouth line + chin
-  ctx.beginPath();
-  ctx.moveTo(-50.5, 12.4);
-  ctx.bezierCurveTo(-45, 15, -37, 16.4, -29.5, 15.2);
-  ctx.strokeStyle = "rgba(12,26,42,0.55)";
-  ctx.lineWidth = 1.25 * bold;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(-40, 16.6);
-  ctx.quadraticCurveTo(-34, 18.6, -27, 17.2);
-  ctx.strokeStyle = "rgba(209,229,235,0.26)";
-  ctx.lineWidth = 1.0 * bold;
-  ctx.stroke();
+// ── Grounding: snow shadow, warm glass bounce, tiny snow lip at the hooves ──
 
-  if (detailK > 0.6) {
-    ctx.fillStyle = "rgba(224,234,232,0.28)";
-    for (const d of [[-35, 9.6], [-31, 11.2], [-37, 12.1]]) {
-      ctx.beginPath();
-      ctx.arc(d[0], d[1], 0.65, 0, TAU);
-      ctx.fill();
-    }
-  }
-
-  // warm forehead / bridge rim light
-  const fg = ctx.createLinearGradient(26, -24, -52, -2);
-  fg.addColorStop(0, rgba(pal.rimWarm, 0.62));
-  fg.addColorStop(0.45, rgba(pal.rimMid, 0.42));
-  fg.addColorStop(1, rgba(pal.rimCool, 0.32));
+function paintGrounding(ctx, style, pal, plan) {
+  const la = style.lampAlpha;
+  const fa = style.fillAlpha;
   ctx.save();
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(26, -14);
-  ctx.bezierCurveTo(24, -26, 10, -28, -2, -25);
-  ctx.bezierCurveTo(-16, -21, -30, -17, -42, -8);
-  ctx.strokeStyle = fg;
-  ctx.lineWidth = 1.85 * bold;
-  ctx.stroke();
-  ctx.shadowColor = rgba(pal.rimWarm, 0.45);
-  ctx.shadowBlur = 6;
-  ctx.strokeStyle = rgba(pal.rimWarm, 0.2);
-  ctx.lineWidth = 3.6 * bold;
-  ctx.stroke();
+  ctx.globalCompositeOperation = "lighter";
+  softEllipse(ctx, 0, -282, 168, 182, [0, rgba(pal.candle, 0.085 * la), 0.52, rgba(pal.roseGold, 0.035 * la), 1, rgba(pal.roseGold, 0)]);
   ctx.restore();
+  softEllipse(ctx, 8, 3.6, 140, 14, [0, `rgba(3,9,18,${(0.56 * Math.min(1, fa + 0.15)).toFixed(3)})`, 0.55, "rgba(3,9,18,0.28)", 1, "rgba(3,9,18,0)"]);
+  softEllipse(ctx, 10, 3.8, 102, 7.5, [0, "rgba(2,7,15,0.38)", 1, "rgba(2,7,15,0)"]);
+  ctx.save();
+  ctx.globalCompositeOperation = "lighter";
+  softEllipse(ctx, -4, 4.2, 100, 9, [0, rgba(pal.candle, 0.16 * la), 0.5, rgba(pal.roseGold, 0.06 * la), 1, rgba(pal.roseGold, 0)]);
+  ctx.restore();
+}
 
-  // tiny snow glints on forehead / ear root
-  ctx.fillStyle = "rgba(238,247,246,0.72)";
-  for (const sp of [[15, -25, 1.5], [-12, -24, 1.0], [2, -29, 1.1]]) {
-    ctx.beginPath();
-    ctx.ellipse(sp[0], sp[1], sp[2] * 1.5, sp[2], 0.2, 0, TAU);
-    ctx.fill();
+function paintSnowLip(ctx, style, pal, plan) {
+  const la = style.lineAlpha;
+  const lm = plan.lampScale;
+  const xs = [GILT_CACHE.legs.hindFar.hoofX + 2, GILT_CACHE.legs.hindNear.hoofX + 2, GILT_CACHE.legs.foreFar.hoofX + 2, GILT_CACHE.legs.foreNear.hoofX + 2];
+  for (let i = 0; i < xs.length; i++) {
+    softEllipse(ctx, xs[i], 1.7, 12.5, 2.9, [0, rgba(pal.warmWhite, 0.25 * la), 0.6, `rgba(207,205,190,${(0.15 * la).toFixed(3)})`, 1, "rgba(180,195,205,0)"]);
+    if (i >= 2) {
+      softEllipse(ctx, xs[i] - 7, 0.8, 5.2 * lm, 1.5, [0, rgba(pal.warmWhite, 0.38 * la), 1, rgba(pal.warmWhite, 0)]);
+    }
   }
 }
 
-// Paint one complete deer into the (already cleared / transformed) canvas.
-function paintDeer(ctx, def, t, detailK) {
-  const spec = def.spec;
-  const bold = def.bold || 1;
-  const p = deerPose(spec.pose, t);
+// ── Complete gilded deer ─────────────────────────────────────────────────────
+
+function paintGiltDeer(ctx, def, style, t, detailK) {
+  const pal = style.palette;
+  const p = deerPose(style.pose, t);
+  const plan = giltDetailPlan(detailK, def.bold || 1);
+  if (style.detailCap != null && plan.level > style.detailCap) plan.level = style.detailCap;
   const b = p.breath;
 
   ctx.save();
   ctx.translate(def.ax, def.ay);
-  if (spec.facing < 0) ctx.scale(-1, 1);
-  ctx.scale(spec.sx, spec.sy);
+  if (style.facing < 0) ctx.scale(-1, 1);
+  ctx.scale(style.sx, style.sy);
 
-  // ground shadow and cold snow-bounce
-  softEllipse(ctx, 8, 2.5, 134, 15, [0, "rgba(3,10,20,0.5)", 0.55, "rgba(3,10,20,0.25)", 1, "rgba(3,10,20,0)"]);
-  softEllipse(ctx, 26, 2, 96, 8, [0, "rgba(2,8,16,0.35)", 1, "rgba(2,8,16,0)"]);
-  softEllipse(ctx, -58, 1, 62, 6, [0, "rgba(214,168,112,0.2)", 1, "rgba(214,168,112,0)"], "lighter");
-  softEllipse(ctx, 12, 1.5, 104, 6, [0, "rgba(146,196,222,0.16)", 1, "rgba(146,196,222,0)"], "lighter");
+  paintGrounding(ctx, style, pal, plan);
 
-  // far legs
-  paintLeg(ctx, RIB_CACHE.legs.hindFar, spec, false, bold, detailK);
-  paintLeg(ctx, RIB_CACHE.legs.foreFar, spec, false, bold, detailK);
+  // All four legs are planted outside the breathing transform.  Near legs sit
+  // under the translucent torso fill, so their tops are naturally veiled.
+  paintLeg(ctx, GILT_CACHE.legs.hindFar, style, pal, plan, t);
+  paintLeg(ctx, GILT_CACHE.legs.foreFar, style, pal, plan, t);
+  paintLeg(ctx, GILT_CACHE.legs.hindNear, style, pal, plan, t);
+  paintLeg(ctx, GILT_CACHE.legs.foreNear, style, pal, plan, t);
 
-  // breathing transforms torso, tail and neck/head together (legs stay planted)
+  // Slow breath lifts the back, neck and head together around the belly pivot.
   ctx.save();
-  ctx.translate(10, -116);
-  ctx.scale(1 + 0.004 * b, 1 + 0.011 * b);
-  ctx.translate(-10, 116);
+  ctx.translate(GILT_RIG.bodyPivot[0], GILT_RIG.bodyPivot[1]);
+  ctx.scale(1 + 0.004 * b, 1 + 0.015 * b);
+  ctx.translate(-GILT_RIG.bodyPivot[0], -GILT_RIG.bodyPivot[1]);
 
-  paintTail(ctx, spec, p.tail, p.sway, bold);
+  paintTail(ctx, style, pal, p, plan, t);
 
-  // neck + head rotate around the shoulder pivot; the torso is painted afterwards so
-  // its chest / withers silhouette naturally covers the base of the neck.
-  const neckRot = -2.16 * p.graze + p.sway * 0.014 + p.look * 0.035;
-  const headRot = -0.1 - 0.055 * p.look + 0.8 * p.graze + p.nibble + p.sway * 0.016;
-  const yaw = 1 - 0.2 * p.look;
+  const neckRot = style.neckTilt + (-1.85 * p.graze + p.sway * 0.012 + p.look * 0.03);
+  const headRot = style.headTilt - 0.06 * p.look + 0.66 * p.graze + p.nibble + p.sway * 0.014;
+
+  // Neck + head + antlers (torso fill is laid over the very base of the neck).
   ctx.save();
-  ctx.translate(DEER_BASE.B[0], DEER_BASE.B[1]);
+  ctx.translate(GILT_RIG.shoulder[0], GILT_RIG.shoulder[1]);
   ctx.rotate(neckRot);
-  ctx.translate(-DEER_BASE.B[0], -DEER_BASE.B[1]);
-  paintNeck(ctx, spec, detailK, bold, def.maneStrokes);
-  ctx.translate(DEER_BASE.H[0], DEER_BASE.H[1] - b * 0.8);
+  ctx.translate(-GILT_RIG.shoulder[0], -GILT_RIG.shoulder[1]);
+  paintNeck(ctx, style, pal, plan, t);
+  ctx.translate(GILT_RIG.headAnchor[0], GILT_RIG.headAnchor[1] - b * 0.8);
   ctx.rotate(headRot);
-  ctx.scale(spec.headScale * yaw, spec.headScale);
-  paintHead(ctx, spec, p, detailK, bold);
+  ctx.scale(style.headScale * (1 - 0.16 * p.look), style.headScale);
+  paintHead(ctx, style, pal, p, plan, t);
   ctx.restore();
 
-  paintTorso(ctx, spec, p, def, detailK, bold, def.marks, def.dapples);
+  paintTorso(ctx, style, pal, plan, t);
 
+  // Collar and bow ride the neck, and sit above torso & wirework.
+  ctx.save();
+  ctx.translate(GILT_RIG.shoulder[0], GILT_RIG.shoulder[1]);
+  ctx.rotate(neckRot);
+  ctx.translate(-GILT_RIG.shoulder[0], -GILT_RIG.shoulder[1]);
+  paintCollarBow(ctx, style, pal, p, plan, t);
   ctx.restore();
 
-  // near legs sit in front of the torso; soft haunch / shoulder washes blend their tops
-  paintLeg(ctx, RIB_CACHE.legs.hindNear, spec, true, bold, detailK);
-  paintLeg(ctx, RIB_CACHE.legs.foreNear, spec, true, bold, detailK);
-  softEllipse(ctx, 101, -141, 31, 49, [
-    0, rgba(spec.palette.coatLow, 0.5),
-    0.5, rgba(spec.palette.coatLow, 0.28),
-    0.85, rgba(spec.palette.coatDeep, 0.12),
-    1, rgba(spec.palette.coatDeep, 0),
-  ]);
-  softEllipse(ctx, 96, -176, 22, 24, [0, rgba(spec.palette.rimMid, 0.2), 1, rgba(spec.palette.rimMid, 0)]);
-  softEllipse(ctx, -76, -150, 21, 46, [
-    0, rgba(spec.palette.coatMid, 0.42),
-    0.55, rgba(spec.palette.coatMid, 0.22),
-    0.88, rgba(spec.palette.coatLow, 0.08),
-    1, rgba(spec.palette.coatLow, 0),
-  ]);
-  softEllipse(ctx, -66, -172, 20, 26, [0, rgba(spec.palette.rimCool, 0.18), 1, rgba(spec.palette.rimCool, 0)]);
+  ctx.restore(); // breath
 
-  // a soft snow collar lip at the hooves
-  for (const lx of [73, 94, -51, -74]) {
-    softEllipse(ctx, lx, 0.8, 11, 3.1, [0, "rgba(195,219,232,0.34)", 0.7, "rgba(170,203,222,0.14)", 1, "rgba(180,211,228,0)"]);
-  }
-
+  paintSnowLip(ctx, style, pal, plan);
   ctx.restore();
 }
 
 function createDeerArtist(def) {
-  const spec = DEER_SPECS[def.spec];
-  const rng = createFaunaRng(def.seed + ":" + def.id);
-  const marks = buildFurMarks(rng, spec);
-  const dapples = buildDapples(rng, spec);
-  const maneStrokes = spec.mane > 0.4 ? buildManeStrokes(RIB_CACHE.neck) : [];
+  const style = GILT_DEER_STYLES[def.spec] || GILT_DEER_STYLES.stag;
   return {
     paint(ctx, t, detailK) {
-      paintDeer(ctx, { ...def, spec, marks, dapples, maneStrokes }, t, detailK);
+      paintGiltDeer(ctx, def, style, t, detailK);
     },
   };
 }
@@ -2194,15 +2870,15 @@ function createCabinArtist(def) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 const ACTOR_DEFS = {
-  stag: { type: "deer", spec: "stag", W: 384, H: 520, ax: 204, ay: 484, seed: 20261231 },
-  doe: { type: "deer", spec: "doe", W: 344, H: 360, ax: 184, ay: 326, seed: 20261232 },
-  fawn: { type: "deer", spec: "fawn", W: 264, H: 296, ax: 140, ay: 264, seed: 20261233 },
-  far: { type: "deer", spec: "far", W: 344, H: 360, ax: 160, ay: 326, seed: 20261234 },
+  stag: { type: "deer", spec: "stag", W: 496, H: 668, ax: 308, ay: 636, seed: 20261231, canvasScale: 1.25 },
+  doe: { type: "deer", spec: "doe", W: 448, H: 504, ax: 284, ay: 478, seed: 20261232, canvasScale: 1.15 },
+  fawn: { type: "deer", spec: "fawn", W: 336, H: 400, ax: 202, ay: 368, seed: 20261233, canvasScale: 1.25 },
+  far: { type: "deer", spec: "far", W: 436, H: 488, ax: 158, ay: 456, seed: 20261234, canvasScale: 1.15 },
   cabinA: { type: "cabin", variant: "A", W: 420, H: 320, ax: 210, ay: 276, seed: 1 },
   cabinB: { type: "cabin", variant: "B", W: 300, H: 256, ax: 150, ay: 216, seed: 2 },
   cabinC: { type: "cabin", variant: "C", W: 210, H: 180, ax: 105, ay: 154, seed: 3 },
-  stagMini: { type: "deer", spec: "stag", W: 384, H: 520, ax: 204, ay: 484, seed: 20261231, canvasScale: 0.5, bold: 1.95, detailMul: 0.45 },
-  fawnMini: { type: "deer", spec: "fawn", W: 264, H: 296, ax: 140, ay: 264, seed: 20261233, canvasScale: 0.5, bold: 2.15, detailMul: 0.35 },
+  stagMini: { type: "deer", spec: "stag", W: 496, H: 668, ax: 308, ay: 636, seed: 20261231, canvasScale: 0.75, bold: 1.7, detailMul: 0.64 },
+  fawnMini: { type: "deer", spec: "fawn", W: 336, H: 400, ax: 202, ay: 368, seed: 20261233, canvasScale: 0.75, bold: 1.95, detailMul: 0.56 },
   cabinAMini: { type: "cabin", variant: "A", W: 420, H: 320, ax: 210, ay: 276, seed: 1, canvasScale: 0.5, bold: 1.65, detailMul: 0.72 },
 };
 
@@ -2212,16 +2888,16 @@ const SLOTS_WIDE = [
   { actor: "cabinC", x: 0.722, y: 0.698, h: 0.044, depth: 35.8, alpha: 0.74, rank: 2 },
   { actor: "cabinB", x: 0.857, y: 0.704, h: 0.058, depth: 35.6, alpha: 0.82, rank: 1 },
   { actor: "cabinA", x: 0.917, y: 0.704, h: 0.079, depth: 35.3, alpha: 0.9 },
-  { actor: "far", x: 0.737, y: 0.738, h: 0.058, depth: 35.0, alpha: 0.58, rank: 2 },
-  { actor: "stag", x: 0.795, y: 0.758, h: 0.14, depth: 33.2, alpha: 0.84 },
-  { actor: "doe", x: 0.871, y: 0.784, h: 0.104, depth: 33.9, alpha: 0.81 },
-  { actor: "fawn", x: 0.929, y: 0.804, h: 0.06, depth: 33.5, alpha: 0.77, rank: 1 },
+  { actor: "far", x: 0.729, y: 0.735, h: 0.046, depth: 35.15, alpha: 0.46, rank: 2 },
+  { actor: "doe", x: 0.872, y: 0.742, h: 0.062, depth: 34.25, alpha: 0.56 },
+  { actor: "stag", x: 0.792, y: 0.756, h: 0.184, depth: 33.2, alpha: 0.97 },
+  { actor: "fawn", x: 0.942, y: 0.825, h: 0.09, depth: 33.55, alpha: 0.94, rank: 1 },
 ];
 
 const SLOTS_PORTRAIT = [
   { actor: "cabinAMini", x: 0.925, y: 0.63, h: 0.035, depth: 35.3, alpha: 0.88 },
-  { actor: "fawnMini", x: 0.074, y: 0.623, h: 0.027, depth: 34.6, alpha: 0.6 },
-  { actor: "stagMini", x: 0.922, y: 0.666, h: 0.041, depth: 33.8, alpha: 0.82 },
+  { actor: "fawnMini", x: 0.076, y: 0.623, h: 0.041, depth: 34.6, alpha: 0.72 },
+  { actor: "stagMini", x: 0.916, y: 0.676, h: 0.058, depth: 33.8, alpha: 0.95 },
 ];
 
 const QUALITY_RANK = { low: 0, balanced: 1, high: 2 };
@@ -2232,6 +2908,24 @@ const QUALITY_FPS = { low: 7, balanced: 8, high: 9 };
 export function getFaunaSlots(preset) {
   const src = preset === "portrait" ? SLOTS_PORTRAIT : SLOTS_WIDE;
   return src.map((s) => ({ ...s }));
+}
+
+/**
+ * Normalised screen-space bounding rectangle of a slot's sprite canvas.
+ * `aspect` is viewport width / height; slot x/y are viewport-normalised and
+ * h is canvas height / viewport height, so the horizontal span depends on
+ * aspect.  Pure helper for layout tests and overlays (returns a fresh object).
+ */
+export function faunaSlotRect(slot, aspect) {
+  if (!slot || !ACTOR_DEFS[slot.actor]) return null;
+  const def = ACTOR_DEFS[slot.actor];
+  const asp = Number.isFinite(aspect) && aspect > 0.01 ? aspect : 1.6;
+  const w = (slot.h * (def.W / def.H)) / asp;
+  const x0 = slot.x - w * (def.ax / def.W);
+  const x1 = slot.x + w * (1 - def.ax / def.W);
+  const y0 = slot.y - slot.h * (def.ay / def.H);
+  const y1 = slot.y + slot.h * (1 - def.ay / def.H);
+  return { left: x0, right: x1, top: y0, bottom: y1, width: w, height: slot.h };
 }
 
 /**

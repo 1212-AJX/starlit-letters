@@ -18,6 +18,9 @@ import { createGiftRibbon } from "./gift-ribbon.js";
 import { createSkyFireworks } from "./sky-fireworks.js";
 import { createStarSnowfall } from "./star-snowfall.js";
 import { createPinchFocusState, stepPinchFocus } from "./gesture-focus.js";
+import { buildBoughField, boughCountForTier } from "./fir-boughs.js";
+import { createStarAltar } from "./star-altar.js";
+import { createWinterLanterns } from "./winter-lanterns.js";
 
 // ─────────────────────────────────────────────────────────────
 // 星愿来信 · Starlit Letters
@@ -491,15 +494,24 @@ function writeColor(arr, offset, c, brightness = 1) {
   arr[offset + 2] = c.b * brightness;
 }
 
-function buildParticleGeometry(count) {
+let boughField = null;
+
+function buildParticleGeometry(count, tier = "high") {
   const rng = mulberry32(20261225 ^ count);
-  const aTree = new Float32Array(count * 3);
-  const aGalaxy = new Float32Array(count * 3);
-  const aColorA = new Float32Array(count * 3);
-  const aColorB = new Float32Array(count * 3);
-  const aSize = new Float32Array(count);
-  const aRand = new Float32Array(count);
-  const aHeight = new Float32Array(count);
+  // v1.3: keep the original seeded dust field untouched (same first indices and
+  // colours), then append authored fir-bough needles into the SAME buffer. They
+  // therefore inherit the whole morph shader: grow, scatter, swirl and return
+  // with no separate rigid mesh that could ever be left behind.
+  const boughCount = boughCountForTier(tier);
+  boughField = buildBoughField({ count: boughCount, tree: TREE, seed: 20261225, quality: tier });
+  const total = count + boughCount;
+  const aTree = new Float32Array(total * 3);
+  const aGalaxy = new Float32Array(total * 3);
+  const aColorA = new Float32Array(total * 3);
+  const aColorB = new Float32Array(total * 3);
+  const aSize = new Float32Array(total);
+  const aRand = new Float32Array(total);
+  const aHeight = new Float32Array(total);
 
   const ornRng = mulberry32(710025);
   const ornaments = Array.from({ length: 68 }, (_, i) => {
@@ -672,6 +684,75 @@ function buildParticleGeometry(count) {
     writeColor(aColorB, i3, tmpColor, bright);
   }
 
+  // ── Authored pinnate boughs appended behind the original field ─────────────
+  // Their xyz/size/phase/height are a pure deterministic function in
+  // fir-boughs.js; the destination is the same warm four-arm galaxy used by the
+  // crown dust so newly added branches leave with everyone else.
+  const boughTmp = new THREE.Color();
+  for (let j = 0; j < boughCount; j++) {
+    const i = count + j;
+    const i3 = i * 3;
+    const j3 = j * 3;
+    aTree[i3] = boughField.aTree[j3];
+    aTree[i3 + 1] = boughField.aTree[j3 + 1];
+    aTree[i3 + 2] = boughField.aTree[j3 + 2];
+    // A touch of extra emerald light so the deep boughs remain legible behind
+    // the additive lights and ornaments (the raw field stays pure/deterministic).
+    aColorA[i3] = boughField.aColorA[j3] * 1.18;
+    aColorA[i3 + 1] = boughField.aColorA[j3 + 1] * 1.18;
+    aColorA[i3 + 2] = boughField.aColorA[j3 + 2] * 1.18;
+    // Slightly larger than the raw needle samples so the pinnate silhouettes
+    // read through the original 52k glow dust at hero scale.
+    aSize[i] = boughField.aSize[j] * 2.55;
+    aRand[i] = boughField.aRand[j];
+    aHeight[i] = boughField.aHeight[j];
+
+    let gx, gy, gz, colorB, brightB;
+    const haloRoll = rng();
+    if (haloRoll < 0.15) {
+      const rr = 8 + rng() * 19.5;
+      const az = rng() * TAU;
+      const phi = Math.acos(2 * rng() - 1);
+      gx = Math.cos(az) * Math.sin(phi) * rr;
+      gy = Math.cos(phi) * rr * 0.5;
+      gz = Math.sin(az) * Math.sin(phi) * rr;
+      colorB = pick(galaxyHalo, rng());
+      brightB = 0.38 + rng() * 0.30;
+    } else if (haloRoll < 0.45) {
+      const rn = Math.pow(rng(), 0.72);
+      const rr = rn * 17.2;
+      const az = rng() * TAU;
+      gx = Math.cos(az) * rr + gaussFrom(rng) * 0.42;
+      gy = gaussFrom(rng) * (1.25 - 0.5 * rn);
+      gz = Math.sin(az) * rr + gaussFrom(rng) * 0.42;
+      if (rn < 0.34) { colorB = pick(galaxyWarm, rng()); brightB = 0.76 + rng() * 0.34; }
+      else if (rn < 0.7) { colorB = rng() < 0.62 ? pick(galaxyWarm, rng()) : pick(galaxyJewel, rng()); brightB = 0.58 + rng() * 0.34; }
+      else { colorB = pick(galaxyOuter, rng()); brightB = 0.46 + rng() * 0.32; }
+    } else {
+      const d0 = Math.pow(rng(), 0.82);
+      const rr = 0.25 + d0 * 16.5;
+      const arm = i % 4;
+      const a = arm * (TAU / 4) + rr * 0.36 + gaussFrom(rng) * 0.33 * (1.12 - d0 * 0.55);
+      gx = Math.cos(a) * rr + gaussFrom(rng) * 0.48 * d0;
+      gy = gaussFrom(rng) * 0.76 * (1.1 - d0 * 0.55);
+      gz = Math.sin(a) * rr + gaussFrom(rng) * 0.48 * d0;
+      if (d0 < 0.11) { colorB = rng() < 0.65 ? COL.champagne : pick(galaxyJewel, rng()); brightB = 0.86 + rng() * 0.3; }
+      else if (d0 < 0.43) { colorB = rng() < 0.46 ? pick(galaxyWarm, rng()) : rng() < 0.66 ? pick(galaxyJewel, rng()) : COL.turquoise; brightB = 0.68 + rng() * 0.36; }
+      else if (d0 < 0.74) { colorB = rng() < 0.56 ? pick(galaxyWarm, rng()) : pick(galaxyJewel, rng()); brightB = 0.55 + rng() * 0.34; }
+      else { colorB = pick(galaxyOuter, rng()); brightB = 0.43 + rng() * 0.32; }
+    }
+    if (gx * gx + gz * gz < 8.5) {
+      boughTmp.copy(rng() < 0.6 ? COL.champagne : COL.snow);
+      colorB = boughTmp;
+      brightB = 0.9 + rng() * 0.28;
+    }
+    aGalaxy[i3] = gx;
+    aGalaxy[i3 + 1] = gy;
+    aGalaxy[i3 + 2] = gz;
+    writeColor(aColorB, i3, colorB, brightB);
+  }
+  boughField = { ...boughField, tier, totalCount: total, baseCount: count };
+
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(aTree, 3));
   geo.setAttribute("aTree", new THREE.BufferAttribute(aTree, 3));
@@ -685,7 +766,7 @@ function buildParticleGeometry(count) {
   return geo;
 }
 
-let particleGeo = buildParticleGeometry(activeTier.count);
+let particleGeo = buildParticleGeometry(activeTier.count, activeTierName);
 const particles = new THREE.Points(particleGeo, particleMaterial);
 particles.frustumCulled = false;
 scene.add(particles);
@@ -1201,6 +1282,18 @@ const entranceFx = createEntranceFx({
 });
 scene.add(entranceFx.group);
 
+// The v1.3 star dust altar: a thin silver circle wakes under the comet, blooms
+// into counter-orbiting dust bands, then settles into the quiet ring that
+// remains at the fir's foot. It joins the same scatter/dim/reduced state as
+// the rest of the winter valley.
+const starAltar = createStarAltar({
+  THREE,
+  tree: TREE,
+  quality: activeTierName,
+  seed: 20261225,
+});
+scene.add(starAltar.group);
+
 // Meteors are camera children, so they follow orbit and zoom like a far sky layer.
 scene.add(camera);
 const meteorField = createMeteorField({ THREE, camera, seed: 5078, poolSize: 8 });
@@ -1215,6 +1308,9 @@ scene.add(auroraOverlay.mesh);
 
 const winterFauna = createWinterFauna({ THREE, camera, quality: activeTierName, seed: 20261225 });
 camera.add(winterFauna.group);
+
+const winterLanterns = createWinterLanterns({ THREE, camera, quality: activeTierName, seed: 20261225 });
+camera.add(winterLanterns.group);
 
 const giftRibbon = createGiftRibbon({ THREE, tree: TREE, quality: activeTierName, seed: 20261225 });
 scene.add(giftRibbon.group);
@@ -3164,6 +3260,7 @@ function replayIntro() {
   $("btnHide")?.setAttribute("aria-pressed", "false");
   updateModeUi();
   entranceFx?.reset?.();
+  starAltar?.reset?.();
   state.wishBurstAt = 0;
   if (particleUniforms.uFlash) particleUniforms.uFlash.value = 0;
 }
@@ -3174,14 +3271,16 @@ function applyQuality(mode) {
   activeTier = QUALITY[activeTierName];
   autoDprScale = 1;
   const oldGeo = particles.geometry;
-  particles.geometry = buildParticleGeometry(activeTier.count);
+  particles.geometry = buildParticleGeometry(activeTier.count, activeTierName);
   oldGeo.dispose();
   const oldSparkleGeo = sparkles.geometry;
   sparkles.geometry = buildSparkleGeometry(activeTier.sparkles);
   oldSparkleGeo.dispose();
   ornamentKit?.setQuality?.(activeTierName);
+  starAltar?.setQuality?.(activeTierName);
   auroraOverlay?.setQuality?.(activeTierName);
   winterFauna?.setQuality?.(activeTierName);
+  winterLanterns?.setQuality?.(activeTierName);
   giftRibbon?.setQuality?.(activeTierName);
   skyFireworks?.setQuality?.(activeTierName);
   starSnowfall?.setQuality?.(activeTierName);
@@ -4249,8 +4348,19 @@ function renderFrame(dt, force = false) {
   // the permanent silk ribbon, fireworks and star-snow emblems.
   const sceneDim = particleUniforms.uDim.value;
   const reducedNow = prefersReduced();
+  starAltar?.update(introLive ? ie : ENTRANCE.duration, time, {
+    steady: !introLive,
+    mix: state.mix,
+    dim: sceneDim,
+    reduced: reducedNow,
+    exporting: state.exporting,
+  });
   auroraOverlay?.update(time, { galaxy: m, dim: sceneDim, reduced: reducedNow });
   winterFauna?.update(dt, time, { galaxy: state.mix, intro: state.intro, dim: sceneDim, reduced: reducedNow });
+  // Let the new altar own the opening silence. The lamps catch only once the
+  // spiral has started waking the fir; steady-state paths (ie=8.4) are full on.
+  const lanternIntro = state.exporting ? 1 : clamp((ie - 3.6) / 2.8, 0, 1);
+  winterLanterns?.update(dt, time, { galaxy: state.mix, intro: lanternIntro, dim: sceneDim, reduced: reducedNow });
   const ribbonIntro = state.exporting ? 1 : clamp((ie - 5.75) / 2.0, 0, 1);
   giftRibbon?.update(time, { intro: ribbonIntro, mix: state.mix, beat: state.beat, dim: sceneDim });
   const fireworksOn = (!introLive || ie >= 6.35) && !state.focused;
@@ -4464,12 +4574,15 @@ if (params.has("debug")) {
     sparkles,
     ornamentKit,
     entranceFx,
+    starAltar,
     meteorField,
     auroraOverlay,
     winterFauna,
+    winterLanterns,
     giftRibbon,
     skyFireworks,
     starSnowfall,
+    get boughField() { return boughField; },
     stardustDrops,
     stardustView,
     particleUniforms,

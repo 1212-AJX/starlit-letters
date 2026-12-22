@@ -53,6 +53,16 @@ let snapshot = await page.evaluate(() => {
     photosReadable: s.photos.map((p) => p.caption),
     body: document.body.className,
     particles: s.particles.geometry.attributes.position.count,
+    boughs: {
+      count: s.boughField.count,
+      total: s.boughField.totalCount,
+      base: s.boughField.baseCount,
+      tier: s.boughField.tier,
+      spine: s.boughField.stats.spineCount,
+      pinna: s.boughField.stats.pinnaCount,
+      fork: s.boughField.stats.forkCount,
+      envelopeRatioMax: s.boughField.stats.envelopeRatioMax,
+    },
     sparkles: s.sparkles.geometry.attributes.position.count,
     ornaments: s.ornamentKit.counts,
     meteorParent: s.meteorField.group.parent === s.camera,
@@ -63,7 +73,18 @@ let snapshot = await page.evaluate(() => {
       ribbon: s.giftRibbon.group.parent === s.scene,
       fireworks: s.skyFireworks.group.parent === s.camera,
       starSnow: s.starSnowfall.group.parent === s.camera,
+      altar: s.starAltar.group.parent === s.scene,
+      lanterns: s.winterLanterns.group.parent === s.camera,
     },
+    altar: {
+      ...s.starAltar.getState(),
+      counts: s.starAltar.counts,
+      gain: s.starAltar.uniforms.uGain.value,
+      settleU: s.starAltar.uniforms.uSettle.value,
+      liveU: s.starAltar.uniforms.uLive.value,
+      rippleU: s.starAltar.uniforms.uRipple.value,
+    },
+    lanterns: { active: s.winterLanterns.activeCount, sprites: s.winterLanterns.activeSprites, layout: s.winterLanterns.layout, alpha: s.winterLanterns.alpha },
     stardust: {
       count: document.querySelectorAll("#stardustLayer .stardust-mote").length,
       live: s.stardustView.live,
@@ -76,20 +97,36 @@ check("10 original demo memories are mounted", snapshot.photos === 10 && snapsho
 check("panel starts closed so the first view stays cinematic", snapshot.panelClosed);
 check("six dock actions are visible", snapshot.toolbarButtons.length === 6, snapshot.toolbarButtons.join(" / "));
 check(
-  "jewel layers are mounted: dense dust, glints, glass ornaments and behind-tree meteors",
-  snapshot.particles === 52000 &&
+  "jewel layers are mounted: 52k dust + 30k authored boughs, glints, glass ornaments and behind-tree meteors",
+  snapshot.particles === 82000 &&
+    snapshot.boughs.count === 30000 &&
+    snapshot.boughs.total === 82000 &&
+    snapshot.boughs.base === 52000 &&
+    snapshot.boughs.tier === "high" &&
+    snapshot.boughs.spine > 0 && snapshot.boughs.pinna > 0 && snapshot.boughs.fork > 0 &&
+    snapshot.boughs.envelopeRatioMax <= 1.02 &&
     snapshot.sparkles === 1700 &&
     snapshot.ornaments.balls === 28 &&
     snapshot.ornaments.hearts === 12 &&
     snapshot.ornaments.bows === 8 &&
     snapshot.meteorParent &&
     snapshot.cameraInScene,
-  JSON.stringify({ particles: snapshot.particles, sparkles: snapshot.sparkles, ornaments: snapshot.ornaments, meteorParent: snapshot.meteorParent, cameraInScene: snapshot.cameraInScene }),
+  JSON.stringify({ particles: snapshot.particles, boughs: snapshot.boughs, sparkles: snapshot.sparkles, ornaments: snapshot.ornaments, meteorParent: snapshot.meteorParent, cameraInScene: snapshot.cameraInScene }),
 );
 check(
-  "hybrid winter layers are mounted: animated aurora, fauna, silk ribbon, fireworks and star-snow",
+  "hybrid winter layers are mounted: aurora, gilded fauna, lanterns, star altar, silk ribbon, fireworks and star-snow",
   Object.values(snapshot.hybrid).every(Boolean),
   JSON.stringify(snapshot.hybrid),
+);
+check(
+  "the quiet v1.3 star altar persists around the roots with all four particle layers awake",
+  snapshot.altar.steady && snapshot.altar.visible && snapshot.altar.settleU > 0.999 && snapshot.altar.liveU < 0.001 && snapshot.altar.rippleU < 0.001 && snapshot.altar.counts.total === 12800 && snapshot.altar.gain > 0,
+  JSON.stringify(snapshot.altar),
+);
+check(
+  "two original candle-lit lanterns join the camera-space winter stage at rest",
+  snapshot.lanterns.active === 2 && snapshot.lanterns.sprites === 6 && snapshot.lanterns.layout === "wide" && snapshot.lanterns.alpha > 0.95,
+  JSON.stringify(snapshot.lanterns),
 );
 check("eight stardust spirits wake after the tree is ready", snapshot.stardust.count === 8 && snapshot.stardust.live && !snapshot.stardust.hidden, JSON.stringify(snapshot.stardust));
 const stardustClearance = await page.evaluate(() => {
@@ -224,6 +261,9 @@ const galaxyDress = await page.evaluate(() => {
     haloOpacity: s.photos[0].haloMat.opacity,
     haloCount: s.photos.filter((p) => p.halo.visible).length,
     ornamentVisible: s.ornamentKit.group.visible,
+    altarVisible: s.starAltar.group.visible && s.starAltar.uniforms.uFade.value > 0.001,
+    lanternsVisible: s.winterLanterns.group.visible,
+    faunaVisible: s.winterFauna.group.visible,
     activeMeteors: s.meteorField.activeCount,
   };
 });
@@ -231,6 +271,11 @@ check(
   "scatter dresses every photo in a gold memory-bubble halo and swaps ornaments for stardust",
   galaxyDress.halo && galaxyDress.haloCount === 10 && galaxyDress.haloOpacity > 0.5 && !galaxyDress.ornamentVisible,
   JSON.stringify(galaxyDress),
+);
+check(
+  "scattering erases the altar, lanterns and gilded deer cleanly with the valley",
+  !galaxyDress.altarVisible && !galaxyDress.lanternsVisible && !galaxyDress.faunaVisible,
+  JSON.stringify({ altarVisible: galaxyDress.altarVisible, lanternsVisible: galaxyDress.lanternsVisible, faunaVisible: galaxyDress.faunaVisible }),
 );
 // A forced background meteor gives the critic a deterministic capture.
 await page.evaluate(() => window.__starlit.meteorField.spawn(2));
@@ -249,9 +294,23 @@ await page.waitForFunction(() => window.__starlit.state.mode === "tree");
 await page.waitForTimeout(2050);
 const returned = await page.evaluate(() => {
   const s = window.__starlit;
-  return { halos: s.photos.filter((p) => p.halo.visible).length, ornaments: s.ornamentKit.group.visible, mix: s.state.mix, stardustBack: s.stardustView.live && !document.querySelector("#stardustLayer").hidden };
+  return {
+    halos: s.photos.filter((p) => p.halo.visible).length,
+    ornaments: s.ornamentKit.group.visible,
+    mix: s.state.mix,
+    stardustBack: s.stardustView.live && !document.querySelector("#stardustLayer").hidden,
+    altarBack: s.starAltar.group.visible && s.starAltar.getState().steady && s.starAltar.uniforms.uSettle.value > 0.999,
+    lanternsBack: s.winterLanterns.group.visible && s.winterLanterns.activeSprites === 6,
+    faunaBack: s.winterFauna.group.visible,
+    oneTreeBuffer: s.particles.geometry.attributes.position.count === s.boughField.totalCount && s.boughField.count === 30000 && s.boughField.totalCount === 82000,
+  };
 });
 check("gold halos fade, solid ornaments return and the stardust spirits come back when the fir gathers", returned.halos === 0 && returned.ornaments && returned.mix < 0.04 && returned.stardustBack, JSON.stringify(returned));
+check(
+  "returning regathers the altar, lanterns and deer; all 30k new boughs still ride the single 82k tree buffer",
+  returned.altarBack && returned.lanternsBack && returned.faunaBack && returned.oneTreeBuffer,
+  JSON.stringify({ altarBack: returned.altarBack, lanternsBack: returned.lanternsBack, faunaBack: returned.faunaBack, oneTreeBuffer: returned.oneTreeBuffer }),
+);
 
 // ── tapping a polaroid opens it, arrows turn pages, Escape puts it back ─────
 let photoPoint = await page.evaluate(() => {
@@ -587,7 +646,21 @@ await page.click("#btnPanel");
 await page.waitForFunction(() => !document.querySelector("#panel").classList.contains("closed"));
 await page.selectOption("#qualitySelect", "balanced");
 await page.waitForTimeout(450);
-check("quality change rebuilds the particle set without error", errors.length === 0, errors.slice(0, 2).join(" | "));
+const balancedState = await page.evaluate(() => {
+  const s = window.__starlit;
+  return {
+    points: s.particles.geometry.attributes.position.count,
+    boughs: s.boughField.count,
+    altar: s.starAltar.counts.total,
+    lanternSprites: s.winterLanterns.activeSprites,
+    faunaActors: s.winterFauna.activeCount,
+  };
+});
+check(
+  "quality change rebuilds boughs, altar, lanterns and fauna together without leaving a stale high-tier layer",
+  balancedState.points === 43000 && balancedState.boughs === 16000 && balancedState.altar === 8200 && balancedState.lanternSprites === 6 && balancedState.faunaActors === 5 && errors.length === 0,
+  JSON.stringify({ ...balancedState, errors: errors.slice(0, 2) }),
+);
 await page.selectOption("#qualitySelect", "auto");
 await page.waitForTimeout(350);
 await page.locator("label.switch").click();
@@ -646,9 +719,20 @@ let mobileLayout = await mobile.evaluate(() => ({
   toolbar: document.querySelector("#toolbar").getBoundingClientRect().toJSON(),
   title: document.querySelector("#titleBlock").getBoundingClientRect().toJSON(),
   panelClosed: document.querySelector("#panel").classList.contains("closed"),
+  points: window.__starlit.particles.geometry.attributes.position.count,
+  boughs: window.__starlit.boughField.count,
+  altar: window.__starlit.starAltar.getState().steady && window.__starlit.starAltar.group.visible,
+  lanterns: window.__starlit.winterLanterns.activeCount,
+  lanternSprites: window.__starlit.winterLanterns.activeSprites,
+  lanternLayout: window.__starlit.winterLanterns.layout,
 }));
 check("mobile hero has no horizontal overflow", mobileLayout.scrollW === mobileLayout.innerW, JSON.stringify({ w: mobileLayout.scrollW }));
 check("mobile toolbar stays inside the viewport", mobileLayout.toolbar.left >= 0 && mobileLayout.toolbar.right <= 390 && mobileLayout.toolbar.bottom <= 844);
+check(
+  "the 390px stage keeps the balanced bough field, star altar and one compact lantern",
+  mobileLayout.points === 43000 && mobileLayout.boughs === 16000 && mobileLayout.altar && mobileLayout.lanterns === 1 && mobileLayout.lanternSprites === 3 && mobileLayout.lanternLayout === "portrait",
+  JSON.stringify({ points: mobileLayout.points, boughs: mobileLayout.boughs, altar: mobileLayout.altar, lanterns: mobileLayout.lanterns, lanternSprites: mobileLayout.lanternSprites, lanternLayout: mobileLayout.lanternLayout }),
+);
 const mobileStardust = await mobile.evaluate(() => {
   const s = window.__starlit;
   const ui = ["#brand", "#titleBlock", "#toolbar", "#topbar", "#countdown"].map((sel) => ({ sel, r: document.querySelector(sel).getBoundingClientRect() })).filter((x) => x.r.width && x.r.height);
@@ -713,6 +797,10 @@ const early = await introPage.evaluate(() => {
     photosVisible: s.photos.filter((p) => p.mesh.visible).length,
     activeMeteors: s.meteorField.activeCount,
     treeGrown: s.particles.material.uniforms.uIntro.value,
+    altar: s.starAltar.getState(),
+    altarFx: { live: s.starAltar.uniforms.uLive.value, ripple: s.starAltar.uniforms.uRipple.value, wake: s.starAltar.uniforms.uWake.value, gather: s.starAltar.uniforms.uGather.value, settle: s.starAltar.uniforms.uSettle.value, fade: s.starAltar.uniforms.uFade.value },
+    lanternAlpha: s.winterLanterns.alpha,
+    lanternGroupVisible: s.winterLanterns.group.visible,
   };
 });
 check(
@@ -721,10 +809,29 @@ check(
   JSON.stringify(early),
 );
 await introPage.screenshot({ path: join(shots, "15-intro-comet-1440.png") });
-for (const [at, name] of [[1.62, "15-intro-sigil-1440.png"], [4.25, "15-intro-spiral-1440.png"], [6.15, "15-intro-crown-1440.png"], [7.35, "15-intro-reveal-1440.png"]]) {
+check(
+  "the opening is a live silver star-altar ritual; the lanterns wait for their cue",
+  early.altar.live && !early.altar.steady && early.altar.visible && early.altarFx.live > 0.999 && early.altarFx.settle < 0.05 && early.altarFx.ripple < 0.05 && early.altarFx.wake < 0.05 && early.lanternAlpha < 0.02 && !early.lanternGroupVisible,
+  JSON.stringify({ altar: { live: early.altar.live, steady: early.altar.steady, fx: early.altarFx, visible: early.altar.visible }, lanternAlpha: early.lanternAlpha, lanternGroupVisible: early.lanternGroupVisible }),
+);
+const altarSpectrum = [];
+for (const [at, name] of [[1.62, "15-intro-sigil-1440.png"], [2.35, "15-intro-altar-bloom-1440.png"], [3.55, "15-intro-altar-ripples-1440.png"], [4.25, "15-intro-spiral-1440.png"], [5.0, "15-intro-boughs-1440.png"], [6.15, "15-intro-crown-1440.png"], [7.35, "15-intro-reveal-1440.png"]]) {
   await introPage.waitForFunction((threshold) => window.__starlit.state.introElapsed >= threshold, at, { timeout: 20000 });
+  const phase = await introPage.evaluate(() => {
+    const s = window.__starlit;
+    return { at: +s.state.introElapsed.toFixed(2), live: s.starAltar.getState().live, ripple: +s.starAltar.uniforms.uRipple.value.toFixed(3), wake: +s.starAltar.uniforms.uWake.value.toFixed(3), gather: +s.starAltar.uniforms.uGather.value.toFixed(3), settle: +s.starAltar.uniforms.uSettle.value.toFixed(3), lanternAlpha: +s.winterLanterns.alpha.toFixed(3), points: s.particles.geometry.attributes.position.count, boughs: s.boughField.count };
+  });
+  altarSpectrum.push(phase);
   await introPage.screenshot({ path: join(shots, name) });
 }
+check(
+  "altar blooms into its own steady hand-off while the lamps wake in the second half of the film",
+  altarSpectrum.every((p) => p.live && p.points === 82000 && p.boughs === 30000) &&
+    altarSpectrum[1].ripple > 0.95 && altarSpectrum[1].settle < 0.05 && altarSpectrum[2].wake > 0.2 &&
+    altarSpectrum[4].gather > 0.02 && altarSpectrum[4].lanternAlpha > 0.1 &&
+    altarSpectrum.at(-1).settle > 0.5 && altarSpectrum.at(-1).lanternAlpha > 0.85,
+  JSON.stringify(altarSpectrum),
+);
 const reveal = await introPage.evaluate(() => ({
   elapsed: window.__starlit.state.introElapsed,
   intro: window.__starlit.state.intro,
@@ -744,23 +851,31 @@ const finished = await introPage.evaluate(() => ({
   seen: sessionStorage.getItem("xw-intro-seen"),
   skipClass: document.body.classList.contains("skip-intro"),
   active: document.body.classList.contains("intro-active"),
+  altarSteady: window.__starlit.starAltar.getState().steady && window.__starlit.starAltar.group.visible && window.__starlit.starAltar.uniforms.uSettle.value > 0.999 && window.__starlit.starAltar.uniforms.uRipple.value < 0.001,
 }));
-check("the frost film completes cleanly and marks the visit", finished.intro === 1 && finished.seen === "1" && finished.skipClass && !finished.active, JSON.stringify(finished));
+check("the frost film completes cleanly, settles the star altar and marks the visit", finished.intro === 1 && finished.seen === "1" && finished.skipClass && !finished.active && finished.altarSteady, JSON.stringify(finished));
 await introPage.evaluate(() => window.__starlit.replayIntro());
 await introPage.waitForFunction(() => window.__starlit.state.introElapsed >= 0.95, null, { timeout: 5000 });
 const replaying = await introPage.evaluate(() => ({
   intro: window.__starlit.state.intro, elapsed: window.__starlit.state.introElapsed,
   waiting: document.body.classList.contains("intro-waiting"), skipVisible: !document.querySelector("#introSkip").hidden,
+  altarRestarted: window.__starlit.starAltar.getState().live && !window.__starlit.starAltar.getState().steady && window.__starlit.starAltar.uniforms.uLive.value > 0.999 && window.__starlit.starAltar.uniforms.uSettle.value < 0.05 && window.__starlit.starAltar.getState().elapsed < 1.5,
 }));
-check("the Experience setting can replay the film", replaying.intro < 0.3 && replaying.waiting && replaying.skipVisible, JSON.stringify(replaying));
+check("the Experience setting can replay the film, including the silver circle waking again", replaying.intro < 0.3 && replaying.waiting && replaying.skipVisible && replaying.altarRestarted, JSON.stringify(replaying));
 await introPage.click("#introSkip");
 await introPage.waitForFunction(() => window.__starlit.state.intro >= 1 && !document.body.classList.contains("intro-waiting"), null, { timeout: 3000 });
+await introPage.waitForFunction(() => {
+  const s = window.__starlit;
+  return s.starAltar.getState().steady && s.starAltar.uniforms.uSettle.value > 0.999 && s.winterLanterns.group.visible && s.winterLanterns.alpha > 0.95;
+}, null, { timeout: 2500 });
 const skipped = await introPage.evaluate(() => ({
   intro: window.__starlit.state.intro,
   brandVisibility: getComputedStyle(document.querySelector("#brand")).visibility,
   skipHidden: document.querySelector("#introSkip").hidden,
+  altarSteady: window.__starlit.starAltar.getState().steady && window.__starlit.starAltar.group.visible && window.__starlit.starAltar.uniforms.uSettle.value > 0.999 && window.__starlit.starAltar.uniforms.uLive.value < 0.001,
+  lanternsLit: window.__starlit.winterLanterns.group.visible && window.__starlit.winterLanterns.alpha > 0.95,
 }));
-check("skip returns the full interface immediately", skipped.intro === 1 && skipped.brandVisibility === "visible" && skipped.skipHidden, JSON.stringify(skipped));
+check("skip returns the full interface immediately, with settled altar and lit lanterns", skipped.intro === 1 && skipped.brandVisibility === "visible" && skipped.skipHidden && skipped.altarSteady && skipped.lanternsLit, JSON.stringify(skipped));
 await introPage.goto(`${base}/?debug=1&qa=intro-revisit`, { waitUntil: "load" });
 await introPage.waitForFunction(() => window.__starlit && document.body.classList.contains("is-ready"));
 const revisit = await introPage.evaluate(() => ({ intro: window.__starlit.state.intro, skipClass: document.body.classList.contains("skip-intro") }));
@@ -778,11 +893,12 @@ await phonePage.waitForFunction(() => window.__starlit && document.body.classLis
 await phonePage.waitForFunction(() => window.__starlit.state.introElapsed >= 3.2, null, { timeout: 15000 });
 const phoneIntroState = await phonePage.evaluate(() => {
   const skip = document.querySelector("#introSkip").getBoundingClientRect();
-  return { scrollW: document.documentElement.scrollWidth, innerW: innerWidth, skip: { left: skip.left, right: skip.right, top: skip.top, bottom: skip.bottom }, intro: window.__starlit.state.intro };
+  const s = window.__starlit;
+  return { scrollW: document.documentElement.scrollWidth, innerW: innerWidth, skip: { left: skip.left, right: skip.right, top: skip.top, bottom: skip.bottom }, intro: s.state.intro, altarLive: s.starAltar.getState().live && s.starAltar.group.visible, points: s.particles.geometry.attributes.position.count, lanterns: s.winterLanterns.activeCount };
 });
 check(
-  "mobile intro has no overflow and keeps its skip control reachable",
-  phoneIntroState.scrollW === phoneIntroState.innerW && phoneIntroState.skip.left >= 0 && phoneIntroState.skip.right <= 390 && phoneIntroState.skip.top >= 0 && phoneIntroState.skip.bottom <= 844 && phoneIntroState.intro < 1,
+  "mobile intro has no overflow, a live star altar and its skip control reachable",
+  phoneIntroState.scrollW === phoneIntroState.innerW && phoneIntroState.skip.left >= 0 && phoneIntroState.skip.right <= 390 && phoneIntroState.skip.top >= 0 && phoneIntroState.skip.bottom <= 844 && phoneIntroState.intro < 1 && phoneIntroState.altarLive && phoneIntroState.points === 43000 && phoneIntroState.lanterns === 1,
   JSON.stringify(phoneIntroState),
 );
 await phonePage.screenshot({ path: join(shots, "15-intro-mobile-spiral-390.png") });
@@ -792,6 +908,36 @@ await phonePage.waitForTimeout(650);
 await phonePage.screenshot({ path: join(shots, "15-hero-mobile-final-390.png") });
 check("mobile intro can be skipped without runtime errors", phoneErrors.length === 0, phoneErrors.join(" | "));
 await phoneIntro.close();
+
+// ── reduced motion: a complete static altar / lantern / deer pose, no film ────
+const calmContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, reducedMotion: "reduce" });
+const calmPage = await calmContext.newPage();
+const calmErrors = [];
+calmPage.on("pageerror", (e) => calmErrors.push(e.message));
+calmPage.on("console", (m) => { if (m.type() === "error") calmErrors.push(m.text()); });
+await calmPage.goto(`${base}/?debug=1&qa=reduced`, { waitUntil: "load" });
+await calmPage.waitForFunction(() => window.__starlit && document.body.classList.contains("is-ready"));
+await calmPage.waitForTimeout(450);
+const calm = await calmPage.evaluate(() => {
+  const s = window.__starlit;
+  return {
+    intro: s.state.intro,
+    altar: { ...s.starAltar.getState(), settleU: s.starAltar.uniforms.uSettle.value, liveU: s.starAltar.uniforms.uLive.value },
+    altarVisible: s.starAltar.group.visible,
+    lanterns: s.winterLanterns.group.visible && s.winterLanterns.alpha > 0.95,
+    fauna: s.winterFauna.group.visible,
+    points: s.particles.geometry.attributes.position.count,
+    boughs: s.boughField.count,
+  };
+});
+check(
+  "reduced motion skips the film but still shows a complete frozen star altar, lit lanterns, gilded deer and full boughs",
+  calm.intro === 1 && calm.altar.steady && calm.altar.reduced && calm.altar.quality === "balanced" && calm.altar.settleU > 0.999 && calm.altar.liveU < 0.001 && calm.altarVisible && calm.lanterns && calm.fauna && calm.points === 43000 && calm.boughs === 16000,
+  JSON.stringify(calm),
+);
+await calmPage.screenshot({ path: join(shots, "17-reduced-motion-1440.png") });
+check("reduced-motion scene builds without runtime errors", calmErrors.length === 0, calmErrors.join(" | "));
+await calmContext.close();
 
 // ── camera permission / model lifecycle with a fake camera (no hands) ────────
 const camBrowser = await chromium.launch({
@@ -830,6 +976,7 @@ const report = {
   errors,
   mobileErrors,
   introErrors,
+  calmErrors,
   camErrors,
   artifacts: { screenshots: shots, downloads: join(artifacts, "deliverables") },
 };
