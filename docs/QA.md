@@ -13,9 +13,9 @@
 | `npm run check`（全部 18 个 JS 模块语法） | **通过**：原 16 个 + `fir-boughs.js` / `star-altar.js` |
 | `npm test`（Node 原生单测） | **178 / 178**：原 101 项 + v1.3.2 流星拖尾方向回归 1（流星 27）+ 枝羽 25 + 星坛 22 + 鎏金鹿/场景 14 + 灯谷 15；v1.3.1 已删除灯饰模块与其 14 项测试 |
 | `node scripts/qa.mjs`（真实 Chrome 端到端，本机最终版） | **72 / 72**；0 runtime、0 console error、0 WebGL shader error、0 第三方请求；原 63 项保留并全绿，v1.3 新增/加强 9 项回归（灯饰检查改为“独立灯层已彻底不在实时场景中”） |
-| 同一套 QA 在 GitHub Pages 公网直接复跑 | **72 / 72**，0 failed；五类 error 全0、0 第三方请求；公网 headless rAF **213.0 fps**；见 §7 与随仓 `docs/qa-report.json` |
+| 同一套 QA 在 GitHub Pages 公网直接复跑 | **72 / 72**，0 failed；五类 error 全0、0 第三方请求；公网 headless rAF **212.3 fps**；流星拖尾专项 `vertexTailBehind=true`；见 §7 与随仓 `docs/qa-report.json` |
 | 最终本地 QA（`artifacts/qa-local-v132.log`） | `generatedAt=2026-12-22T14:22:04.937Z`，`fps=202.6`，`passed=72 failed=0`；公网跑完后 `artifacts/qa-report.json` 与 `docs/qa-report.json` 保存最终公网原件 |
-| 未锁帧 rAF（最终 v1.3.1，独立 perf，1440×900） | 高 **219.6 fps** / 均衡 **237.1 fps** / 低 **238.0 fps**；`gl.getError()` 全 0 |
+| 未锁帧 rAF（同一最终场景，独立 perf，1440×900；轴向修正不改变粒子/绘制预算） | 高 **219.6 fps** / 均衡 **237.1 fps** / 低 **238.0 fps**；`gl.getError()` 全 0 |
 | 手机 390×844 性能（同一次 perf） | 均衡 **240.2 fps** / 低 **240.1 fps**；gl error 0 |
 | 数据单位/时间线 | 入场仍为 **8.4 s**；照片/文字/愿望/星色存储键与格式保持 v1.2.1；纯静态、零构建、零第三方运行时请求 |
 
@@ -120,4 +120,8 @@ node scripts/qa.mjs    # 单个主Chrome，末段短暂假摄像头实例，约2
 
 ### 7.1 v1.3.2 公网最终复验
 
-> v1.3.2 本地已通过178项单测与72项Chrome；待提交、等待Pages成功后回填公网提交号、实测fps、导出大小与报告原件。
+- **部署**：v1.3.2 发布提交 `eb1f1c7ec0b8a31df90177b6ca17f8e27df1ff05`（`fix(v1.3.2): trail meteors behind their moving heads and add direction regression`）已推 `origin/main`；GitHub Actions workflow `pages build and deployment` run **51081484969** 对应该 SHA，`completed / success`（<https://github.com/1212-AJX/starlit-letters/actions/runs/51081484969>）。
+- **线上资源核对**：无本地服务读取公网 `package.json` 为 **1.3.2**；公网 `js/meteor-field.js` 已包含 `aHead.xy - aDir * along + side * across` 且旧 `aHead.xy + aDir * along` 不存在；本机4173端口空闲。
+- **公网自动验收**：**72 / 72通过，0 failed**；`errors / mobileErrors / introErrors / calmErrors / camErrors`全空（长度0）；公网headless rAF **212.3 fps**（RTX4060 Laptop ANGLE D3D11）；最终原始报告：[docs/qa-report.json](qa-report.json)，生成时间 `2026-12-22T14:27:26.015Z`。原流星验证在公网实际ShaderMaterial读到 `active=3, vertexTailBehind=true, oldForwardTailAbsent=true, positiveAlongIsTail=true, usesAdditiveHDR=true`；星坛、金鹿、灯谷、枝羽、去灯、三档、手机、减弱动效、手势、导出全保持72项通过。
+- **公网最终导出实测**（FFprobe，均无灯饰）：明信片横版 **2400×1500 PNG，5,080,632 B（约5.08MB）**；竖版 **1350×1688 PNG，3,223,545 B（约3.22MB）**；短片横版 **1920×1080，H.264+AAC，9.970867 s，13,508,543 B（约13.51MB）**；竖版 **1080×1920，H.264+AAC，9.940000 s，13,776,344 B（约13.78MB）**。体积随随机烟花/星点瞬间略变，尺寸/时长/编解码稳定。
+- **最终文档**：公网结果回填 `docs/QA.md`、`README.md`、`HANDOFF.md` 并提交推送；本轮仅修复流星拖尾轴向与补回归，不改任何其他场景。

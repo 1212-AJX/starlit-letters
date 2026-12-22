@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-22T14:13:13.889Z",
+  "generatedAt": "2026-12-22T14:27:26.015Z",
   "url": "https://1212-ajx.github.io/starlit-letters",
   "chrome": "installed Chrome (Playwright Core)",
-  "fps": 213,
+  "fps": 212.3,
   "results": [
     {
       "name": "10 original demo memories are mounted",
@@ -32,7 +32,7 @@
     {
       "name": "the quiet v1.3 star altar persists around the roots with all four particle layers awake",
       "ok": true,
-      "detail": "{\"quality\":\"high\",\"elapsed\":8.4,\"time\":0.6288000000119209,\"steady\":true,\"live\":false,\"reduced\":false,\"exporting\":false,\"mix\":0,\"dim\":1,\"fade\":1,\"presence\":1,\"visible\":true,\"counts\":{\"bands\":10496,\"filigree\":1920,\"sparks\":384,\"total\":12800},\"gain\":0.92,\"settleU\":1,\"liveU\":0,\"rippleU\":0}"
+      "detail": "{\"quality\":\"high\",\"elapsed\":8.4,\"time\":0.6138000000119211,\"steady\":true,\"live\":false,\"reduced\":false,\"exporting\":false,\"mix\":0,\"dim\":1,\"fade\":1,\"presence\":1,\"visible\":true,\"counts\":{\"bands\":10496,\"filigree\":1920,\"sparks\":384,\"total\":12800},\"gain\":0.92,\"settleU\":1,\"liveU\":0,\"rippleU\":0}"
     },
     {
       "name": "the standalone lantern layer is fully absent from the live scene",
@@ -57,7 +57,7 @@
     {
       "name": "high-quality render loop is fluid on this Chrome",
       "ok": true,
-      "detail": "213.0 fps, ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      "detail": "212.3 fps, ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
     },
     {
       "name": "clicking open night sky sets off one firework by hand",
@@ -67,12 +67,12 @@
     {
       "name": "tapping a stardust spirit melts its colour into the fir",
       "ok": true,
-      "detail": "{\"count\":1,\"id\":\"rose\",\"strength\":0.43677000001072896,\"uniform\":0.4367699921131134,\"saved\":[{\"id\":\"rose\",\"y\":0.48}],\"resetText\":\"恢复原本星光 · 1/8\"}"
+      "detail": "{\"count\":1,\"id\":\"rose\",\"strength\":0.4350600000321865,\"uniform\":0.4350599944591522,\"saved\":[{\"id\":\"rose\",\"y\":0.48}],\"resetText\":\"恢复原本星光 · 1/8\"}"
     },
     {
       "name": "dragging a spirit into the branches adds a second, position-precise colour layer",
       "ok": true,
-      "detail": "{\"dropTarget\":{\"x\":720,\"y\":340,\"u\":0.6783246673086322},\"dragged\":{\"count\":2,\"lastId\":\"mist\",\"lastY\":0.6783246673086322,\"strength\":0.6335999999999999,\"strength2\":0.6335999965667725,\"ghostHidden\":true,\"saved\":[{\"id\":\"rose\",\"y\":0.48},{\"id\":\"mist\",\"y\":0.678}],\"pointer\":false}}"
+      "detail": "{\"dropTarget\":{\"x\":720,\"y\":340,\"u\":0.6783246673086337},\"dragged\":{\"count\":2,\"lastId\":\"mist\",\"lastY\":0.6783246673086337,\"strength\":0.6368400000214575,\"strength2\":0.6368399858474731,\"ghostHidden\":true,\"saved\":[{\"id\":\"rose\",\"y\":0.48},{\"id\":\"mist\",\"y\":0.678}],\"pointer\":false}}"
     },
     {
       "name": "restoring the original starlight clears every colour layer and its saved record",
@@ -92,7 +92,7 @@
     {
       "name": "scatter dresses every photo in a gold memory-bubble halo and swaps ornaments for stardust",
       "ok": true,
-      "detail": "{\"halo\":true,\"haloOpacity\":0.8993592875297933,\"haloCount\":10,\"ornamentVisible\":false,\"altarVisible\":false,\"faunaVisible\":false,\"activeMeteors\":1}"
+      "detail": "{\"halo\":true,\"haloOpacity\":0.8927841577892098,\"haloCount\":10,\"ornamentVisible\":false,\"altarVisible\":false,\"faunaVisible\":false,\"activeMeteors\":1}"
     },
     {
       "name": "scattering erases the altar and gilded deer cleanly with the valley",
@@ -100,9 +100,9 @@
       "detail": "{\"altarVisible\":false,\"faunaVisible\":false}"
     },
     {
-      "name": "background meteors spawn and stay alive in the far sky",
+      "name": "background meteors spawn in the far sky and live shader trails the fading tail behind its bright moving head",
       "ok": true,
-      "detail": ""
+      "detail": "{\"active\":3,\"vertexTailBehind\":true,\"oldForwardTailAbsent\":true,\"positiveAlongIsTail\":true,\"usesAdditiveHDR\":true}"
     },
     {
       "name": "a mid-transition reversal turns cleanly back toward the galaxy",
@@ -137,17 +137,17 @@
     {
       "name": "pinching a photo lifts it up close (>2× its tree size) with the photo dock open",
       "ok": true,
-      "detail": "{\"caption\":\"松间一盏灯\",\"focus\":0.971,\"multiplier\":2.68,\"focused\":true,\"photoOpen\":true,\"dockVisible\":true,\"dockCaption\":\"松间一盏灯\",\"pinchActive\":true,\"ownedNow\":true,\"claimed\":true,\"opened\":{\"focusedNow\":true,\"pinchActive\":true,\"ownedNow\":true},\"picked\":{\"index\":0,\"caption\":\"松间一盏灯\",\"x\":867,\"y\":310.2,\"u\":0.60209,\"v\":0.34465,\"gap\":235.5,\"focus\":0,\"top\":\"scene\",\"topChrome\":false},\"ready\":{\"focused\":true,\"modalOpen\":false,\"panelClosed\":true,\"film\":true,\"notExporting\":true,\"autoRotate\":true,\"hooks\":true},\"newErrors\":[]}"
+      "detail": "{\"caption\":\"松间一盏灯\",\"focus\":0.971,\"multiplier\":2.68,\"focused\":true,\"photoOpen\":true,\"dockVisible\":true,\"dockCaption\":\"松间一盏灯\",\"pinchActive\":true,\"ownedNow\":true,\"claimed\":true,\"opened\":{\"focusedNow\":true,\"pinchActive\":true,\"ownedNow\":true},\"picked\":{\"index\":0,\"caption\":\"松间一盏灯\",\"x\":867,\"y\":310.3,\"u\":0.60207,\"v\":0.3448,\"gap\":235.6,\"focus\":0,\"top\":\"scene\",\"topChrome\":false},\"ready\":{\"focused\":true,\"modalOpen\":false,\"panelClosed\":true,\"film\":true,\"notExporting\":true,\"autoRotate\":true,\"hooks\":true},\"newErrors\":[]}"
     },
     {
       "name": "releasing the pinch settles the photo back onto the tree and ends pinch focus",
       "ok": true,
-      "detail": "{\"focus\":0.074,\"multiplier\":1.03,\"focusedNull\":true,\"photoOpen\":false,\"dockHidden\":true,\"pinchActive\":false,\"newErrors\":[]}"
+      "detail": "{\"focus\":0.08,\"multiplier\":1.03,\"focusedNull\":true,\"photoOpen\":false,\"dockHidden\":true,\"pinchActive\":false,\"newErrors\":[]}"
     },
     {
       "name": "a pinch held through a manual close does not re-open until it is released and pinched again",
       "ok": true,
-      "detail": "{\"pinchAgain\":{\"focusedNow\":true,\"pinchActive\":true},\"manualClose\":{\"focusBefore\":0.931,\"activeBefore\":true,\"ownedBefore\":true,\"claimedBefore\":true,\"focusedNull\":true,\"activeAfter\":true},\"heldAgain\":{\"focusedNow\":false,\"pinchActive\":true},\"heldClosed\":{\"focus\":0.015,\"focusedNull\":true,\"pinchActive\":true,\"ownedNow\":true,\"claimed\":true,\"photoOpen\":false,\"dockHidden\":true},\"release2\":{\"focusedNull\":true,\"pinchActive\":false},\"freshPinch\":{\"u\":0.6021,\"v\":0.3417,\"focusedNow\":true,\"pinchActive\":true},\"reopened\":{\"focus\":0.563,\"focusedNow\":true,\"pinchActive\":true},\"final\":{\"focus\":0.078,\"multiplier\":1.03,\"focusedNull\":true,\"pinchActive\":false,\"photoOpen\":false,\"dockHidden\":true,\"handCursorOn\":false,\"modalClosed\":true,\"panelClosed\":true,\"film\":true,\"exporting\":true},\"newErrors\":[]}"
+      "detail": "{\"pinchAgain\":{\"focusedNow\":true,\"pinchActive\":true},\"manualClose\":{\"focusBefore\":0.931,\"activeBefore\":true,\"ownedBefore\":true,\"claimedBefore\":true,\"focusedNull\":true,\"activeAfter\":true},\"heldAgain\":{\"focusedNow\":false,\"pinchActive\":true},\"heldClosed\":{\"focus\":0.015,\"focusedNull\":true,\"pinchActive\":true,\"ownedNow\":true,\"claimed\":true,\"photoOpen\":false,\"dockHidden\":true},\"release2\":{\"focusedNull\":true,\"pinchActive\":false},\"freshPinch\":{\"u\":0.6021,\"v\":0.3416,\"focusedNow\":true,\"pinchActive\":true},\"reopened\":{\"focus\":0.567,\"focusedNow\":true,\"pinchActive\":true},\"final\":{\"focus\":0.074,\"multiplier\":1.03,\"focusedNull\":true,\"pinchActive\":false,\"photoOpen\":false,\"dockHidden\":true,\"handCursorOn\":false,\"modalClosed\":true,\"panelClosed\":true,\"film\":true,\"exporting\":true},\"newErrors\":[]}"
     },
     {
       "name": "an empty wish explains what to do",
@@ -212,22 +212,22 @@
     {
       "name": "landscape postcard downloads",
       "ok": true,
-      "detail": "5088301 bytes"
+      "detail": "5080632 bytes"
     },
     {
       "name": "portrait postcard downloads",
       "ok": true,
-      "detail": "3228074 bytes"
+      "detail": "3223545 bytes"
     },
     {
       "name": "landscape starfilm downloads",
       "ok": true,
-      "detail": "13544033 bytes"
+      "detail": "13508543 bytes"
     },
     {
       "name": "portrait starfilm downloads",
       "ok": true,
-      "detail": "13762618 bytes"
+      "detail": "13776344 bytes"
     },
     {
       "name": "the export flow leaves the renderer in a live state",
@@ -272,12 +272,12 @@
     {
       "name": "wish dialog fits on a phone",
       "ok": true,
-      "detail": "{\"x\":8.007797241210938,\"y\":132.02651977539062,\"width\":373.98439025878906,\"height\":580.0070495605469}"
+      "detail": "{\"x\":8.010894775390625,\"y\":132.04318237304688,\"width\":373.97821044921875,\"height\":579.9974670410156}"
     },
     {
       "name": "export dialog fits on a phone",
       "ok": true,
-      "detail": "{\"x\":8.017059326171875,\"y\":156.68368530273438,\"width\":373.96588134765625,\"height\":530.7484436035156}"
+      "detail": "{\"x\":8.019729614257812,\"y\":156.69769287109375,\"width\":373.96055603027344,\"height\":530.7409057617188}"
     },
     {
       "name": "no runtime errors on mobile",
@@ -287,7 +287,7 @@
     {
       "name": "first visit opens on a frost comet with the editorial UI still waiting",
       "ok": true,
-      "detail": "{\"elapsed\":0.9616999999880798,\"intro\":0.11448809523667616,\"seen\":null,\"waiting\":true,\"brandVisibility\":\"hidden\",\"skipVisible\":true,\"photosVisible\":0,\"activeMeteors\":0,\"treeGrown\":0,\"altar\":{\"quality\":\"high\",\"elapsed\":0.9616999999880798,\"time\":0.9616999999880781,\"steady\":false,\"live\":true,\"reduced\":false,\"exporting\":false,\"mix\":0,\"dim\":1,\"fade\":1,\"presence\":1,\"visible\":true},\"altarFx\":{\"live\":1,\"ripple\":0,\"wake\":0,\"gather\":0,\"settle\":0,\"fade\":1}}"
+      "detail": "{\"elapsed\":0.951600000023842,\"intro\":0.11328571428855262,\"seen\":null,\"waiting\":true,\"brandVisibility\":\"hidden\",\"skipVisible\":true,\"photosVisible\":0,\"activeMeteors\":0,\"treeGrown\":0,\"altar\":{\"quality\":\"high\",\"elapsed\":0.951600000023842,\"time\":0.9516000000238409,\"steady\":false,\"live\":true,\"reduced\":false,\"exporting\":false,\"mix\":0,\"dim\":1,\"fade\":1,\"presence\":1,\"visible\":true},\"altarFx\":{\"live\":1,\"ripple\":0,\"wake\":0,\"gather\":0,\"settle\":0,\"fade\":1}}"
     },
     {
       "name": "the opening is a live silver star-altar ritual",
@@ -297,12 +297,12 @@
     {
       "name": "the star altar rises, gathers gold dust and settles toward its steady hand-off during the film",
       "ok": true,
-      "detail": "[{\"at\":1.62,\"live\":true,\"ripple\":1,\"wake\":0,\"gather\":0,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":2.38,\"live\":true,\"ripple\":1,\"wake\":0.141,\"gather\":0,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":3.55,\"live\":true,\"ripple\":1,\"wake\":1,\"gather\":0,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":4.26,\"live\":true,\"ripple\":1,\"wake\":1,\"gather\":0,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":5.01,\"live\":true,\"ripple\":1,\"wake\":0.991,\"gather\":0.453,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":6.16,\"live\":true,\"ripple\":0.922,\"wake\":0,\"gather\":0.878,\"settle\":0.066,\"points\":82000,\"boughs\":30000},{\"at\":7.36,\"live\":true,\"ripple\":0.162,\"wake\":0,\"gather\":0.008,\"settle\":0.758,\"points\":82000,\"boughs\":30000}]"
+      "detail": "[{\"at\":1.62,\"live\":true,\"ripple\":1,\"wake\":0,\"gather\":0,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":2.36,\"live\":true,\"ripple\":1,\"wake\":0.114,\"gather\":0,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":3.57,\"live\":true,\"ripple\":1,\"wake\":1,\"gather\":0,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":4.27,\"live\":true,\"ripple\":1,\"wake\":1,\"gather\":0,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":5.01,\"live\":true,\"ripple\":1,\"wake\":0.991,\"gather\":0.453,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":6.16,\"live\":true,\"ripple\":0.923,\"wake\":0,\"gather\":0.879,\"settle\":0.065,\"points\":82000,\"boughs\":30000},{\"at\":7.35,\"live\":true,\"ripple\":0.168,\"wake\":0,\"gather\":0.01,\"settle\":0.752,\"points\":82000,\"boughs\":30000}]"
     },
     {
       "name": "title and toolbar wake only after the crown has lit the tree",
       "ok": true,
-      "detail": "{\"elapsed\":7.581199999988083,\"intro\":0.9025238095223909,\"revealed\":true,\"brandVisibility\":\"visible\",\"titleOpacity\":0.907143,\"photos\":10}"
+      "detail": "{\"elapsed\":7.610100000143056,\"intro\":0.9059642857313162,\"revealed\":true,\"brandVisibility\":\"visible\",\"titleOpacity\":0.96652,\"photos\":10}"
     },
     {
       "name": "the frost film completes cleanly, settles the star altar and marks the visit",
@@ -312,7 +312,7 @@
     {
       "name": "the Experience setting can replay the film, including the silver circle waking again",
       "ok": true,
-      "detail": "{\"intro\":0.11445238094954267,\"elapsed\":0.9613999999761585,\"waiting\":true,\"skipVisible\":true,\"altarRestarted\":true}"
+      "detail": "{\"intro\":0.11349999999716165,\"elapsed\":0.9533999999761579,\"waiting\":true,\"skipVisible\":true,\"altarRestarted\":true}"
     },
     {
       "name": "skip returns the full interface immediately, with the star altar settled",
@@ -332,7 +332,7 @@
     {
       "name": "mobile intro has no overflow, a live star altar and its skip control reachable",
       "ok": true,
-      "detail": "{\"scrollW\":390,\"innerW\":390,\"skip\":{\"left\":295.828125,\"right\":376,\"top\":14,\"bottom\":48},\"intro\":0.3819047619047612,\"altarLive\":true,\"points\":43000}"
+      "detail": "{\"scrollW\":390,\"innerW\":390,\"skip\":{\"left\":295.828125,\"right\":376,\"top\":14,\"bottom\":48},\"intro\":0.3811785714257323,\"altarLive\":true,\"points\":43000}"
     },
     {
       "name": "mobile intro can be skipped without runtime errors",

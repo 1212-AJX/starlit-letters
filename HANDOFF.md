@@ -9,10 +9,10 @@
 | 工作区 | `E:\圣诞树 3D 可交互版本`（Windows 11，PowerShell；本会话最终策略 danger-full-access） |
 | 远端/分支 | `origin` = `git@github.com:1212-AJX/starlit-letters.git` · `main` |
 | 当前版本 | **1.3.2**（`package.json`/`package-lock.json`） |
-| 当前提交 | v1.3.1：`ec3ebb4` / `d9bb483`；v1.3.2 流星拖尾修复与文档提交见 `git log -4 --oneline`/HEAD |
+| 当前提交 | v1.3.2 流星拖尾修复 `eb1f1c7`；随后公网验收文档提交为HEAD，完整版本链见 `git log -5 --oneline` |
 | 线上地址 | **https://1212-ajx.github.io/starlit-letters/**（GitHub Pages） |
-| 最新验收 | **Node 178/178；真实 Chrome QA 72/72（v1.3.2本机最终版）＋公网结果见docs/QA §7**；五类 error 全0；第三方请求0；`docs/qa-report.json`保存最终公网原件 |
-| 性能 | v1.3.1同场景未锁帧 headless rAF：1440×900 高219.6 / 均衡237.1 / 低238.0 fps；390×844 均衡240.2 / 低240.1；v1.3.2完整QA本机高202.6 fps（公网实测见docs/QA §7）；RTX4060 Laptop ANGLE D3D11 |
+| 最新验收 | **Node 178/178；真实 Chrome QA 72/72（v1.3.2本机最终版）＋72/72（公网最终版）**；五类 error 全0；第三方请求0；[公网原件](docs/qa-report.json)生成于 `2026-12-22T14:27:26.015Z` UTC |
+| 性能 | v1.3.2同场景未锁帧 headless rAF：1440×900 高219.6 / 均衡237.1 / 低238.0 fps；390×844 均衡240.2 / 低240.1；完整QA本机高202.6 fps、公网212.3 fps；RTX4060 Laptop ANGLE D3D11 |
 | 本地测试服务 | 本机与公网复验均完成；4173端口空闲、无运行中的本地服务/后台浏览器。 |
 | 技能 | 常驻 frontend-design + impeccable；本轮 hotplug 启用 `threejs` 10 个子技能（实际读取/使用 game-director、aaa-graphics-builder、aaa-vfx-builder、debug-profiler、qa-release）；交付前已关闭并确认列表为空。 |
 | 旧录屏 | `docs/media/demo.mp4` 仍是 v1.0，不是v1.3当前视觉；v1.3实拍/分镜/公网导出见 docs/media 与 `artifacts/` |
@@ -99,4 +99,4 @@ starAltar.update(introLive ? ie : 8.4, time, {steady:!introLive,mix:state.mix,di
 - 性能依赖独显测试；低端集显/后台标签/4K可能掉帧，自动档先降DPR；没有新增服务端/账号/云/遥测。真实手部未实采、Firefox/Safari未逐一验、旧demo.mp4仍v1.0。
 - 用户偏好：中文回答；先盘点资源；复杂任务经同意可团队（本轮已授权5 teammate并行+独立审片）；对卡顿敏感，浏览器/服务器串行低并发、用完关；frontend-design/impeccable常驻，threejs组交付关。不复制参考视频素材/代码；新增归属说明已在THIRD_PARTY_NOTICES §5。
 
-**交接一句话**：v1.3.2「鎏金冬夜 · 去灯版」已实现并上线；Node178/178、Chrome本机/公网72/72、0错误；在v1.3.1去灯版上只修了背景流星拖尾轴向，亮头领先、尾迹在后。其余星坛/金鹿/灯谷/枝羽既已验收并原样保留；最终文档、图片与公网报告已提交推送，threejs组关闭、服务关闭、工作树干净。下一轮新需求应重新读 HANDOFF/README/QA/DESIGN，先说明方案等用户同意再动文件。
+**交接一句话**：v1.3.2「鎏金冬夜 · 去灯版」已实现并上线；Node178/178、Chrome本机/公网72/72、0错误、公网212.3fps；公网实际shader流星拖尾专项`vertexTailBehind=true`、`oldForwardTailAbsent=true`。只修了背景流星拖尾轴向，其余星坛/金鹿/灯谷/枝羽原样保留；最终文档、图片与公网报告已提交推送，threejs组关闭、服务关闭、工作树干净。下一轮新需求应重新读 HANDOFF/README/QA/DESIGN，先说明方案等用户同意再动文件。
