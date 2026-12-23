@@ -15,14 +15,14 @@
 | 线上 | <https://1212-ajx.github.io/starlit-letters/>（GitHub Pages） |
 | 版本 | **1.8.0**，`package.json` / `package-lock.json`；`appVersion`、`GIFT_APP_VERSION`、build stub、gift-export 测试断言均为 1.8.0 |
 | 最终产品代码提交 | **`2b37ad1`** `feat(v1.8.0): make starfilm entrance and ending cinematic and redesign landscape postcards` |
-| 验收文档提交 | v1.8.0 的 docs 提交（记录本次 QA/README/DESIGN/HANDOFF/媒体；见 `git log` 最新；若其后有交接小提交，只改 HANDOFF） |
+| 验收文档提交 | **`a87c677`** `docs(v1.8.0): record cinematic starfilm, landscape postcard redesign and QA`；随后仅一次交接小提交（记录最终部署证据，只改 HANDOFF） |
 | 最新用户反馈 | 用户实测短片/明信片后要求：短片要有完整星坛→圣诞树入场、每张照片稍慢、结尾转到“星河+照片+大标题”（明确不要工具栏）；横版明信片重做成两张干净成品卡（圣诞树放大+原创流星烟花；星河如页面那样子），竖版明信片保留；竖版短片同步横版新节奏。几轮沟通后批准“A + 无愿望缩短版”（有愿望回树亮星并显示最新愿望约 2.35s；无愿望只亮星约 1s），并回复“开始改吧”授权启用 skill 与必要子智能体。 |
 | 最终测试 | `npm run check` **25 模块**通过；`npm run check:gift` 通过；**Node 338 / 338**；真实 Chrome **本机 117 / 117、公网 117 / 117**；六类 error 全空、第三方请求 0 |
 | 性能 | v1.8 最终完整 QA 高画质 headless rAF：本机 **221.8 fps**、公网 **217.8 fps**（RTX4060 Laptop；参考值，不保证前台）。未重跑独立分档 perf。 |
 | Bundle | `js/gift-runtime.bundle.js` **1,629,335 B**，**37 模块**，external/dynamic import 0，SHA256 `9813e47ec2ef25cb4c28c15c1106b5b875b3be81b07641fc598b2e4b2afa9222`；公网下载与本机逐字节相等。由 `scripts/build-gift-runtime.mjs` 生成，不要手改 |
 | 当前工作树 | 本次交接写入前干净；无本地服务（4173 空闲）；无运行中协作者；`film-timeline-dev`、`film-finale-dev` 已完成冻结，v1.7 旧子智能体均 inactive 未再调用；**threejs 技能组交付前已 off**（见 §7/§8） |
 | 最终报告 | [docs/qa-report.json](docs/qa-report.json) 为最终公网原件，generatedAt `2026-12-23T17:23:29.311Z` UTC，117/117，0 errors，SHA256 `8a971c04577b6929033b7d08a3b9c264340c588497412d71bb76712735085e57`（与 `artifacts/qa-report.json` 同） |
-| 发布证据 | Pages workflow `pages build and deployment`：产品 run **51392586706** 对应 `2b37ad1dccdbcf39d93105c6ca8f89947c53d9a3`，completed/success；公网 `package.json` 已确认 1.8.0 后跑公网 QA；公网 `js/film-finale.js` HTTP200 11,368 B、`js/film-showcase.js` 68,012 B、`js/photo-meta.js` 7,036 B；本机 4173 端口空闲 |
+| 发布证据 | Pages workflow `pages build and deployment`：产品 run **51392586706** 对应 `2b37ad1dccdbcf39d93105c6ca8f89947c53d9a3`，completed/success；文档提交 `a87c677dcdafaef653bcc1d251fc5297e591e4c0` 已推，公网 `docs/qa-report.json` 与仓内深比较一致（SHA256 `8a971c…`）、公网 HANDOFF HTTP200；文档 run `51394031373` 在轮询时曾是 in_progress，随后 Actions API 触发限流未取到最终 conclusion，部署结果以公网文件已更新为准。公网 `package.json` 已确认 1.8.0 后跑公网 QA；公网 `js/film-finale.js` HTTP200 11,368 B、`js/film-showcase.js` 68,012 B、`js/photo-meta.js` 7,036 B；本机 4173 端口空闲 |
 
 ## 2. 用户偏好与不可忘的约束
 
@@ -140,7 +140,7 @@ Copy-Item artifacts\qa-report.json docs\qa-report.json -Force
 # 收尾：关本地 server、关浏览器；如启用过 threejs：node C:\Users\lenovo\.dsh\bin\skill-hotplug.mjs off threejs 并确认 status
 ```
 
-- **等 Pages 再跑公网**：push 后查 Actions API 对应 SHA 的 `pages build and deployment` completed/success，并确认公网 `package.json` 是新版本再跑公网 QA；若改了 docs 还会触发一次 docs run，也要等 success 并 deepEqual 公网 docs/qa-report.json。本版本产品 run **51392586706** 对应 `2b37ad1dccdbcf39d93105c6ca8f89947c53d9a3` success；Actions 查询本项目用过：`curl.exe -s -x http://127.0.0.1:17890 "https://api.github.com/repos/1212-AJX/starlit-letters/actions/runs?per_page=8"`（代理不可用换正常网络/浏览器）。
+- **等 Pages 再跑公网**：push 后查 Actions API 对应 SHA 的 `pages build and deployment` completed/success，并确认公网 `package.json` 是新版本再跑公网 QA；若改了 docs 还会触发一次 docs run，也要等 success 并 deepEqual 公网 docs/qa-report.json。本版本产品 run **51392586706** 对应 `2b37ad1dccdbcf39d93105c6ca8f89947c53d9a3` success；文档提交 `a87c677` 已推并已用公网 `docs/qa-report.json` deepEqual + 公网 HANDOFF HTTP200 确认部署；文档 run `51394031373` 最后 API 轮询触发未认证限流，未拿到最终 conclusion。Actions 查询本项目用过：`curl.exe -s -x http://127.0.0.1:17890 "https://api.github.com/repos/1212-AJX/starlit-letters/actions/runs?per_page=8"`（代理不可用换正常网络/浏览器；匿名限流时等一等或改用已登录网页）。
 - 每次发版版本号需查全：`package.json`、`package-lock.json`（2 处根版本）、`js/app.js` `collectGiftPayload.appVersion`、`js/gift-export.js` `GIFT_APP_VERSION`、`scripts/build-gift-runtime.mjs` stub 常量、`tests/gift-export.test.mjs` 多处字面量/断言；`package.json` `check` 链含 `js/film-finale.js`（现 25 条）；README/HANDOFF/docs/QA/DESIGN 版本文案；重建 bundle 并复跑（当前 Node 338、Chrome 117）。
 - QA 的 public metric 不能填本地数据；`docs/qa-report.json` 必须是最终公网原件。`artifacts/` 已 ignored 不提交；文档图在 `docs/media/` 可追踪。本次新增 docs 媒体：`v18-postcard-tree.jpg`、`v18-postcard-galaxy.jpg`、`v18-export-panel.png`、`v18-film-entrance.jpg`、`v18-film-wish.jpg`、`v18-film-finale.jpg`；旧 `v17-*`、`v16-*` 仍在。
 - QA 失败先读具体 check（detail 会打出），区分真实回归还是旧测试期望；v1.8 QA 特别注意 `filmL.entranceGrow.elapsed >= 3.5`（不要再用 `>3.6`，toFixed/边界容易卡整点）和 36.62/36.6 秒文案；改文案/逻辑同步 QA 但不得弱化断言。用户仍在会话时不要并发开多个 browser/server；收尾用 `job_list`/`Get-NetTCPConnection -LocalPort 4173` 核对无残留。本次 threejs 组已 off（10 个技能全部停用）；下个任务按需重新启用/关闭。
