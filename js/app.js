@@ -38,6 +38,8 @@ import {
   isShowcaseTime,
   showcasePhotoIndex,
   drawPhotoShowcase,
+  FILM_FINALE_TILT_DURATION,
+  finaleCameraPullbackForCount,
 } from "./film-showcase.js";
 import { drawFilmFinaleTitle } from "./film-finale.js";
 
@@ -66,7 +68,12 @@ const mobileAtBoot = coarse || innerWidth < 760;
 
 const TREE = { base: -5, height: 11.2, radius: 4.28, tiers: 9, branches: 14 };
 const GALAXY_TILT = 0.44;
-const MAX_PHOTOS = 24;
+// v1.8.1: new uploads/albums top out at 16 photos so the flat finale stays
+// readable and short. Old local albums could hold up to 24: restore/render
+// them in full so nothing disappears, block adding more, and ask the user to
+// take a few down before exporting a film or HTML gift (see the guards below).
+const MAX_PHOTOS = 16;
+const LEGACY_PHOTOS_LIMIT = 24;
 const MAX_WISHES = 12;
 const UPLOAD_LIMIT = 24 * 1024 * 1024;
 
@@ -1919,7 +1926,7 @@ function giftDataUrlBlob(dataUrl) {
 async function restoreGiftPhotos() {
   // The exported gift carries its memory images inside the HTML. It never
   // reads the recipient's IndexedDB and never writes to it.
-  const embedded = Array.isArray(GIFT?.photos) ? GIFT.photos.slice(0, MAX_PHOTOS) : [];
+  const embedded = Array.isArray(GIFT?.photos) ? GIFT.photos.slice(0, LEGACY_PHOTOS_LIMIT) : [];
   for (const item of embedded) {
     if (!item || typeof item.dataUrl !== "string") continue;
     try {
@@ -1948,7 +1955,7 @@ async function restorePhotos() {
   } catch (err) {
     console.warn("Could not read saved photos", err);
   }
-  rows = (rows || []).slice(0, MAX_PHOTOS);
+  rows = (rows || []).slice(0, LEGACY_PHOTOS_LIMIT);
   for (const row of rows) {
     try {
       const meta = resolveStoredPhotoMeta(row);
@@ -2080,7 +2087,8 @@ function renderMemoryManager() {
   const grid = $("memoryManagerGrid");
   if (!grid) return;
   const mine = photos.filter((p) => !p.demo);
-  setText($("memoryManagerCount"), `${mine.length} / ${MAX_PHOTOS}`);
+  const overBy = Math.max(0, mine.length - MAX_PHOTOS);
+  setText($("memoryManagerCount"), overBy ? `${mine.length} / ${MAX_PHOTOS} · 请取下 ${overBy} 张` : `${mine.length} / ${MAX_PHOTOS}`);
   const empty = $("memoryManagerEmpty");
   if (empty) {
     empty.hidden = mine.length > 0;
@@ -4106,6 +4114,9 @@ async function giftPhotoDataUrl(photo) {
 }
 async function collectGiftPayload(onProgress = null) {
   if (giftMode) throw new Error("回忆礼物页是只读的，不能再寄出一次");
+  if (photos.length > MAX_PHOTOS) {
+    throw new Error(`现在有 ${photos.length} 张回忆，超过 ${MAX_PHOTOS} 张上限；请先在「回忆」里取下 ${photos.length - MAX_PHOTOS} 张，再导出 HTML 礼物`);
+  }
   // Commit a caption that is still focused in the album before snapshotting.
   if (document.activeElement && typeof document.activeElement.blur === "function") document.activeElement.blur();
   const snapshotPhotos = photos.slice(0, MAX_PHOTOS);
@@ -4134,7 +4145,7 @@ async function collectGiftPayload(onProgress = null) {
   }
   return {
     schema: "starlit-gift/1",
-    appVersion: "1.8.0",
+    appVersion: "1.8.1",
     createdAt: new Date().toISOString(),
     lang: getLang() === "en" ? "en" : "zh",
     copy: currentCopy(),
@@ -4331,6 +4342,23 @@ function applyFilmTimeline(elapsed) {
     controls.autoRotateSpeed = 0.30;
     state.filmWish = 0;
     if (!f.sfxFinaleMorph) { f.sfxFinaleMorph = true; music.playSfx?.("morph"); }
+    // v1.8.1: only the final scatter tilts the view. The first scatter stays as
+    // the low, horizontal galaxy ribbon; here the camera rises from that same
+    // low orbit to the top-down limit of the interactive page's OrbitControls,
+    // turning the ribbon into a flat, face-on swirl. Pull back slightly while
+    // rising so the whole ring of orbiting photos stays inside the frame.
+    if (!Number.isFinite(f.finalePhiStart)) {
+      f.finalePhiStart = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target)).phi;
+      f.finaleRadiusStart = camera.position.distanceTo(controls.target);
+    }
+    const tiltT = smoothstep(clamp((elapsed - schedule.finaleStart) / FILM_FINALE_TILT_DURATION, 0, 1));
+    const orbitOff = camera.position.clone().sub(controls.target);
+    const orbitSph = new THREE.Spherical().setFromVector3(orbitOff);
+    orbitSph.phi = lerp(f.finalePhiStart, controls.minPolarAngle + 0.004, tiltT);
+    const pullback = finaleCameraPullbackForCount(f.photos.length);
+    orbitSph.radius = lerp(f.finaleRadiusStart, f.finaleRadiusStart * pullback, tiltT);
+    orbitOff.setFromSpherical(orbitSph);
+    camera.position.copy(controls.target).add(orbitOff);
   } else {
     // Showcase: the tree holds calmly behind each memory card.
     state.mode = "tree";
@@ -4455,6 +4483,9 @@ function updateFilmProgress(elapsed) {
 }
 
 async function exportFilm(orientation = "landscape") {
+  if (photos.length > MAX_PHOTOS) {
+    throw new Error(`现在有 ${photos.length} 张回忆，超过 ${MAX_PHOTOS} 张上限；请先在「回忆」里取下 ${photos.length - MAX_PHOTOS} 张，再导出短片`);
+  }
   const mime = pickFilmMime();
   if (!mime || !HTMLCanvasElement.prototype.captureStream || !window.MediaRecorder) {
     throw new Error("这个浏览器不能录制短片；明信片仍可保存，推荐用最新版 Chrome 或 Edge");
@@ -4773,18 +4804,30 @@ function openPostcardDialog() {
   setExportStatus("", null);
   const modal = $("exportModal");
   const filmSupported = !!(window.MediaRecorder && HTMLCanvasElement.prototype.captureStream && pickFilmMime());
+  const overflow = Math.max(0, photos.length - MAX_PHOTOS);
   document.querySelectorAll('#exportModal [data-export^="film-"]').forEach((b) => {
-    b.disabled = !filmSupported;
-    b.title = filmSupported ? "" : "当前浏览器不支持录制，请用最新版 Chrome / Edge";
+    b.disabled = !filmSupported || overflow > 0;
+    b.title = overflow > 0
+      ? `现有 ${photos.length} 张回忆，超过 ${MAX_PHOTOS} 张上限，请先在「回忆」里取下 ${overflow} 张`
+      : filmSupported ? "" : "当前浏览器不支持录制，请用最新版 Chrome / Edge";
   });
+  const giftBtn = modal?.querySelector('[data-export="gift-html"]');
+  if (giftBtn) {
+    giftBtn.disabled = overflow > 0;
+    giftBtn.title = overflow > 0 ? `现有 ${photos.length} 张回忆，超过 ${MAX_PHOTOS} 张上限，请先取下 ${overflow} 张再导出离线礼物` : "";
+  }
   const filmCount = Math.min(photos.length, MAX_PHOTOS);
   const filmTotal = durationForPhotoCount(filmCount, { hasWish: !!latestUserWish() });
-  const filmMeta = `${filmCount} 张回忆逐张入镜 · 含星坛入场 · 约 ${filmSeconds(filmTotal)} 秒 · 1080p`;
+  const filmMeta = overflow > 0
+    ? `现有 ${photos.length} 张回忆 · 超过 ${MAX_PHOTOS} 张上限，请先取下 ${overflow} 张再导出`
+    : `${filmCount} 张回忆逐张入镜 · 含星坛入场 · 约 ${filmSeconds(filmTotal)} 秒 · 1080p`;
   document.querySelectorAll("#exportModal [data-film-meta]").forEach((el) => { el.textContent = filmMeta; });
   const foot = modal?.querySelector(".xw-export-foot");
-  if (foot) foot.textContent = filmSupported
-    ? `高清明信片、${filmCount} 张回忆短片与离线 HTML 都在本机生成；短片录制约需 ${filmSeconds(filmTotal)} 秒，请保持页面在前台。`
-    : "高清明信片与离线 HTML 可用；星动短片需要 Chrome / Edge 的录制能力，当前浏览器暂不支持。";
+  if (foot) foot.textContent = overflow > 0
+    ? `现在有 ${photos.length} 张回忆，超过 ${MAX_PHOTOS} 张上限；请先在「回忆」里取下 ${overflow} 张，再导出星动短片或 HTML 礼物。高清明信片仍可正常导出。`
+    : filmSupported
+      ? `高清明信片、${filmCount} 张回忆短片与离线 HTML 都在本机生成；短片录制约需 ${filmSeconds(filmTotal)} 秒，请保持页面在前台。`
+      : "高清明信片与离线 HTML 可用；星动短片需要 Chrome / Edge 的录制能力，当前浏览器暂不支持。";
   openOverlay(modal, '[data-export="postcard-landscape-tree"]');
 }
 function openWishDialog() {

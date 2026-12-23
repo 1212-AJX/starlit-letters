@@ -734,10 +734,12 @@ check(
   JSON.stringify({ ...storedUpload, fixtureDate }),
 );
 const advice = await page.locator(".upload-advice").textContent();
-check("the photo panel explains the ten-photo recommendation and the 24-photo export tradeoff", advice.includes("建议选 10 张") && advice.includes("最多 24 张") && advice.includes("全部都会展示") && advice.includes("文件越大"), advice);
+check("the photo panel explains the ten-photo recommendation and the new 16-photo export tradeoff", advice.includes("建议选 10 张") && advice.includes("最多 16 张") && advice.includes("全部都会展示") && advice.includes("文件越大"), advice);
 await page.click("#btnStudio");
 await page.waitForFunction(() => !document.querySelector("#panel").classList.contains("closed"));
 await page.waitForSelector("#memoryManagerGrid .xw-memory-card");
+const albumLimit = await page.locator("#memoryManagerCount").innerText();
+check("the memory album shows the new 16-photo capacity", /^\s*\d+\s*\/\s*16\s*$/.test(albumLimit) && albumLimit.includes("/ 16"), albumLimit);
 await page.fill("#memoryManagerGrid [data-photo-caption]", "一起看过的雪");
 await page.press("#memoryManagerGrid [data-photo-caption]", "Enter");
 await page.waitForFunction(() => window.__starlit.photos[0].caption === "一起看过的雪");
@@ -1158,11 +1160,51 @@ async function exportTrackedFilm(selector, filename) {
     const s = window.__starlit, f = s.state.film;
     return { beat: f.beat, elapsed: +f.elapsed.toFixed(2), wishDuration: f.schedule.wishDuration, hasWish: f.schedule.hasWish, mode: s.state.mode, filmWish: +s.state.filmWish.toFixed(3), status: document.querySelector("#filmStatus").textContent };
   });
+  const sampleFinaleTilt = async (at) => {
+    await page.waitForFunction((rel) => {
+      const f = window.__starlit.state.film;
+      return f?.active && f.beat === "finale" && f.elapsed - f.phaseStart >= rel;
+    }, at, { timeout: 15000 });
+    return page.evaluate(() => {
+      const s = window.__starlit, f = s.state.film, cam = s.camera.position;
+      // controls.target is fixed at (0, 0.6, 0) for both film orientations until export restores it.
+      const dx = cam.x, dy = cam.y - 0.6, dz = cam.z;
+      const radius = Math.hypot(dx, dy, dz);
+      const polar = Math.acos(Math.max(-1, Math.min(1, dy / radius))) * 180 / Math.PI;
+      const azimuth = Math.atan2(dx, dz) * 180 / Math.PI;
+      return {
+        rel: +(f.elapsed - f.phaseStart).toFixed(3),
+        elapsed: +f.elapsed.toFixed(3),
+        beat: f.beat,
+        mode: s.state.mode,
+        mix: +s.state.mix.toFixed(3),
+        filmWish: +s.state.filmWish.toFixed(3),
+        polar: +polar.toFixed(3),
+        azimuth: +azimuth.toFixed(3),
+        radius: +radius.toFixed(3),
+      };
+    });
+  };
+  const tiltEarly = await sampleFinaleTilt(0.1);
+  const tiltMid = await sampleFinaleTilt(1.0);
   await page.waitForFunction(() => { const f = window.__starlit.state.film; return f?.active && f.beat === "finale" && f.elapsed > f.phaseStart + 1.8; }, null, { timeout: 25000 });
   const finale = await page.evaluate(() => {
     const s = window.__starlit, f = s.state.film;
-    return { beat: f.beat, elapsed: +f.elapsed.toFixed(2), finaleStart: f.schedule.finaleStart, totalDuration: f.schedule.totalDuration, mode: s.state.mode, filmWish: s.state.filmWish, status: document.querySelector("#filmStatus").textContent };
+    return { beat: f.beat, elapsed: +f.elapsed.toFixed(2), finaleStart: f.schedule.finaleStart, finaleDuration: f.schedule.finaleDuration, totalDuration: f.schedule.totalDuration, mode: s.state.mode, filmWish: s.state.filmWish, status: document.querySelector("#filmStatus").textContent };
   });
+  const tiltFlat = await sampleFinaleTilt(2.15);
+  const tiltHold = await sampleFinaleTilt(4.2);
+  const azimuthDelta = ((((tiltHold.azimuth - tiltFlat.azimuth) % 360) + 540) % 360) - 180;
+  const tilt = {
+    early: tiltEarly,
+    mid: tiltMid,
+    flat: tiltFlat,
+    hold: tiltHold,
+    radiusRatio: +(tiltFlat.radius / tiltEarly.radius).toFixed(4),
+    midRadiusRatio: +(tiltMid.radius / tiltEarly.radius).toFixed(4),
+    polarDrift: +(tiltHold.polar - tiltFlat.polar).toFixed(3),
+    azimuthDelta: +azimuthDelta.toFixed(3),
+  };
   const d = await dl;
   const target = join(deliver, filename);
   await d.saveAs(target);
@@ -1172,7 +1214,17 @@ async function exportTrackedFilm(selector, filename) {
   }, null, { timeout: 10000 });
   const status = await page.locator("#exportStatus").innerText();
   const done = await page.locator("#exportResult .xw-export-done").innerText();
-  return { target, bytes: statSync(target).size, entranceEarly, entranceGrow, showcase, wishSpot, finale, status, done };
+  return { target, bytes: statSync(target).size, entranceEarly, entranceGrow, showcase, wishSpot, finale, tilt, status, done };
+}
+function finaleTiltPasses(t, finaleDuration) {
+  if (!t?.early || !t?.mid || !t?.flat || !t?.hold) return false;
+  return [t.early, t.mid, t.flat, t.hold].every((p) => p.beat === "finale") &&
+    t.early.rel >= 0.1 && t.early.polar > 78 && t.early.polar < 90 &&
+    t.mid.rel >= 1.0 && t.mid.polar >= 48 && t.mid.polar <= 68 && t.midRadiusRatio >= 1.06 &&
+    t.flat.rel >= 2.15 && t.flat.polar >= 24 && t.flat.polar <= 25 && t.radiusRatio >= 1.20 && t.radiusRatio <= 1.25 &&
+    t.flat.mode === "galaxy" && t.flat.mix >= 0.98 &&
+    t.hold.rel >= 4.2 && t.hold.rel < finaleDuration - 0.7 && t.hold.mode === "galaxy" && Math.abs(t.hold.filmWish) <= 0.01 &&
+    Math.abs(t.polarDrift) <= 0.4 && Math.abs(t.azimuthDelta) >= 1 && Math.abs(t.azimuthDelta) <= 5;
 }
 
 // Export from galaxy mode on purpose: the landscape tree card must still be its own
@@ -1189,7 +1241,7 @@ check(
   JSON.stringify(exportCards.map((c) => c.id)) === JSON.stringify(expectedExportIds) &&
     exportCards[0].title.includes("圣诞树") && exportCards[0].small.includes("流星") && exportCards[0].small.includes("烟花") &&
     exportCards[1].title.includes("星河") &&
-    exportCards[3].small.includes("含星坛入场") && exportCards[3].small.includes("36.6 秒"),
+    exportCards[3].small.includes("含星坛入场") && exportCards[3].small.includes("38.4 秒"),
   JSON.stringify(exportCards),
 );
 await page.screenshot({ path: join(shots, "08-export-panel-1440.png") });
@@ -1218,10 +1270,16 @@ check(
     filmL.showcase.beat === "showcase" && filmL.showcase.mode === "tree" && filmL.showcase.focusedNull && filmL.showcase.photoIndex >= 0 && filmL.showcase.count === 10 && filmL.showcase.showcaseStart === 8.4 &&
     Math.abs(filmL.showcase.slot - 1.697) < 1e-9 && filmL.showcase.showcaseEnd === 25.37 && filmL.showcase.holdRatio === 0.58 &&
     filmL.wishSpot.beat === "wish" && filmL.wishSpot.hasWish && filmL.wishSpot.wishDuration === 2.35 && filmL.wishSpot.mode === "tree" && filmL.wishSpot.status.includes("星梢") &&
-    filmL.finale.beat === "finale" && filmL.finale.mode === "galaxy" && filmL.finale.filmWish === 0 && filmL.finale.status.includes("星河终章") && filmL.finale.totalDuration === 36.62,
+    filmL.finale.beat === "finale" && filmL.finale.mode === "galaxy" && filmL.finale.filmWish === 0 && filmL.finale.status.includes("星河终章") &&
+    filmL.finale.finaleStart === 33.02 && filmL.finale.finaleDuration === 5.4 && filmL.finale.totalDuration === 38.42,
   JSON.stringify({ entranceEarly: filmL.entranceEarly, entranceGrow: filmL.entranceGrow, showcase: filmL.showcase, wishSpot: filmL.wishSpot, finale: filmL.finale }),
 );
-check("landscape starfilm downloads as an MP4 with ten photos and the new 36.6s runtime", filmL.bytes > 1000000 && /36\.6 秒/.test(filmL.status) && /10 张回忆/.test(filmL.done), `${filmL.bytes} bytes · ${filmL.status} · ${filmL.done}`);
+check(
+  "landscape starfilm finale tilts to the 24.3° top-down plateau, pulls back 1.23× and keeps orbiting slowly before the fade",
+  finaleTiltPasses(filmL.tilt, filmL.finale.finaleDuration),
+  JSON.stringify(filmL.tilt),
+);
+check("landscape starfilm downloads as an MP4 with ten photos and the new 38.4s runtime", filmL.bytes > 1000000 && /38\.4 秒/.test(filmL.status) && /38\.4 秒里/.test(filmL.done) && /10 张回忆/.test(filmL.done), `${filmL.bytes} bytes · ${filmL.status} · ${filmL.done}`);
 await page.screenshot({ path: join(shots, "10-starfilm-result-1440.png") });
 
 const filmP = await exportTrackedFilm('[data-export="film-portrait"]', "星愿来信-星动短片-竖版.mp4");
@@ -1230,10 +1288,16 @@ check(
   filmP.entranceEarly.beat === "entrance" && filmP.entranceEarly.mode === "tree" && filmP.entranceEarly.introLive && filmP.entranceEarly.altarLive && filmP.entranceEarly.treeGrow < 0.05 &&
     filmP.showcase.beat === "showcase" && filmP.showcase.photoIndex >= 0 && filmP.showcase.showcaseStart === 8.4 && Math.abs(filmP.showcase.slot - 1.697) < 1e-9 && filmP.showcase.holdRatio === 0.58 &&
     filmP.wishSpot.beat === "wish" && filmP.wishSpot.wishDuration === 2.35 && filmP.wishSpot.mode === "tree" &&
-    filmP.finale.beat === "finale" && filmP.finale.mode === "galaxy" && filmP.finale.filmWish === 0 && filmP.finale.totalDuration === 36.62,
+    filmP.finale.beat === "finale" && filmP.finale.mode === "galaxy" && filmP.finale.filmWish === 0 &&
+    filmP.finale.finaleStart === 33.02 && filmP.finale.finaleDuration === 5.4 && filmP.finale.totalDuration === 38.42,
   JSON.stringify({ entranceEarly: filmP.entranceEarly, showcase: filmP.showcase, wishSpot: filmP.wishSpot, finale: filmP.finale }),
 );
-check("portrait starfilm downloads as an MP4 with ten photos and the same 36.6s runtime", filmP.bytes > 500000 && /36\.6 秒/.test(filmP.status) && /10 张回忆/.test(filmP.done), `${filmP.bytes} bytes · ${filmP.status} · ${filmP.done}`);
+check(
+  "portrait starfilm finale uses the same 5.4s 24.3° plateau, 1.23× pullback and slow orbit hold",
+  finaleTiltPasses(filmP.tilt, filmP.finale.finaleDuration),
+  JSON.stringify(filmP.tilt),
+);
+check("portrait starfilm downloads as an MP4 with ten photos and the same 38.4s runtime", filmP.bytes > 500000 && /38\.4 秒/.test(filmP.status) && /38\.4 秒里/.test(filmP.done) && /10 张回忆/.test(filmP.done), `${filmP.bytes} bytes · ${filmP.status} · ${filmP.done}`);
 const gift = await exportOne('[data-export="gift-html"]', "星愿来信-回忆礼物.html", "gift");
 check("the self-contained HTML memory gift downloads from the keep-the-night panel", gift.bytes > 20000000, `${gift.bytes} bytes`);
 await page.screenshot({ path: join(shots, "10b-gift-result-1440.png") });
@@ -1260,8 +1324,8 @@ const noWishMeta = await page.evaluate(() => ({
   hasWish: window.__starlit.wishes.some((w) => !w.demo),
 }));
 check(
-  "without any user-written wish the export panel advertises the shorter 35.3s starfilm",
-  !noWishMeta.hasWish && noWishMeta.meta.includes("35.3 秒") && noWishMeta.meta.includes("含星坛入场"),
+  "without any user-written wish the export panel advertises the shorter 37.1s starfilm",
+  noWishMeta.hasWish === false && noWishMeta.meta.includes("37.1 秒") && noWishMeta.meta.includes("含星坛入场"),
   JSON.stringify(noWishMeta),
 );
 await page.keyboard.press("Escape");

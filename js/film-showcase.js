@@ -4,12 +4,12 @@
  * 纯时间线 + Canvas2D 绘制模块：零 import、零 DOM 全局、零 Three.js 依赖，
  * 可直接在浏览器 CanvasRenderingContext2D 上绘制，也可在 Node 中单测。
  *
- * 叙事（v1.8.0 星动短片；照片段在完整入场之后、散成星河之前）：
+ * 叙事（v1.8.1 星动短片；照片段在完整入场之后、散成星河之前）：
  *   0.00 ─ 8.40                 I. 星坛入场 → 成树（FILM_ENTRANCE_DURATION，完整入场，独立成段）
  *   8.40 ─ 8.40+N*slot          II. 把此刻，翻到眼前（N 张照片逐张上前，放慢；0 张时省略此段）
  *   之后                         III. 星河 3.6s → IV. 回树 1.7s → V. 愿望星（有愿望 2.35s / 无愿望 1.0s）
- *                               → VI. 片尾星河终章 3.6s
- *   总时长 = 8.4 + N * slot + 3.6 + 1.7 + wishDuration + 3.6
+ *                               → VI. 片尾星河终章 5.4s
+ *   总时长 = 8.4 + N * slot + 3.6 + 1.7 + wishDuration + 5.4
  *
  * 根 / app.js 接法（时间线直接由 schedule 驱动，不经过任何旧时钟映射）：
  *   import { createFilmSchedule, filmBeatAt, isShowcaseTime, drawPhotoShowcase } from "./film-showcase.js";
@@ -50,9 +50,24 @@ export const FILM_WISH_DURATION = 2.35;
 /** 没有愿望时，愿望星节拍的时长（秒）。 */
 export const FILM_NO_WISH_DURATION = 1.0;
 /** 片尾星河终章时长（秒）。 */
-export const FILM_FINALE_DURATION = 3.6;
-/** 最多展示的照片张数（与 app 的 MAX_PHOTOS 一致）。 */
-export const MAX_FILM_PHOTOS = 24;
+export const FILM_FINALE_DURATION = 5.4;
+/**
+ * 终章前 2.1s，镜头从平视仰角抬到 OrbitControls 俯视极限附近；只影响终章。
+ * 供 app 的相机动作使用，时间线绘制逻辑不读取它。
+ */
+export const FILM_FINALE_TILT_DURATION = 2.1;
+/**
+ * 终章镜头抬升时同步拉远的近档倍率：≤14 张照片保持预览的 1.23×，以保留整圈照片。
+ * 仅供 app 的终章相机动作使用，时间线绘制逻辑不读取它。
+ */
+export const FILM_FINALE_PULLBACK_NEAR = 1.23;
+/**
+ * 终章镜头抬升时同步拉远的远档倍率：15–16 张照片轻微退到 1.25×，以保留整圈照片。
+ * 仅供 app 的终章相机动作使用，时间线绘制逻辑不读取它。
+ */
+export const FILM_FINALE_PULLBACK_FAR = 1.25;
+/** 最多展示的照片张数（v1.8.1 最终批准为 16 张；超出会被钳制到 16 张）。 */
+export const MAX_FILM_PHOTOS = 16;
 /** 每张照片 slot 内：进入占比 20%，停留 58%，退出 22%（合计 100%）。 */
 export const SHOWCASE_ENTER_RATIO = 0.20;
 export const SHOWCASE_HOLD_RATIO = 0.58;
@@ -136,21 +151,33 @@ function hash01(n) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
- * 归一化照片张数：向下取整，限制在 [0, 24]；无效值（NaN / 负数 / undefined）→ 0。
+ * 归一化照片张数：向下取整，限制在 [0, 16]；无效值（NaN / 负数 / undefined）→ 0；+Infinity → 16。
  * @param {number} value
  * @returns {number}
  */
 export function normalizePhotoCount(value) {
   const n = typeof value === "number" ? value : Number(value);
   if (Number.isNaN(n) || n <= 0) return 0;
-  if (!Number.isFinite(n)) return MAX_FILM_PHOTOS; // +Infinity → 24
+  if (!Number.isFinite(n)) return MAX_FILM_PHOTOS; // +Infinity → 16
   return Math.min(MAX_FILM_PHOTOS, Math.floor(n));
 }
 
 /**
+ * 终章抬起镜头时同步拉远的倍率：照片数先经 normalizePhotoCount 钳制，
+ * ≤14 张保持预览的 1.23×；15–16 张（含被钳到 16 的更大数）轻微退到 1.25×。
+ * 只用于终章抬起镜头的同步拉远，不改变预览倍率或任何节拍时长。
+ * @param {number} [photoCount=0]
+ * @returns {number}
+ */
+export function finaleCameraPullbackForCount(photoCount = 0) {
+  return normalizePhotoCount(photoCount) >= 15 ? FILM_FINALE_PULLBACK_FAR : FILM_FINALE_PULLBACK_NEAR;
+}
+
+/**
  * 每张照片的 slot 时长（秒）：1.365 + 0.62 * exp(-n / 16)，四舍五入到毫秒。
- * n=1 → 1.947；n=3 → 1.879；n=10 → 1.697；n=12 → 1.658；n=24 → 1.503。0 张 → 0。
- * 相比上一版公式整体 +0.55s，照片逐张上前更从容；张数越多节奏仍略快，24 张时每张约 1.5s。
+ * n 先经 normalizePhotoCount：向下取整并钳制在 [0, 16]，0 张 → 0，超过 16 张（含 +Infinity）按 16 张算。
+ * n=1 → 1.947；n=3 → 1.879；n=10 → 1.697；n=12 → 1.658；n=16 → 1.593。
+ * 相比上一版公式整体 +0.55s，照片逐张上前更从容；张数越多节奏仍略快，16 张时每张约 1.59s。
  * @param {number} photoCount
  * @returns {number}
  */
@@ -168,8 +195,9 @@ function wishDurationFor(hasWish) {
  * 默认节奏下 N 张照片的成片总时长（秒），精确到微秒：
  *   FILM_ENTRANCE_DURATION + N * slot(N) + FILM_GALAXY_DURATION + FILM_RETURN_DURATION
  *   + (hasWish ? FILM_WISH_DURATION : FILM_NO_WISH_DURATION) + FILM_FINALE_DURATION
- * 有愿望（默认）：n=0 → 19.65；n=1 → 21.597；n=10 → 36.62；n=24 → 55.722。
- * 无愿望（hasWish:false）：n=0 → 18.3；n=1 → 20.247；n=10 → 35.27；n=24 → 54.372。
+ * 有愿望（默认）：n=0/1/3/10/12/14/16 → 21.45 / 23.397 / 27.087 / 38.42 / 41.346 / 44.172 / 46.938。
+ * 无愿望（hasWish:false）：n=0/1/3/10/12/14/16 → 20.1 / 22.047 / 25.737 / 37.07 / 39.996 / 42.822 / 45.588。
+ * 照片数经 normalizePhotoCount 钳制，超过 16 张（含 +Infinity）一律按 16 张计算。
  * @param {number} photoCount
  * @param {{hasWish?: boolean}} [options] 仅 options.hasWish === false 时按无愿望计算。
  * @returns {number}
@@ -192,7 +220,7 @@ export function durationForPhotoCount(photoCount, options = {}) {
  * 创建整部短片的纯数据时间线：entrance →（可选 showcase）→ galaxy → return → wish → finale。
  * 无状态、可重复调用、不修改入参、可复用于 scrub。
  *
- * @param {number} photoCount 实际要展示的照片张数（≤24，超出会被截到 24）
+ * @param {number} photoCount 实际要展示的照片张数（≤16，超出或 +Infinity 会被钳制到 16）
  * @param {object} [options]
  * @param {number} [options.slot]       自定义单张 slot 秒数（须为正有限数且不让时间线溢出，否则使用 photoSlotForCount）
  * @param {number} [options.enterRatio] 进入占比（默认 0.20，须 > 0）

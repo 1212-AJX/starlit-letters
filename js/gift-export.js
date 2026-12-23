@@ -12,7 +12,7 @@
 // when the gift is opened, including from file://.
 
 export const GIFT_SCHEMA = "starlit-gift/1";
-export const GIFT_APP_VERSION = "1.8.0";
+export const GIFT_APP_VERSION = "1.8.1";
 export const GIFT_RUNTIME_FILE = "js/gift-runtime.bundle.js";
 export const GIFT_ENTRY_FILE = "js/gift-entry.js";
 export const GIFT_DATA_SCRIPT_ID = "starlit-gift-data";
@@ -33,11 +33,13 @@ export const GIFT_STARDUST_IDS = Object.freeze(["silver", "mist", "rose", "apric
 export const GIFT_QUALITY_VALUES = Object.freeze(["auto", "high", "balanced", "low"]);
 export const GIFT_MUSIC_MODES = Object.freeze(["synth", "file"]);
 
-// Keep these in sync with MAX_PHOTOS / MAX_WISHES / MAX_STARDUST in app.js. Limits are
-// deliberately explicit: the exporter throws a readable GiftExportError instead of
-// silently dropping a memory or producing an HTML with an unbounded payload.
+// Keep these in sync with MAX_PHOTOS (16 since v1.8.1) / MAX_WISHES / MAX_STARDUST
+// in app.js. Limits are deliberately explicit: the exporter throws a readable
+// GiftExportError instead of silently dropping a memory or producing an HTML
+// with an unbounded payload. Reading an older frozen gift is separate: app.js
+// restores up to the legacy 24-photo cap from already-exported HTML files.
 export const GIFT_LIMITS = Object.freeze({
-  photos: 24,
+  photos: 16,
   wishes: 12,
   stardustDrops: 8,
   title: 120,
