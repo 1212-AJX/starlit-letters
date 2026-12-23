@@ -8,10 +8,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import * as filmShowcase from "../js/film-showcase.js";
 
 import {
-  FILM_BASE_DURATION,
-  FILM_OPENING_DURATION,
+  FILM_ENTRANCE_DURATION,
+  FILM_GALAXY_DURATION,
+  FILM_RETURN_DURATION,
+  FILM_WISH_DURATION,
+  FILM_NO_WISH_DURATION,
+  FILM_FINALE_DURATION,
   MAX_FILM_PHOTOS,
   SHOWCASE_CHAPTER,
   SHOWCASE_ENTER_RATIO,
@@ -22,7 +27,6 @@ import {
   durationForPhotoCount,
   normalizePhotoCount,
   photoSlotForCount,
-  filmClock,
   filmBeatAt,
   isShowcaseTime,
   showcasePhotoIndex,
@@ -37,6 +41,15 @@ import {
 const TAU = Math.PI * 2;
 const EPS = 1e-9;
 const near = (a, b, eps = 1e-9, msg = "") => assert.ok(Math.abs(a - b) <= eps, `${msg} expected ${a} ≈ ${b} (±${eps})`);
+const r6 = (v) => Math.round(v * 1e6) / 1e6;
+
+function deepFreeze(value) {
+  if (value && typeof value === "object" && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const key of Object.keys(value)) deepFreeze(value[key]);
+  }
+  return value;
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Fake recording 2D context
@@ -268,19 +281,42 @@ const PHOTOS = Array.from({ length: MAX_FILM_PHOTOS }, (_, i) => ({
 // 1. Module surface / purity
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("exports: constants, ratios and API surface", () => {
-  assert.equal(FILM_BASE_DURATION, 10);
-  assert.equal(FILM_OPENING_DURATION, 2.35);
+test("exports: v1.8.0 timeline constants, showcase ratios and API surface", () => {
+  assert.equal(FILM_ENTRANCE_DURATION, 8.4);
+  assert.equal(FILM_GALAXY_DURATION, 3.6);
+  assert.equal(FILM_RETURN_DURATION, 1.7);
+  assert.equal(FILM_WISH_DURATION, 2.35);
+  assert.equal(FILM_NO_WISH_DURATION, 1.0);
+  assert.equal(FILM_FINALE_DURATION, 3.6);
   assert.equal(MAX_FILM_PHOTOS, 24);
   assert.equal(SHOWCASE_CHAPTER, "II. 把此刻，翻到眼前");
-  assert.equal(SHOWCASE_ENTER_RATIO, 0.23);
-  assert.equal(SHOWCASE_HOLD_RATIO, 0.51);
-  assert.equal(SHOWCASE_EXIT_RATIO, 0.26);
-  near(SHOWCASE_ENTER_RATIO + SHOWCASE_HOLD_RATIO + SHOWCASE_EXIT_RATIO, 1, 1e-12);
+  assert.equal(SHOWCASE_ENTER_RATIO, 0.2);
+  assert.equal(SHOWCASE_HOLD_RATIO, 0.58);
+  assert.equal(SHOWCASE_EXIT_RATIO, 0.22);
+  assert.equal(SHOWCASE_ENTER_RATIO + SHOWCASE_HOLD_RATIO + SHOWCASE_EXIT_RATIO, 1);
   assert.ok(SHOWCASE_START_SCALE > 0 && SHOWCASE_START_SCALE < 0.2);
-  for (const fn of [createFilmSchedule, durationForPhotoCount, normalizePhotoCount, photoSlotForCount, filmClock, filmBeatAt, isShowcaseTime, showcasePhotoIndex, showcaseVeilAlpha, photoShowcaseState, resolvePhotoAspect, getShowcaseLayout, drawShowcaseChrome, drawPhotoShowcase]) {
+  for (const fn of [createFilmSchedule, durationForPhotoCount, normalizePhotoCount, photoSlotForCount, filmBeatAt, isShowcaseTime, showcasePhotoIndex, showcaseVeilAlpha, photoShowcaseState, resolvePhotoAspect, getShowcaseLayout, drawShowcaseChrome, drawPhotoShowcase]) {
     assert.equal(typeof fn, "function");
+    assert.equal(typeof filmShowcase[fn.name], "function", `${fn.name} is exported by name`);
   }
+  for (const removed of ["filmClock", "FILM_BASE_DURATION", "FILM_OPENING_DURATION"]) {
+    assert.equal(removed in filmShowcase, false, `${removed} must not be exported anymore`);
+  }
+});
+
+test("legacy timeline symbols are fully removed from source and exports (no alias, no fake-compatible clock)", () => {
+  const src = readFileSync(new URL("../js/film-showcase.js", import.meta.url), "utf8");
+  for (const legacy of [/\bfilmClock\b/, /\bFILM_BASE_DURATION\b/, /\bFILM_OPENING_DURATION\b/, /\bLEGACY_[A-Z_]+\b/, /\bopeningDuration\b/, /\blegacyStart\b/, /\blegacyEnd\b/, /\bbaseDuration\b/, /["']opening["']/, /export\s+\{[^}]*\}\s+from\b/]) {
+    assert.equal(legacy.test(src), false, `source must not contain ${legacy}`);
+  }
+  assert.deepEqual(Object.keys(filmShowcase).sort(), [
+    "FILM_ENTRANCE_DURATION", "FILM_FINALE_DURATION", "FILM_GALAXY_DURATION", "FILM_NO_WISH_DURATION",
+    "FILM_RETURN_DURATION", "FILM_WISH_DURATION", "MAX_FILM_PHOTOS", "SHOWCASE_CHAPTER",
+    "SHOWCASE_ENTER_RATIO", "SHOWCASE_EXIT_RATIO", "SHOWCASE_HOLD_RATIO", "SHOWCASE_START_SCALE",
+    "createFilmSchedule", "drawPhotoShowcase", "drawShowcaseChrome", "durationForPhotoCount",
+    "filmBeatAt", "getShowcaseLayout", "isShowcaseTime", "normalizePhotoCount", "photoShowcaseState",
+    "photoSlotForCount", "resolvePhotoAspect", "showcasePhotoIndex", "showcaseVeilAlpha",
+  ].sort(), "export surface is exactly the new contract");
 });
 
 test("module is dependency-free and deterministic: no imports, DOM/network globals or nondeterministic APIs", () => {
@@ -296,217 +332,598 @@ test("module is dependency-free and deterministic: no imports, DOM/network globa
 // 2. Schedule
 // ─────────────────────────────────────────────────────────────────────────────
 
-test("normalizePhotoCount / photoSlotForCount / durationForPhotoCount: bounds and monotonic growth", () => {
+test("normalizePhotoCount / photoSlotForCount: bounds, exact v1.8.0 slot table and monotonic pace", () => {
   for (const [input, expected] of [[0, 0], [1, 1], [3, 3], [10, 10], [24, 24], [25, 24], [999, 24], [Infinity, 24], [2.99, 2], ["7", 7], [-1, 0], [-Infinity, 0], [NaN, 0], [undefined, 0], [null, 0], ["nope", 0]]) {
     assert.equal(normalizePhotoCount(input), expected, `normalizePhotoCount(${String(input)})`);
   }
   assert.equal(photoSlotForCount(0), 0);
-  assert.equal(durationForPhotoCount(0), 10);
-  let previousDuration = 0;
+  // round3(1.365 + 0.62 * exp(-n / 16)) — the previous formula shifted by +0.55s per photo
+  assert.deepEqual([1, 3, 10, 12, 24].map((n) => photoSlotForCount(n)), [1.947, 1.879, 1.697, 1.658, 1.503]);
+  assert.equal(photoSlotForCount(25), 1.503, "counts above 24 clamp to the 24-photo slot");
+  assert.equal(photoSlotForCount(Infinity), 1.503);
+  assert.equal(photoSlotForCount(-4), 0);
+  assert.equal(photoSlotForCount(NaN), 0);
   let previousSlot = Infinity;
+  const previousDuration = { true: 0, false: 0 };
   for (let n = 1; n <= 24; n++) {
     const s = createFilmSchedule(n);
     const slot = photoSlotForCount(n);
+    assert.equal(slot, Math.round((1.365 + 0.62 * Math.exp(-n / 16)) * 1e3) / 1e3, `slot formula n=${n}`);
     assert.equal(s.slot, slot);
+    assert.equal(s.showcaseStart, 8.4);
+    assert.equal(s.showcaseEnd, r6(8.4 + n * slot));
     assert.equal(s.totalDuration, durationForPhotoCount(n));
     assert.equal(photoSlotForCount(n + 100), photoSlotForCount(24), "counts above 24 clamp to the 24-photo slot");
-    near(s.totalDuration, FILM_BASE_DURATION + n * slot, 1e-6);
-    assert.ok(slot >= 0.8, `n=${n} slot=${slot} must stay readable`);
-    assert.ok(slot <= 1.4, `n=${n} slot=${slot} should not drag`);
-    assert.ok(slot <= previousSlot + 1e-12, "slot shrinks (or stays) as photos are added");
-    assert.ok(s.totalDuration > previousDuration, "total duration strictly grows with photo count");
+    near(s.totalDuration, 8.4 + n * slot + 3.6 + 1.7 + 2.35 + 3.6, 1e-6);
+    assert.ok(slot >= 1.5, `n=${n} slot=${slot} stays relaxed (>= 1.5s)`);
+    assert.ok(slot <= 1.95, `n=${n} slot=${slot} should not drag`);
+    assert.ok(slot <= previousSlot, "slot shrinks (or stays) as photos are added");
+    for (const hasWish of [true, false]) {
+      const d = durationForPhotoCount(n, { hasWish });
+      assert.equal(d, createFilmSchedule(n, { hasWish }).totalDuration, `n=${n} hasWish=${hasWish} schedule/duration agree`);
+      assert.ok(d > previousDuration[hasWish], "total duration strictly grows with photo count");
+      previousDuration[hasWish] = d;
+    }
     previousSlot = slot;
-    previousDuration = s.totalDuration;
   }
 });
 
-test("schedule durations match the product brief: 3 ≈ 13–14s, 10 ≈ 20–22s, 24 ≈ 29–33s", () => {
+test("durationForPhotoCount: exact round6 totals for hasWish true/false across 0/1/3/10/12/24", () => {
+  const expected = [
+    [0, 19.65, 18.3],
+    [1, 21.597, 20.247],
+    [3, 25.287, 23.937],
+    [10, 36.62, 35.27],
+    [12, 39.546, 38.196],
+    [24, 55.722, 54.372],
+  ];
+  for (const [n, wish, noWish] of expected) {
+    assert.equal(durationForPhotoCount(n), wish, `n=${n} default hasWish`);
+    assert.equal(durationForPhotoCount(n, { hasWish: true }), wish, `n=${n} hasWish:true`);
+    assert.equal(durationForPhotoCount(n, { hasWish: false }), noWish, `n=${n} hasWish:false`);
+    assert.equal(createFilmSchedule(n).totalDuration, wish, `n=${n} schedule default`);
+    assert.equal(createFilmSchedule(n, { hasWish: true }).totalDuration, wish);
+    assert.equal(createFilmSchedule(n, { hasWish: false }).totalDuration, noWish);
+    assert.equal(r6(wish - noWish), 1.35, "no-wish film is exactly 1.35s shorter");
+    assert.equal(wish, r6(8.4 + n * photoSlotForCount(n) + 3.6 + 1.7 + 2.35 + 3.6), `n=${n} composed from the approved beats`);
+    assert.equal(noWish, r6(8.4 + n * photoSlotForCount(n) + 3.6 + 1.7 + 1.0 + 3.6), `n=${n} no-wish composed`);
+  }
+  // counts clamp like everywhere else in the module
+  assert.equal(durationForPhotoCount(30), 55.722);
+  assert.equal(durationForPhotoCount(30, { hasWish: false }), 54.372);
+  assert.equal(durationForPhotoCount(-3), 19.65);
+  assert.equal(durationForPhotoCount(NaN), 19.65);
+  // hasWish semantics: only strict false disables the wish beat; non-boolean options degrade safely
+  for (const [opts, wish] of [
+    [undefined, true], [{}, true], [{ hasWish: true }, true], [{ hasWish: false }, false],
+    [{ hasWish: 0 }, true], [{ hasWish: null }, true], [{ hasWish: "false" }, true],
+    [{ hasWish: undefined }, true], [{ hasWish: NaN }, true], [null, true], ["nope", true],
+  ]) {
+    const s = createFilmSchedule(4, opts);
+    assert.equal(s.hasWish, wish, `options=${JSON.stringify(opts)}`);
+    assert.equal(s.wishDuration, wish ? 2.35 : 1.0);
+    assert.equal(s.totalDuration, durationForPhotoCount(4, opts), `schedule matches durationForPhotoCount for options=${JSON.stringify(opts)}`);
+  }
+});
+
+test("v1.8.0 schedule durations follow the approved rhythm: 3 ≈ 25.3s, 10 ≈ 36.6s, 24 ≈ 55.7s", () => {
   const s3 = createFilmSchedule(3);
   const s10 = createFilmSchedule(10);
   const s24 = createFilmSchedule(24);
-  assert.ok(s3.totalDuration >= 13 && s3.totalDuration <= 14, `3 photos → ${s3.totalDuration}s`);
-  assert.ok(s10.totalDuration >= 20 && s10.totalDuration <= 22, `10 photos → ${s10.totalDuration}s`);
-  assert.ok(s24.totalDuration >= 29 && s24.totalDuration <= 33, `24 photos → ${s24.totalDuration}s`);
-  assert.ok(s24.slot >= 0.8, `24 photos slot ${s24.slot}s`);
+  assert.equal(s3.totalDuration, 25.287);
+  assert.equal(s10.totalDuration, 36.62);
+  assert.equal(s24.totalDuration, 55.722);
+  assert.ok(s3.totalDuration >= 25 && s3.totalDuration <= 26, `3 photos → ${s3.totalDuration}s`);
+  assert.ok(s10.totalDuration >= 36 && s10.totalDuration <= 37, `10 photos → ${s10.totalDuration}s`);
+  assert.ok(s24.totalDuration >= 55 && s24.totalDuration <= 56.5, `24 photos → ${s24.totalDuration}s`);
+  assert.ok(s24.slot >= 1.5, `24 photos slot ${s24.slot}s`);
   assert.ok(s10.slot > s24.slot, "rhythm accelerates slightly for larger albums");
   assert.ok(s3.slot > s10.slot, "rhythm accelerates slightly for larger albums");
   assert.ok(s24.totalDuration > s10.totalDuration * 1.4, "24 photos are not squeezed into a 10-photo duration");
+  assert.ok(s10.totalDuration > s3.totalDuration, "more photos always mean a longer film");
+  for (const hasWish of [true, false]) {
+    assert.ok(createFilmSchedule(3, { hasWish }).totalDuration < createFilmSchedule(10, { hasWish }).totalDuration);
+    assert.ok(createFilmSchedule(10, { hasWish }).totalDuration < createFilmSchedule(24, { hasWish }).totalDuration);
+    assert.equal(r6(createFilmSchedule(24, { hasWish }).totalDuration - createFilmSchedule(10, { hasWish }).totalDuration), 19.102);
+  }
 });
 
-test("0 photos: original 10s timeline, no showcase phase, items or time in the showcase window", () => {
+test("0 photos: 8.4s full entrance → galaxy → return → wish → finale; no showcase phase, items, pose or ctx side effects", () => {
   const s = createFilmSchedule(0);
   assert.equal(s.photoCount, 0);
   assert.equal(s.count, 0);
   assert.equal(s.slot, 0);
-  assert.equal(s.totalDuration, 10);
-  assert.equal(s.showcaseStart, 2.35);
-  assert.equal(s.showcaseEnd, 2.35);
+  assert.equal(s.hasWish, true);
+  assert.equal(s.entranceStart, 0);
+  assert.equal(s.entranceEnd, 8.4);
+  assert.equal(s.entranceDuration, 8.4);
+  assert.equal(s.showcaseStart, 8.4);
+  assert.equal(s.showcaseStart, s.entranceEnd);
+  assert.equal(s.showcaseEnd, 8.4);
   assert.equal(s.showcaseDuration, 0);
+  assert.equal(s.galaxyStart, 8.4);
+  assert.equal(s.galaxyEnd, 12);
+  assert.equal(s.galaxyDuration, 3.6);
+  assert.equal(s.returnStart, 12);
+  assert.equal(s.returnEnd, 13.7);
+  assert.equal(s.returnDuration, 1.7);
+  assert.equal(s.wishStart, 13.7);
+  assert.equal(s.wishEnd, 16.05);
+  assert.equal(s.wishDuration, 2.35);
+  assert.equal(s.finaleStart, 16.05);
+  assert.equal(s.finaleEnd, 19.65);
+  assert.equal(s.finaleDuration, 3.6);
+  assert.equal(s.totalDuration, 19.65);
+  assert.equal(s.totalDuration, durationForPhotoCount(0));
+  assert.equal(s.tailDuration, 11.25);
+  assert.equal(s.tailDuration, r6(s.totalDuration - s.showcaseEnd));
+  assert.equal(s.enterRatio, 0.2);
+  assert.equal(s.holdRatio, 0.58);
+  assert.equal(s.exitRatio, 0.22);
   assert.equal(s.items.length, 0);
-  assert.deepEqual(s.phases.map((p) => [p.id, p.start, p.end]), [
-    ["opening", 0, 2.35],
-    ["galaxy", 2.35, 5.95],
-    ["return", 5.95, 7.65],
-    ["wish", 7.65, 10],
+  assert.deepEqual(s.items, []);
+  assert.deepEqual(s.phases.map((p) => [p.id, p.start, p.end, p.duration, p.sceneMode]), [
+    ["entrance", 0, 8.4, 8.4, "tree"],
+    ["galaxy", 8.4, 12, 3.6, "galaxy"],
+    ["return", 12, 13.7, 1.7, "tree"],
+    ["wish", 13.7, 16.05, 2.35, "tree"],
+    ["finale", 16.05, 19.65, 3.6, "galaxy"],
   ]);
-  for (const t of [0, 1, 2.35, 2.5, 5.95, 7.65, 9.99, 10, 12]) {
-    assert.equal(isShowcaseTime(s, t), false);
-    assert.equal(showcasePhotoIndex(s, t), -1);
-    assert.equal(showcaseVeilAlpha(s, t), 0);
-    assert.equal(filmClock(s, t), t, "clock is identity with no photos");
+  assert.equal(s.phases.some((p) => p.id === "showcase"), false, "no zero-length showcase phase");
+  for (const t of [-1, 0, 1, 8.3999, 8.4, 8.5, 12, 13.7, 16.05, 19.649, 19.65, 25, NaN]) {
+    assert.equal(isShowcaseTime(s, t), false, `isShowcaseTime t=${t}`);
+    assert.equal(showcasePhotoIndex(s, t), -1, `showcasePhotoIndex t=${t}`);
+    assert.equal(showcaseVeilAlpha(s, t), 0, `showcaseVeilAlpha t=${t}`);
   }
-  assert.equal(filmBeatAt(s, 2.349), "opening");
-  assert.equal(filmBeatAt(s, 2.35), "galaxy");
-  assert.equal(filmBeatAt(s, 5.95), "return");
-  assert.equal(filmBeatAt(s, 7.65), "wish");
-  assert.equal(filmBeatAt(s, 10), "ended");
-  const pose = photoShowcaseState(s, 3, 0);
-  assert.equal(pose.index, -1);
-  assert.equal(pose.opacity, 0);
-  assert.equal(pose.phase, "idle");
+  for (const t of [0, 1.5, 8.4, 10]) {
+    const pose = photoShowcaseState(s, t, 0);
+    assert.equal(pose.index, -1);
+    assert.equal(pose.opacity, 0);
+    assert.equal(pose.phase, "idle");
+  }
+  assert.equal(filmBeatAt(s, -0.001), "entrance");
+  assert.equal(filmBeatAt(s, 0), "entrance");
+  assert.equal(filmBeatAt(s, 8.399999), "entrance");
+  assert.equal(filmBeatAt(s, 8.4), "galaxy");
+  assert.equal(filmBeatAt(s, 11.999999), "galaxy");
+  assert.equal(filmBeatAt(s, 12), "return");
+  assert.equal(filmBeatAt(s, 13.699999), "return");
+  assert.equal(filmBeatAt(s, 13.7), "wish");
+  assert.equal(filmBeatAt(s, 16.049999), "wish");
+  assert.equal(filmBeatAt(s, 16.05), "finale");
+  assert.equal(filmBeatAt(s, 19.649999), "finale");
+  assert.equal(filmBeatAt(s, 19.65), "ended");
+  assert.equal(filmBeatAt(s, 1e9), "ended");
+  // no wish: only the wish beat shortens (2.35 → 1.0); total 18.3
+  const nw = createFilmSchedule(0, { hasWish: false });
+  assert.equal(nw.hasWish, false);
+  assert.equal(nw.wishDuration, 1.0);
+  assert.equal(nw.wishStart, 13.7);
+  assert.equal(nw.wishEnd, 14.7);
+  assert.equal(nw.finaleStart, 14.7);
+  assert.equal(nw.finaleEnd, 18.3);
+  assert.equal(nw.totalDuration, 18.3);
+  assert.equal(nw.totalDuration, durationForPhotoCount(0, { hasWish: false }));
+  assert.equal(nw.tailDuration, 9.9);
+  assert.deepEqual(nw.phases.map((p) => [p.id, p.start, p.end, p.duration]), [
+    ["entrance", 0, 8.4, 8.4],
+    ["galaxy", 8.4, 12, 3.6],
+    ["return", 12, 13.7, 1.7],
+    ["wish", 13.7, 14.7, 1.0],
+    ["finale", 14.7, 18.3, 3.6],
+  ]);
+  assert.equal(filmBeatAt(nw, 14.699999), "wish");
+  assert.equal(filmBeatAt(nw, 14.7), "finale");
+  assert.equal(filmBeatAt(nw, 18.3), "ended");
   const ctx = new FakeContext2D(1920, 1080);
-  const res = drawPhotoShowcase(ctx, { elapsed: 3, schedule: s, photos: [], w: 1920, h: 1080 });
-  assert.equal(res.drawn, false);
+  for (const t of [0, 3, 8.4, 12, 16, 19.65, 25]) {
+    const res = drawPhotoShowcase(ctx, { elapsed: t, schedule: s, photos: [], w: 1920, h: 1080 });
+    assert.equal(res.drawn, false, `t=${t}`);
+  }
   assert.equal(ctx.calls.length, 0);
 });
 
-test("schedule integrity for 1/3/10/24 photos: contiguous phases and seamless items", () => {
+test("schedule integrity for 1/3/10/24 photos: six contiguous phases, fixed tail beats and seamless items", () => {
+  const SCHEDULE_NUMERIC_KEYS = ["photoCount", "count", "slot", "entranceStart", "entranceEnd", "entranceDuration", "showcaseStart", "showcaseEnd", "showcaseDuration", "galaxyStart", "galaxyEnd", "galaxyDuration", "returnStart", "returnEnd", "returnDuration", "wishStart", "wishEnd", "wishDuration", "finaleStart", "finaleEnd", "finaleDuration", "totalDuration", "tailDuration", "enterRatio", "holdRatio", "exitRatio"];
   for (const n of [1, 3, 10, 24]) {
     const s = createFilmSchedule(n);
     assert.equal(s.count, n);
     assert.equal(s.photoCount, n);
+    assert.equal(s.hasWish, true);
     assert.equal(s.items.length, n);
-    assert.equal(s.items[0].start, s.showcaseStart);
-    near(s.items[n - 1].end, s.showcaseEnd, 1e-12);
-    near(s.showcaseEnd, s.showcaseStart + n * s.slot, 1e-6);
-    near(s.totalDuration, FILM_BASE_DURATION + n * s.slot, 1e-6);
-    near(s.openingDuration, 2.35);
-    near(s.tailDuration, 7.65);
-    assert.deepEqual(s.phases.map((p) => p.id), ["opening", "showcase", "galaxy", "return", "wish"]);
-    // phases: start at 0, contiguous, end at totalDuration
+    for (const key of SCHEDULE_NUMERIC_KEYS) assert.ok(Number.isFinite(s[key]), `schedule.${key} finite (n=${n})`);
+    // fixed beats: full 8.4s entrance, then the fixed 3.6 / 1.7 / 2.35 / 3.6 tail
+    assert.equal(s.entranceStart, 0);
+    assert.equal(s.entranceEnd, 8.4);
+    assert.equal(s.entranceDuration, 8.4);
+    assert.equal(s.showcaseStart, 8.4);
+    assert.equal(s.showcaseStart, s.entranceEnd);
+    assert.equal(s.showcaseEnd, r6(8.4 + n * s.slot));
+    assert.equal(s.showcaseDuration, r6(s.showcaseEnd - s.showcaseStart));
+    assert.equal(s.galaxyStart, s.showcaseEnd);
+    assert.equal(s.galaxyEnd, r6(s.galaxyStart + 3.6));
+    assert.equal(s.galaxyDuration, 3.6);
+    assert.equal(s.returnStart, s.galaxyEnd);
+    assert.equal(s.returnEnd, r6(s.returnStart + 1.7));
+    assert.equal(s.returnDuration, 1.7);
+    assert.equal(s.wishStart, s.returnEnd);
+    assert.equal(s.wishEnd, r6(s.wishStart + 2.35));
+    assert.equal(s.wishDuration, 2.35);
+    assert.equal(s.finaleStart, s.wishEnd);
+    assert.equal(s.finaleEnd, r6(s.finaleStart + 3.6));
+    assert.equal(s.finaleDuration, 3.6);
+    assert.equal(s.totalDuration, s.finaleEnd);
+    assert.equal(s.totalDuration, durationForPhotoCount(n));
+    assert.equal(s.totalDuration, r6(8.4 + n * s.slot + 3.6 + 1.7 + 2.35 + 3.6));
+    assert.equal(s.tailDuration, r6(s.totalDuration - s.showcaseEnd));
+    assert.equal(s.tailDuration, 11.25);
+    near(s.showcaseEnd, s.showcaseStart + n * s.slot, 1e-9);
+    assert.equal(s.enterRatio, 0.2);
+    assert.equal(s.holdRatio, 0.58);
+    assert.equal(s.exitRatio, 0.22);
+    assert.equal(s.enterRatio + s.holdRatio + s.exitRatio, 1);
+
+    // phases: entrance → showcase → galaxy → return → wish → finale, contiguous from 0 to totalDuration
+    assert.deepEqual(s.phases.map((p) => p.id), ["entrance", "showcase", "galaxy", "return", "wish", "finale"]);
+    assert.deepEqual(s.phases.map((p) => p.sceneMode), ["tree", "tree", "galaxy", "tree", "tree", "galaxy"]);
     assert.equal(s.phases[0].start, 0);
-    near(s.phases[s.phases.length - 1].end, s.totalDuration, 1e-9);
+    assert.equal(s.phases[0].end, 8.4);
+    assert.equal(s.phases[s.phases.length - 1].end, s.totalDuration);
     for (let i = 0; i < s.phases.length; i++) {
       const p = s.phases[i];
-      assert.ok(p.end >= p.start, `${p.id} non-negative`);
+      assert.ok(p.end > p.start, `${p.id} positive duration`);
+      assert.equal(p.duration, r6(p.end - p.start), `${p.id} duration = end - start`);
       near(p.duration, p.end - p.start, 1e-12);
       if (i > 0) assert.equal(p.start, s.phases[i - 1].end, "phases touch without gap/overlap");
-      assert.ok(Number.isFinite(p.start) && Number.isFinite(p.end) && Number.isFinite(p.duration));
+      for (const key of ["start", "end", "duration"]) assert.ok(Number.isFinite(p[key]), `phase ${p.id}.${key} finite`);
+      for (const key of ["id", "start", "end", "duration", "sceneMode"]) assert.equal(key in p, true, `phase ${p.id} has ${key}`);
     }
-    // Original narrative beats keep their legacy spans, shifted after the showcase.
     const byId = Object.fromEntries(s.phases.map((p) => [p.id, p]));
-    near(byId.galaxy.duration, 5.95 - 2.35, 1e-9);
-    near(byId.return.duration, 7.65 - 5.95, 1e-9);
-    near(byId.wish.duration, 10 - 7.65, 1e-9);
+    for (const id of ["entrance", "showcase", "galaxy", "return", "wish", "finale"]) {
+      assert.equal(byId[id].start, s[`${id}Start`], `${id}.start mirrors schedule.${id}Start`);
+      assert.equal(byId[id].end, s[`${id}End`], `${id}.end mirrors schedule.${id}End`);
+      assert.equal(byId[id].duration, s[`${id}Duration`], `${id}.duration mirrors schedule.${id}Duration`);
+    }
+    near(byId.entrance.duration, 8.4, 1e-9);
+    near(byId.galaxy.duration, 3.6, 1e-9);
+    near(byId.return.duration, 1.7, 1e-9);
+    near(byId.wish.duration, 2.35, 1e-9);
+    near(byId.finale.duration, 3.6, 1e-9);
+    assert.equal(byId.entrance.sceneMode, "tree");
+    assert.equal(byId.showcase.sceneMode, "tree");
     assert.equal(byId.galaxy.sceneMode, "galaxy");
     assert.equal(byId.return.sceneMode, "tree");
     assert.equal(byId.wish.sceneMode, "tree");
-    assert.equal(byId.showcase.sceneMode, "tree");
-    near(byId.galaxy.start, s.showcaseEnd, 1e-12);
-    near(byId.wish.end, s.totalDuration, 1e-9);
-    // items
+    assert.equal(byId.finale.sceneMode, "galaxy");
+
+    // items: contiguous, exactly inside the showcase, last end === showcaseEnd
+    assert.equal(s.items[0].start, s.showcaseStart);
+    assert.equal(s.items[n - 1].end, s.showcaseEnd, "last photo ends exactly at showcaseEnd");
     let previousEnd = s.showcaseStart;
     for (let i = 0; i < n; i++) {
       const it = s.items[i];
       assert.equal(it.index, i);
       assert.equal(it.start, previousEnd, "item starts exactly where the previous one ended");
       assert.ok(it.end > it.start);
+      assert.ok(it.start >= s.showcaseStart && it.end <= s.showcaseEnd, "item stays inside the showcase window");
       near(it.span, it.end - it.start, 1e-12);
       near(it.end - it.start, s.slot, 1e-3);
-      near(it.enterDuration, it.span * 0.23, 1e-12);
-      near(it.holdDuration, it.span * 0.51, 1e-12);
-      near(it.exitDuration, it.span * 0.26, 1e-12);
+      assert.equal(it.enterRatio, 0.2);
+      assert.equal(it.holdRatio, 0.58);
+      assert.equal(it.exitRatio, 0.22);
+      near(it.enterDuration, it.span * 0.2, 1e-12);
+      near(it.holdDuration, it.span * 0.58, 1e-12);
+      near(it.exitDuration, it.span * 0.22, 1e-12);
+      near(it.enterDuration / it.span, 0.2, 1e-12);
+      near(it.holdDuration / it.span, 0.58, 1e-12);
+      near(it.exitDuration / it.span, 0.22, 1e-12);
       near(it.enterEnd, it.start + it.enterDuration, 1e-12);
+      near(it.enterEnd, it.start + it.span * 0.2, 1e-12);
       near(it.exitStart, it.end - it.exitDuration, 1e-12);
+      near(it.exitStart, it.end - it.span * 0.22, 1e-12);
       near(it.exitStart - it.enterEnd, it.holdDuration, 1e-12);
+      near(it.enterDuration + it.holdDuration + it.exitDuration, it.span, 1e-12);
       assert.ok(it.start < it.enterEnd && it.enterEnd < it.exitStart && it.exitStart < it.end);
-      for (const key of ["start", "end", "span", "enterEnd", "exitStart", "enterDuration", "holdDuration", "exitDuration"]) {
+      for (const key of ["start", "end", "span", "enterEnd", "exitStart", "enterDuration", "holdDuration", "exitDuration", "enterRatio", "holdRatio", "exitRatio"]) {
         assert.ok(Number.isFinite(it[key]), `items[${i}].${key} finite`);
       }
       previousEnd = it.end;
     }
-    // Every slot still gives a substantial hold: 24 photos ≥ 0.45s, 10 photos ≥ 0.5s.
-    for (const it of s.items) assert.ok(it.holdDuration >= 0.45, `hold ${it.holdDuration}s`);
+    assert.equal(previousEnd, s.showcaseEnd);
+    // Every slot still gives a substantial hold: ≥ 0.87s even at 24 photos, ~0.98s at 10 photos.
+    const minHold = Math.min(...s.items.map((it) => it.holdDuration));
+    assert.ok(minHold >= 0.87, `min hold ${minHold}s`);
+    assert.ok(s.items.every((it) => it.holdDuration <= 1.2), "hold never swells past the relaxed slot");
+    assert.ok(s.items.every((it) => it.enterDuration >= 0.3 && it.exitDuration >= 0.33), "enter/exit remain visible in full");
   }
+  const s24 = createFilmSchedule(24);
+  assert.ok(s24.items[23].holdDuration >= 0.87, "24 photos keep a relaxed hold");
+  near(createFilmSchedule(10).items[0].holdDuration, 1.697 * 0.58, 1e-9);
 });
 
-test("createFilmSchedule options: custom slot/ratios/base affect only the intended fields", () => {
+test("createFilmSchedule options: custom slot / ratios / hasWish affect only the intended fields", () => {
+  const base5 = createFilmSchedule(5);
   const a = createFilmSchedule(5, { slot: 2 });
   assert.equal(a.slot, 2);
-  near(a.totalDuration, 20, 1e-9);
-  near(a.showcaseEnd, 12.35, 1e-9);
+  assert.equal(a.showcaseStart, 8.4);
+  assert.equal(a.showcaseEnd, 18.4);
+  assert.equal(a.showcaseDuration, 10);
+  assert.equal(a.totalDuration, 29.65, "8.4 + 5*2 + 3.6 + 1.7 + 2.35 + 3.6");
+  assert.equal(a.tailDuration, 11.25);
+  assert.equal(a.totalDuration, r6(a.showcaseEnd + a.tailDuration));
   assert.equal(a.items.length, 5);
+  assert.equal(a.items[0].start, 8.4);
   assert.equal(a.items[4].end, a.showcaseEnd);
-  assert.equal(a.items[0].start, 2.35);
+  assert.equal(r6(a.items[4].end - a.items[0].start), 10);
   for (let i = 1; i < 5; i++) assert.equal(a.items[i].start, a.items[i - 1].end);
+  for (const it of a.items) {
+    near(it.span, 2, 1e-9);
+    near(it.enterDuration, 0.4, 1e-9);
+    near(it.holdDuration, 1.16, 1e-9);
+    near(it.exitDuration, 0.44, 1e-9);
+  }
+  for (const key of ["photoCount", "count", "hasWish", "entranceStart", "entranceEnd", "entranceDuration", "showcaseStart", "galaxyDuration", "returnDuration", "wishDuration", "finaleDuration", "enterRatio", "holdRatio", "exitRatio"]) {
+    assert.deepEqual(a[key], base5[key], `slot override leaves ${key} unchanged`);
+  }
+  assert.equal(a.galaxyStart, a.showcaseEnd);
+  assert.equal(a.galaxyEnd, r6(a.galaxyStart + 3.6));
+  assert.equal(a.wishStart, r6(a.showcaseEnd + 3.6 + 1.7));
+  assert.equal(a.finaleEnd, a.totalDuration);
 
-  const b = createFilmSchedule(4, { baseDuration: 12 });
-  near(b.totalDuration, 12 + 4 * b.slot, 1e-6);
-  near(b.tailDuration, 12 - 2.35, 1e-12);
-  near(b.phases[b.phases.length - 1].end, b.totalDuration, 1e-9);
-  near(b.phases[b.phases.length - 1].duration, 12 - 7.65, 1e-9);
+  // hasWish:false shortens only the wish beat (2.35 → 1.0), shifting finale and total by 1.35s
+  const base4 = createFilmSchedule(4);
+  const b = createFilmSchedule(4, { hasWish: false });
+  assert.equal(b.hasWish, false);
+  assert.equal(b.wishDuration, 1.0);
+  assert.equal(b.totalDuration, durationForPhotoCount(4, { hasWish: false }));
+  assert.equal(b.totalDuration, r6(base4.totalDuration - 1.35));
+  assert.equal(b.tailDuration, 9.9);
+  assert.equal(b.tailDuration, r6(base4.tailDuration - 1.35));
+  assert.equal(b.wishEnd, r6(b.wishStart + 1.0));
+  assert.equal(b.finaleStart, b.wishEnd);
+  assert.equal(b.finaleDuration, 3.6);
+  assert.equal(b.finaleEnd, b.totalDuration);
+  for (const key of ["photoCount", "count", "slot", "showcaseStart", "showcaseEnd", "showcaseDuration", "entranceStart", "entranceEnd", "entranceDuration", "galaxyStart", "galaxyEnd", "galaxyDuration", "returnStart", "returnEnd", "returnDuration", "wishStart", "finaleDuration", "enterRatio", "holdRatio", "exitRatio"]) {
+    assert.deepEqual(b[key], base4[key], `hasWish:false leaves ${key} unchanged`);
+  }
+  assert.deepEqual(b.items, base4.items, "photo timing is unaffected by hasWish");
+  assert.deepEqual(b.phases.map((p) => p.id), base4.phases.map((p) => p.id));
+  for (const id of ["entrance", "showcase", "galaxy", "return"]) {
+    assert.deepEqual(b.phases.find((p) => p.id === id), base4.phases.find((p) => p.id === id), `${id} phase unchanged`);
+  }
+  const wishB = b.phases.find((p) => p.id === "wish");
+  const wishA = base4.phases.find((p) => p.id === "wish");
+  assert.equal(wishB.start, wishA.start);
+  assert.equal(wishB.duration, 1.0);
+  near(wishA.duration - wishB.duration, 1.35, 1e-9);
+  const finaleB = b.phases.find((p) => p.id === "finale");
+  const finaleA = base4.phases.find((p) => p.id === "finale");
+  assert.equal(finaleB.duration, 3.6);
+  assert.equal(finaleB.duration, finaleA.duration);
+  near(finaleA.start - finaleB.start, 1.35, 1e-9);
+  assert.equal(finaleB.end, b.totalDuration);
+  assert.equal(b.totalDuration, r6(8.4 + 4 * b.slot + 3.6 + 1.7 + 1.0 + 3.6));
 
+  // custom enter/exit ratios reshape only item timing; phases and total stay put
+  const base6 = createFilmSchedule(6);
   const c = createFilmSchedule(6, { enterRatio: 0.3, exitRatio: 0.2 });
-  near(c.holdRatio, 0.5, 1e-12);
+  assert.equal(c.enterRatio, 0.3);
+  assert.equal(c.exitRatio, 0.2);
+  assert.equal(c.holdRatio, 0.5);
+  assert.equal(c.totalDuration, base6.totalDuration);
+  assert.deepEqual(c.phases, base6.phases, "ratio overrides do not move phase boundaries");
   for (const it of c.items) {
+    assert.equal(it.enterRatio, 0.3);
+    assert.equal(it.exitRatio, 0.2);
+    assert.equal(it.holdRatio, 0.5);
     near(it.enterDuration / it.span, 0.3, 1e-9);
     near(it.holdDuration / it.span, 0.5, 1e-9);
     near(it.exitDuration / it.span, 0.2, 1e-9);
+    near(it.enterEnd, it.start + it.span * 0.3, 1e-12);
+    near(it.exitStart, it.end - it.span * 0.2, 1e-12);
   }
-  // Invalid overrides fall back to the defaults instead of producing NaNs.
-  for (const bad of [{ slot: 0 }, { slot: -1 }, { slot: NaN }, { baseDuration: 5 }, { baseDuration: NaN }, { enterRatio: 0.7, exitRatio: 0.3 }, { enterRatio: -1, exitRatio: 0.2 }, null, "nope"]) {
+  // ratios just inside the <0.95 guard are honored; hold stays positive and ordered
+  const edge = createFilmSchedule(3, { enterRatio: 0.9, exitRatio: 0.04 });
+  near(edge.holdRatio, 0.06, 1e-12);
+  for (const it of edge.items) {
+    near(it.enterDuration / it.span, 0.9, 1e-9);
+    near(it.holdDuration / it.span, 0.06, 1e-9);
+    near(it.exitDuration / it.span, 0.04, 1e-9);
+    assert.ok(it.start < it.enterEnd && it.enterEnd < it.exitStart && it.exitStart < it.end);
+  }
+  // overriding just one valid ratio pairs it with the default for the other
+  const onlyEnter = createFilmSchedule(4, { enterRatio: 0.3 });
+  assert.equal(onlyEnter.enterRatio, 0.3);
+  assert.equal(onlyEnter.exitRatio, 0.22);
+  assert.equal(onlyEnter.holdRatio, 0.48);
+  const onlyExit = createFilmSchedule(4, { exitRatio: 0.2 });
+  assert.equal(onlyExit.enterRatio, 0.2);
+  assert.equal(onlyExit.exitRatio, 0.2);
+  assert.equal(onlyExit.holdRatio, 0.6);
+  // a non-finite ratio falls back to its own default, and the guard is re-checked on the resulting pair
+  const nanEnter = createFilmSchedule(4, { enterRatio: NaN, exitRatio: 0.2 });
+  assert.equal(nanEnter.enterRatio, 0.2);
+  assert.equal(nanEnter.exitRatio, 0.2);
+  assert.equal(nanEnter.holdRatio, 0.6);
+  const nanExit = createFilmSchedule(4, { enterRatio: 0.3, exitRatio: NaN });
+  assert.equal(nanExit.enterRatio, 0.3);
+  assert.equal(nanExit.exitRatio, 0.22);
+  assert.equal(nanExit.holdRatio, 0.48);
+  // high-precision custom ratios keep hold = 1 - enter - exit exactly (no 6-decimal snapping)
+  const fineEnter = 0.1234567;
+  const fineExit = 0.2234567;
+  const fine = createFilmSchedule(4, { enterRatio: fineEnter, exitRatio: fineExit });
+  assert.equal(fine.holdRatio, 1 - fineEnter - fineExit);
+  for (const it of fine.items) {
+    assert.equal(it.holdRatio, fine.holdRatio);
+    near(it.enterDuration / it.span, fineEnter, 1e-12);
+    near(it.holdDuration / it.span, 1 - fineEnter - fineExit, 1e-12);
+    near(it.exitDuration / it.span, fineExit, 1e-12);
+  }
+  // a sum >= 0.95 or either ratio non-positive falls back BOTH ratios to the defaults
+  for (const partial of [{ enterRatio: 0.3, exitRatio: 0.65 }, { enterRatio: 0.65, exitRatio: 0.3 }, { enterRatio: 0.94, exitRatio: 0.01 }, { enterRatio: 0.96, exitRatio: 0.2 }, { enterRatio: 0, exitRatio: 0.2 }, { enterRatio: 0.2, exitRatio: -0.1 }]) {
+    const s = createFilmSchedule(4, partial);
+    assert.equal(s.enterRatio, 0.2, `fallback enter for ${JSON.stringify(partial)}`);
+    assert.equal(s.holdRatio, 0.58, `fallback hold for ${JSON.stringify(partial)}`);
+    assert.equal(s.exitRatio, 0.22, `fallback exit for ${JSON.stringify(partial)}`);
+  }
+  // zero photos: slot is always 0, even with a custom slot, and no showcase phase/items exist
+  const zeroCustom = createFilmSchedule(0, { slot: 2 });
+  assert.equal(zeroCustom.slot, 0);
+  assert.equal(zeroCustom.showcaseStart, 8.4);
+  assert.equal(zeroCustom.showcaseEnd, 8.4);
+  assert.equal(zeroCustom.showcaseDuration, 0);
+  assert.equal(zeroCustom.totalDuration, 19.65);
+  assert.equal(zeroCustom.items.length, 0);
+  assert.deepEqual(zeroCustom.phases.map((p) => p.id), ["entrance", "galaxy", "return", "wish", "finale"]);
+
+  // Invalid / legacy overrides fall back to the defaults instead of producing NaNs.
+  for (const bad of [
+    { slot: 0 }, { slot: -1 }, { slot: NaN }, { slot: Infinity }, { slot: -Infinity }, { slot: "2" },
+    { slot: Number.MAX_VALUE }, { slot: 1e306 }, { slot: 1e308 },
+    { baseDuration: 5 }, { baseDuration: 12 }, { baseDuration: NaN }, { openingDuration: 2 },
+    { enterRatio: 0.7, exitRatio: 0.3 }, { enterRatio: 0.95, exitRatio: 0 }, { enterRatio: 0, exitRatio: 0.2 },
+    { enterRatio: -1, exitRatio: 0.2 }, { enterRatio: 0.2, exitRatio: Infinity }, { enterRatio: NaN, exitRatio: Infinity },
+    { enterRatio: "0.3", exitRatio: "0.2" }, null, undefined, "nope", 42, [],
+  ]) {
+    const before = bad && typeof bad === "object" ? JSON.stringify(bad) : null;
     const s = createFilmSchedule(9, bad);
-    assert.equal(s.totalDuration, durationForPhotoCount(9));
-    assert.equal(s.enterRatio, 0.23);
-    assert.equal(s.holdRatio, 0.51);
-    assert.equal(s.exitRatio, 0.26);
+    assert.equal(s.totalDuration, durationForPhotoCount(9), `bad options total ${JSON.stringify(bad)}`);
+    assert.equal(s.slot, photoSlotForCount(9));
+    assert.equal(s.hasWish, true);
+    assert.equal(s.wishDuration, 2.35);
+    assert.equal(s.enterRatio, 0.2);
+    assert.equal(s.holdRatio, 0.58);
+    assert.equal(s.exitRatio, 0.22);
+    assert.equal(s.galaxyDuration, 3.6);
+    assert.equal(s.returnDuration, 1.7);
+    assert.equal(s.finaleDuration, 3.6);
+    assert.equal(s.showcaseStart, 8.4);
     assert.ok(Number.isFinite(s.totalDuration));
+    if (before !== null) assert.equal(JSON.stringify(bad), before, "options object is not mutated");
   }
 });
 
-test("filmClock / filmBeatAt: original 10s beats are preserved and shifted after the showcase", () => {
+test("createFilmSchedule purity: deterministic, independent results, frozen options and frozen schedules", () => {
+  const frozenOpts = Object.freeze({ slot: 1.75, enterRatio: 0.25, exitRatio: 0.25, hasWish: false });
+  const s1 = createFilmSchedule(3, frozenOpts);
+  const s2 = createFilmSchedule(3, frozenOpts);
+  assert.deepEqual(s1, s2, "same inputs → identical schedule");
+  assert.equal(s1.totalDuration, r6(8.4 + 3 * 1.75 + 3.6 + 1.7 + 1.0 + 3.6));
+  assert.equal(s1.showcaseEnd, 13.65);
+  assert.equal(s1.holdRatio, 0.5);
+  assert.equal(s1.hasWish, false);
+  assert.notEqual(s1.phases, s2.phases, "each call owns fresh arrays");
+  assert.notEqual(s1.items, s2.items);
+  // mutating a returned schedule never leaks into later calls
+  s1.phases[0].end = 999;
+  s1.items[0].start = -5;
+  s1.enterRatio = 0.9;
+  assert.deepEqual(s2, createFilmSchedule(3, frozenOpts), "later calls are unaffected by caller mutations");
+  // deep-frozen schedule: every query works without trying to mutate it
+  const frozen = deepFreeze(createFilmSchedule(3, frozenOpts));
+  const snapshot = JSON.stringify(frozen);
+  for (const t of [-1, 0, 8.4, 10, 13.65, 20, frozen.totalDuration, Infinity, NaN, undefined]) {
+    assert.equal(typeof filmBeatAt(frozen, t), "string");
+    assert.equal(typeof isShowcaseTime(frozen, t), "boolean");
+    assert.equal(typeof showcasePhotoIndex(frozen, t), "number");
+    assert.equal(typeof showcaseVeilAlpha(frozen, t), "number");
+    assert.equal(typeof photoShowcaseState(frozen, t, 1).scale, "number");
+  }
+  const ctx = new FakeContext2D(1920, 1080);
+  const hold = frozen.items[1].enterEnd + frozen.items[1].holdDuration * 0.5;
+  drawPhotoShowcase(ctx, { elapsed: hold, schedule: frozen, photos: PHOTOS.slice(0, 3), w: 1920, h: 1080, portrait: false });
+  assert.ok(ctx.callsOf("drawImage").length === 1);
+  assert.equal(JSON.stringify(frozen), snapshot, "queries and drawing never mutate the schedule");
+});
+
+test("filmBeatAt: six-beat boundaries [start,end), ended / negative / NaN / extreme / invalid schedules", () => {
   const s = createFilmSchedule(10);
-  const insert = s.showcaseEnd - s.showcaseStart;
-  near(insert, 10 * photoSlotForCount(10), 1e-9);
-  // opening
-  assert.equal(filmClock(s, 0.8), 0.8);
-  assert.equal(filmClock(s, 2.349), 2.349);
-  assert.equal(filmBeatAt(s, 0.8), "opening");
-  // showcase: frozen just before the legacy galaxy branch
-  for (const t of [s.showcaseStart, 2.36, 5, 10, s.showcaseEnd - 1e-4]) {
-    assert.ok(filmClock(s, t) < 2.35, "legacy clock stays in tree branch during showcase");
-    assert.ok(filmClock(s, t) >= 2.34);
-    assert.equal(filmBeatAt(s, t), "showcase");
-    assert.equal(isShowcaseTime(s, t), true);
+  assert.equal(s.showcaseStart, 8.4);
+  assert.equal(s.showcaseEnd, 25.37);
+  assert.equal(s.galaxyEnd, 28.97);
+  assert.equal(s.returnEnd, 30.67);
+  assert.equal(s.wishEnd, 33.02);
+  assert.equal(s.finaleEnd, 36.62);
+  // entrance: the complete 8.4s tree-forming entrance
+  for (const t of [-100, -1, -1e-9, 0, 0.8, 4.2, 8.399999]) assert.equal(filmBeatAt(s, t), "entrance", `t=${t}`);
+  assert.equal(filmBeatAt(s, s.showcaseStart - 1e-9), "entrance");
+  assert.equal(filmBeatAt(s, 8.4), "showcase", "showcase starts exactly at 8.4");
+  // showcase spans [8.4, 8.4 + 10*slot); every item boundary stays in showcase
+  for (const it of s.items) {
+    assert.equal(filmBeatAt(s, it.start), "showcase", `item ${it.index} start`);
+    assert.equal(filmBeatAt(s, it.enterEnd), "showcase");
+    assert.equal(filmBeatAt(s, it.exitStart), "showcase");
+    assert.equal(filmBeatAt(s, it.end - 1e-7), "showcase", `item ${it.index} end-ε`);
+    assert.equal(filmBeatAt(s, it.end), it.index < s.count - 1 ? "showcase" : "galaxy", `item ${it.index} end is a clean handoff`);
   }
-  // after: shifted original timeline
-  for (const dt of [0, 0.5, 2.5, 5.5, 7.0, 7.6, 9.0, 10]) {
-    const t = s.showcaseEnd + dt;
-    near(filmClock(s, t), 2.35 + dt, 1e-9);
-  }
-  assert.equal(filmBeatAt(s, s.showcaseEnd), "galaxy");
-  assert.equal(filmBeatAt(s, s.showcaseEnd + 3.599), "galaxy");
-  assert.equal(filmBeatAt(s, s.showcaseEnd + 3.6), "return");
-  assert.equal(filmBeatAt(s, s.showcaseEnd + 3.6 + 1.699), "return");
-  assert.equal(filmBeatAt(s, s.showcaseEnd + 3.6 + 1.7), "wish");
-  assert.equal(filmBeatAt(s, s.totalDuration - 0.001), "wish");
+  const g = s.galaxyStart;
+  assert.equal(filmBeatAt(s, g - 1e-7), "showcase");
+  assert.equal(filmBeatAt(s, g), "galaxy");
+  assert.equal(filmBeatAt(s, g + 3.599999), "galaxy");
+  const r = s.returnStart;
+  assert.equal(r, r6(g + 3.6));
+  assert.equal(filmBeatAt(s, r), "return");
+  assert.equal(filmBeatAt(s, r + 1.699999), "return");
+  const w = s.wishStart;
+  assert.equal(w, r6(r + 1.7));
+  assert.equal(filmBeatAt(s, w), "wish");
+  assert.equal(filmBeatAt(s, w + 2.349999), "wish");
+  const f = s.finaleStart;
+  assert.equal(f, r6(w + 2.35));
+  assert.equal(filmBeatAt(s, f), "finale");
+  assert.equal(filmBeatAt(s, f + 3.599999), "finale");
+  assert.equal(filmBeatAt(s, s.totalDuration - 1e-6), "finale");
   assert.equal(filmBeatAt(s, s.totalDuration), "ended");
-  near(filmClock(s, s.totalDuration), 10, 1e-9);
-  // boundaries of isShowcaseTime are [start, end)
+  assert.equal(filmBeatAt(s, s.totalDuration + 1e-6), "ended");
+  assert.equal(filmBeatAt(s, 1e9), "ended");
+  assert.equal(filmBeatAt(s, Infinity), "ended");
+  // matches every phase's own start boundary, midpoint and end-ε
+  assert.deepEqual(s.phases.map((p) => p.id), ["entrance", "showcase", "galaxy", "return", "wish", "finale"]);
+  for (const p of s.phases) {
+    assert.equal(filmBeatAt(s, p.start), p.id, `phase ${p.id} start`);
+    assert.equal(filmBeatAt(s, p.start + p.duration / 2), p.id, `phase ${p.id} midpoint`);
+    assert.equal(filmBeatAt(s, p.end - 1e-6), p.id, `phase ${p.id} end-ε`);
+  }
+  // no-wish film: wish lasts 1.0s and finale starts 1.35s earlier than the wish film
+  const nw = createFilmSchedule(10, { hasWish: false });
+  assert.equal(nw.totalDuration, 35.27);
+  assert.equal(filmBeatAt(nw, nw.wishStart), "wish");
+  assert.equal(filmBeatAt(nw, nw.wishStart + 0.999999), "wish");
+  assert.equal(filmBeatAt(nw, nw.wishStart + 1.0), "finale");
+  assert.equal(filmBeatAt(s, nw.wishStart + 1.0), "wish", "the wish film is still inside its 2.35s wish beat");
+  assert.equal(filmBeatAt(nw, nw.finaleStart + 3.599999), "finale");
+  assert.equal(filmBeatAt(nw, nw.finaleStart + 3.6), "ended");
+  assert.equal(filmBeatAt(s, nw.totalDuration), "finale", "the wish film is still in its finale while the no-wish film has ended");
+  // 0 photos: showcase beat is skipped entirely
+  const z = createFilmSchedule(0);
+  assert.equal(filmBeatAt(z, 8.399999), "entrance");
+  assert.equal(filmBeatAt(z, 8.4), "galaxy");
+  assert.equal(filmBeatAt(z, 12), "return");
+  assert.equal(filmBeatAt(z, 13.7), "wish");
+  assert.equal(filmBeatAt(z, 16.05), "finale");
+  assert.equal(filmBeatAt(z, 19.65), "ended");
+  assert.equal(z.phases.some((p) => p.id === "showcase"), false);
+  // [start, end) for isShowcaseTime and boundaries of the showcase window
   assert.equal(isShowcaseTime(s, s.showcaseStart - 1e-9), false);
   assert.equal(isShowcaseTime(s, s.showcaseStart), true);
+  assert.equal(isShowcaseTime(s, s.showcaseEnd - 1e-9), true);
   assert.equal(isShowcaseTime(s, s.showcaseEnd), false);
-  assert.equal(filmBeatAt(s, s.showcaseStart - 1e-9), "opening");
-  assert.equal(filmClock(s, -1), -1);
-  assert.equal(filmBeatAt(s, -1), "opening");
-  assert.equal(filmBeatAt(s, 1e9), "ended");
-  // non-numeric elapsed degrades safely
-  assert.ok(Number.isFinite(filmClock(s, NaN)));
-  assert.ok(Number.isFinite(filmClock(s, undefined)));
+  assert.equal(isShowcaseTime(s, 0), false);
+  assert.equal(isShowcaseTime(s, 4.2), false, "the 8.4s entrance is not showcase time");
+  // non-numeric / hostile elapsed degrades to the first beat, never throws
+  for (const bad of [NaN, undefined, null, "nope", {}, [], -Infinity]) assert.equal(filmBeatAt(s, bad), "entrance", `elapsed=${String(bad)}`);
+  // invalid schedules degrade to the first beat id
+  for (const bad of [null, undefined, {}, { phases: null }, { phases: [] }, { totalDuration: 10, phases: "nope" }, 42, "nope"]) {
+    assert.equal(filmBeatAt(bad, 5), "entrance");
+    assert.equal(filmBeatAt(bad, 1e9), "entrance");
+  }
 });
 
 test("showcasePhotoIndex and showcaseVeilAlpha: clean handoff and full-opacity holds", () => {
   const s = createFilmSchedule(10);
+  assert.equal(s.showcaseStart, 8.4);
+  assert.equal(s.showcaseEnd, 25.37);
   assert.equal(showcasePhotoIndex(s, s.showcaseStart - 0.01), -1);
   assert.equal(showcasePhotoIndex(s, s.showcaseStart), 0);
   for (let i = 0; i < 10; i++) {
@@ -553,7 +970,22 @@ test("showcasePhotoIndex and showcaseVeilAlpha: clean handoff and full-opacity h
   const s24 = createFilmSchedule(24);
   near(showcaseVeilAlpha(s24, s24.showcaseStart + s24.items[0].enterDuration), 1, 1e-9);
   near(showcaseVeilAlpha(s24, s24.items[23].exitStart), 1, 1e-9);
-  assert.equal(showcaseVeilAlpha(createFilmSchedule(0), 2.35), 0);
+  for (const t of [0, 4.2, 8.4, 8.5, 12, 19.65]) assert.equal(showcaseVeilAlpha(createFilmSchedule(0), t), 0);
+  // window boundaries follow schedule fields rather than baked-in constants: a custom slot moves the handoff
+  const custom = createFilmSchedule(3, { slot: 2.5 });
+  assert.equal(custom.showcaseStart, 8.4);
+  assert.equal(custom.showcaseEnd, 15.9);
+  assert.equal(showcasePhotoIndex(custom, 8.3999), -1);
+  assert.equal(showcasePhotoIndex(custom, 8.4), 0);
+  assert.equal(showcasePhotoIndex(custom, 10.8999), 0);
+  assert.equal(showcasePhotoIndex(custom, 10.9), 1);
+  assert.equal(showcasePhotoIndex(custom, 13.4), 2);
+  assert.equal(showcasePhotoIndex(custom, 15.9), -1);
+  assert.equal(isShowcaseTime(custom, 15.9), false);
+  assert.equal(showcaseVeilAlpha(custom, 8.4), 0);
+  near(showcaseVeilAlpha(custom, 8.4 + custom.items[0].enterDuration), 1, 1e-9);
+  near(showcaseVeilAlpha(custom, custom.showcaseEnd - custom.items[2].exitDuration), 1, 1e-9);
+  assert.equal(showcaseVeilAlpha(custom, 15.9), 0);
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1148,18 +1580,38 @@ function renderAt(schedule, photos, elapsed, extras = {}) {
 test("drawPhotoShowcase: no ctx side effects outside the showcase window or with zero photos", () => {
   for (const [w, h] of [[1920, 1080], [1080, 1920]]) {
     const s = createFilmSchedule(10);
-    for (const t of [-1, 0, 1.5, 2.3499, s.showcaseEnd, s.showcaseEnd + 0.01, s.showcaseEnd + 4, s.totalDuration, s.totalDuration + 2, NaN]) {
+    assert.equal(s.showcaseStart, 8.4);
+    assert.equal(s.showcaseEnd, 25.37);
+    for (const t of [-1, 0, 1.5, 4.2, 8.3999, s.showcaseStart - 1e-6, s.showcaseEnd, s.showcaseEnd + 0.01, s.showcaseEnd + 4, s.returnStart, s.wishStart, s.totalDuration, s.totalDuration + 2, NaN]) {
       const ctx = new FakeContext2D(w, h);
       const res = drawPhotoShowcase(ctx, { elapsed: t, schedule: s, photos: PHOTOS, w, h, portrait: h > w, anchor: { x: 800, y: 500 } });
       assert.equal(res.drawn, false, `t=${String(t)} outside window`);
+      assert.equal(res.index, -1, `t=${String(t)} reports no active photo outside the window`);
       assert.equal(ctx.calls.length, 0, `t=${String(t)} must not touch ctx`);
       assert.equal(ctx.stack.length, 0);
     }
+    // the complete 8.4s entrance is never overlaid with photos, including at the old 2.35s assumption
+    for (const t of [2.35, 4.2, 6, 8, 8.39]) {
+      const ctx = new FakeContext2D(w, h);
+      const res = drawPhotoShowcase(ctx, { elapsed: t, schedule: s, photos: PHOTOS, w, h, portrait: h > w, anchor: { x: 800, y: 500 } });
+      assert.equal(res.drawn, false, `entrance t=${t} must not draw a photo`);
+      assert.equal(res.index, -1);
+      assert.equal(res.layout, null);
+      assert.equal(ctx.calls.length, 0, `entrance t=${t} must not touch ctx`);
+    }
+    // exact showcase start: the active index is 0 but the veil envelope is still 0, so nothing is painted yet
+    const atStartCtx = new FakeContext2D(w, h);
+    const atStart = drawPhotoShowcase(atStartCtx, { elapsed: s.showcaseStart, schedule: s, photos: PHOTOS, w, h, portrait: h > w, anchor: { x: 800, y: 500 } });
+    assert.equal(atStart.drawn, false);
+    assert.equal(atStart.index, 0);
+    assert.equal(atStart.phase, "enter");
+    assert.equal(atStart.envelope, 0);
+    assert.equal(atStartCtx.calls.length, 0);
     const zero = createFilmSchedule(0);
-    for (const t of [0, 2.35, 3, 5, 8]) {
+    for (const t of [0, 2.35, 4.2, 8.4, 8.5, 10, 12, 16.05, 19.65, 25]) {
       const ctx = new FakeContext2D(w, h);
       const res = drawPhotoShowcase(ctx, { elapsed: t, schedule: zero, photos: PHOTOS, w, h, portrait: h > w });
-      assert.equal(res.drawn, false);
+      assert.equal(res.drawn, false, `zero photos t=${t}`);
       assert.equal(ctx.calls.length, 0);
     }
     // missing ctx / malformed options never throw

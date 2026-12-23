@@ -13,6 +13,7 @@
 //   camera.add(fw.group);
 //   fw.update(dt, time, { tree, galaxy, enabled, reduced, dim });  // once per frame, before render
 //   fw.launchAt(clientX, clientY, { style });                      // → boolean (true = a flower started)
+//   fw.launchPreview(xNorm, yNorm, { style, age, power });         // → boolean (staged still/export flower, no DOM)
 //   fw.setQuality("balanced");  fw.reset();  fw.dispose();
 //   fw.activeCount  fw.spawnedTotal  (+ read-only fw.quality, fw.poolSize for QA)
 //
@@ -1680,6 +1681,38 @@ export function createSkyFireworks({ THREE, camera, quality = "high", seed = 202
     return true;
   }
 
+  /**
+   * Stage a flower at a normalised screen anchor (0..1) for a composed still/export.
+   * Unlike launchAt it never consults the DOM or the manual sky pockets, so the composer
+   * can place it precisely and snapshot a chosen age (default: just after the burst opens).
+   * The caller owns resetting the pool afterwards. Returns true only when a flower started.
+   * @param {number} xNorm 0..1 left → right
+   * @param {number} yNorm 0..1 top → bottom
+   * @param {{style?: string|number|null, age?: number, power?: number}} [options]
+   * @returns {boolean}
+   */
+  function launchPreview(xNorm, yNorm, options = {}) {
+    if (disposed) return false;
+    const nx = Number(xNorm);
+    const ny = Number(yNorm);
+    if (!Number.isFinite(nx) || !Number.isFinite(ny) || nx < 0 || nx > 1 || ny < 0 || ny > 1) return false;
+    if (activeCount >= tier.pool) return false;
+    if (!refreshProjection()) return false;
+    let styleIdx = -1;
+    if (options && options.style !== undefined) styleIdx = normalizeSkyFireworkStyle(options.style);
+    if (styleIdx < 0) styleIdx = nextAutoStyle();
+    const slot = firstFreeSlot();
+    if (slot < 0) return false;
+    const power = options && Number.isFinite(Number(options.power)) ? clamp(Number(options.power), 0.5, 1.35) : 1;
+    startFire(slot, styleIdx, nx, ny, power, true, false, 1);
+    const f = fires[slot];
+    const wantedAge = options && Number.isFinite(Number(options.age)) ? Number(options.age) : f.burstAt + 0.36;
+    f.age = clamp(wantedAge, 0, Math.max(0, f.totalLife - 0.08));
+    placeAllFires();
+    mesh.visible = projOK && activeCount > 0 && uniforms.uDim.value > 0.0005;
+    return true;
+  }
+
   /** Switch tier mid-flight: pools shrink by retiring the extra slots; buffers never resize. */
   function setQuality(q) {
     if (disposed) return;
@@ -1757,6 +1790,7 @@ export function createSkyFireworks({ THREE, camera, quality = "high", seed = 202
     group,
     update,
     launchAt,
+    launchPreview,
     setQuality,
     reset,
     dispose,

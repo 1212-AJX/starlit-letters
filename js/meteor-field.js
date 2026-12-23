@@ -610,6 +610,64 @@ export function createMeteorField({ THREE, camera, seed, poolSize = 8 } = {}) {
     return made;
   }
 
+  /**
+   * Stage one explicit meteor plan for a composed still/export (no RNG, no cadence).
+   * Coordinates are the module's normalised-screen units (x right, y up, ±1 edges);
+   * x0,y0 is the tail tip at u=0 and dx,dy is the head's full travel vector. Call
+   * update(dt, ...) afterwards to write the visible frame; reset() cleans the pool.
+   * @param {object} plan
+   * @returns {boolean}
+   */
+  function spawnPreview(plan = {}) {
+    if (disposed) return false;
+    let found = -1;
+    for (let s = 0; s < size; s++) {
+      const i = (cursor + s) % size;
+      if (!slots[i].active) { found = i; break; }
+    }
+    if (found < 0) return false;
+    const num = (v, fb) => (typeof v === "number" && Number.isFinite(v) ? v : fb);
+    const slot = slots[found];
+    slot.active = true;
+    slot.age = Math.max(0, num(plan.age, 0));
+    slot.tier = clamp(Math.round(num(plan.tier, 2)), 0, 2);
+    slot.dir = plan.dir === 1 ? 1 : -1;
+    slot.x0 = clamp(num(plan.x0, 0.55), -1.15, 1.15);
+    slot.y0 = clamp(num(plan.y0, 0.55), -0.8, 0.9);
+    slot.dx = clamp(num(plan.dx, -0.9), -1.8, 1.8);
+    slot.dy = clamp(num(plan.dy, -0.16), -1.2, 1.2);
+    slot.tau = clamp(num(plan.tau, 0.22), 0.05, 1.5);
+    slot.life = Math.max(0.2, num(plan.life, 1.8));
+    slot.fadeIn = Math.max(0.01, num(plan.fadeIn, 0.1));
+    slot.fadeOut = Math.max(0.05, num(plan.fadeOut, 0.36));
+    slot.depth = clamp(num(plan.depth, 36), METEOR_LIMITS.MIN_DEPTH, METEOR_LIMITS.MAX_DEPTH);
+    slot.sigma = clamp(num(plan.sigma, 0.006), 0.001, 0.02);
+    slot.flareK = clamp(num(plan.flareK, 7.8), 1, 12);
+    slot.intensity = clamp(num(plan.intensity, 1.3), 0.2, 1.7);
+    slot.roll = num(plan.roll, 0);
+    slot.phase = num(plan.phase, 0);
+    slot.flareGain = clamp(num(plan.flareGain, 0.9), 0.1, 1);
+    const colorIdx = Math.round(num(plan.color, 0));
+    slot.color = ((colorIdx % palette.length) + palette.length) % palette.length;
+    cursor = (found + 1) % size;
+    activeCount += 1;
+    spawnedTotal += 1;
+
+    const col = palette[slot.color];
+    const j3 = found * 3;
+    const j4 = found * 4;
+    arrColor[j3] = col.tail.r; arrColor[j3 + 1] = col.tail.g; arrColor[j3 + 2] = col.tail.b;
+    arrHeadColor[j3] = col.head.r; arrHeadColor[j3 + 1] = col.head.g; arrHeadColor[j3 + 2] = col.head.b;
+    arrParams[j4] = 0;
+    arrParams[j4 + 1] = slot.roll;
+    arrParams[j4 + 2] = slot.phase;
+    arrParams[j4 + 3] = slot.flareGain;
+    attrColor.needsUpdate = true;
+    attrHeadColor.needsUpdate = true;
+    attrParams.needsUpdate = true;
+    return true;
+  }
+
   /** Deactivate everything, restore the seed stream and the initial grace timer. */
   function reset() {
     if (disposed) return;
@@ -770,6 +828,7 @@ export function createMeteorField({ THREE, camera, seed, poolSize = 8 } = {}) {
     group,
     update,
     spawn,
+    spawnPreview,
     reset,
     dispose,
     // read-only diagnostics (not part of the moving parts; handy for QA)

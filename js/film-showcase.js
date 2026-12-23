@@ -4,24 +4,26 @@
  * 纯时间线 + Canvas2D 绘制模块：零 import、零 DOM 全局、零 Three.js 依赖，
  * 可直接在浏览器 CanvasRenderingContext2D 上绘制，也可在 Node 中单测。
  *
- * 叙事（默认 10s 原时间线，照片段插在树成形之后、散成星河之前）：
- *   0.00 ─ 2.35        I. 雪落成树（原开场树成形，保持不动）
- *   2.35 ─ 2.35+N*slot  II. 把此刻，翻到眼前（N 张照片逐张上前）
- *   之后                原时间线整体后移 N*slot：散作星河 → 回树 → 愿望星亮起 → 淡出
- *   总时长 = 10 + N * slot
+ * 叙事（v1.8.0 星动短片；照片段在完整入场之后、散成星河之前）：
+ *   0.00 ─ 8.40                 I. 星坛入场 → 成树（FILM_ENTRANCE_DURATION，完整入场，独立成段）
+ *   8.40 ─ 8.40+N*slot          II. 把此刻，翻到眼前（N 张照片逐张上前，放慢；0 张时省略此段）
+ *   之后                         III. 星河 3.6s → IV. 回树 1.7s → V. 愿望星（有愿望 2.35s / 无愿望 1.0s）
+ *                               → VI. 片尾星河终章 3.6s
+ *   总时长 = 8.4 + N * slot + 3.6 + 1.7 + wishDuration + 3.6
  *
- * 根 / app.js 推荐接法（详见文件末尾 JSDoc 示例）：
- *   import { createFilmSchedule, filmClock, isShowcaseTime, drawPhotoShowcase } from "./film-showcase.js";
+ * 根 / app.js 接法（时间线直接由 schedule 驱动，不经过任何旧时钟映射）：
+ *   import { createFilmSchedule, filmBeatAt, isShowcaseTime, drawPhotoShowcase } from "./film-showcase.js";
  *   // 录制开始时（一次）：const filmPhotos = photos.slice(0, MAX_FILM_PHOTOS);
- *   //                      const schedule = createFilmSchedule(filmPhotos.length);
- *   // applyFilmTimeline(elapsed)：把 elapsed 先换成 const t = filmClock(f.schedule, elapsed); 再沿用原逻辑。
+ *   //                      const schedule = createFilmSchedule(filmPhotos.length, { hasWish });
+ *   // 时间线驱动：filmBeatAt(schedule, elapsed) → "entrance" | "showcase" | "galaxy" | "return" | "wish" | "finale" | "ended"，
+ *   //             各节拍起止用 schedule.phases / schedule.totalDuration（sceneMode 区分 tree / galaxy）。
  *   // drawFilmFrame(elapsed)：
  *   //   ctx.drawImage(renderer.domElement, 0, 0, w, h);
  *   //   drawOverlayBrand(ctx, w, h, portrait);               // ← 保持在 showcase 之前画
  *   //   if (isShowcaseTime(schedule, elapsed)) {
  *   //     drawPhotoShowcase(ctx, { elapsed, schedule, photos: filmPhotos, w, h, portrait, anchor, reduced: false });
  *   //   } else {
- *   //     ... 原有的 fadeIn + drawCoverTypography + 原 chapter（时间判断用 filmClock 后的 t）
+ *   //     ... 按各节拍（schedule 的 phase 边界）绘制 fadeIn + drawCoverTypography + 各章字
  *   //   }
  *   //   末尾 fadeOut 用 schedule.totalDuration 计算。
  *
@@ -37,27 +39,32 @@
 // 1. 常量
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** 无照片时原短片时长（秒）。 */
-export const FILM_BASE_DURATION = 10;
-/** 原开场地板：树成形结束、星河开始的时间（秒）；照片段从此刻插入。 */
-export const FILM_OPENING_DURATION = 2.35;
+/** 星坛→成树的完整入场时长（秒）；照片段从这一刻开始，是独立节拍而非额外叠加。 */
+export const FILM_ENTRANCE_DURATION = 8.4;
+/** 照片段之后的星河段时长（秒）。 */
+export const FILM_GALAXY_DURATION = 3.6;
+/** 星河散尽后回到圣诞树的时长（秒）。 */
+export const FILM_RETURN_DURATION = 1.7;
+/** 有愿望时，愿望星亮起的时长（秒）。 */
+export const FILM_WISH_DURATION = 2.35;
+/** 没有愿望时，愿望星节拍的时长（秒）。 */
+export const FILM_NO_WISH_DURATION = 1.0;
+/** 片尾星河终章时长（秒）。 */
+export const FILM_FINALE_DURATION = 3.6;
 /** 最多展示的照片张数（与 app 的 MAX_PHOTOS 一致）。 */
 export const MAX_FILM_PHOTOS = 24;
-/** 每张照片 slot 内：进入占比 23%，停留 51%，退出 26%（合计 100%）。 */
-export const SHOWCASE_ENTER_RATIO = 0.23;
-export const SHOWCASE_HOLD_RATIO = 0.51;
-export const SHOWCASE_EXIT_RATIO = 0.26;
+/** 每张照片 slot 内：进入占比 20%，停留 58%，退出 22%（合计 100%）。 */
+export const SHOWCASE_ENTER_RATIO = 0.20;
+export const SHOWCASE_HOLD_RATIO = 0.58;
+export const SHOWCASE_EXIT_RATIO = 0.22;
 /** 照片刚从树上/金环被「抽出来」时的相对大小。 */
 export const SHOWCASE_START_SCALE = 0.08;
-/** 照片段章节字（根在此段跳过原 chapter，改由本模块绘制）。 */
+/** 照片段章节字（入场是第一章，照片段是第二章；根在此段跳过原 chapter，改由本模块绘制）。 */
 export const SHOWCASE_CHAPTER = "II. 把此刻，翻到眼前";
 
 const PI = Math.PI;
 const TAU = Math.PI * 2;
 const DEG = PI / 180;
-const LEGACY_GALAXY_START = FILM_OPENING_DURATION; // 2.35
-const LEGACY_RETURN_START = 5.95;
-const LEGACY_WISH_START = 7.65;
 
 // 停留时的「呼吸」量：极细微，不花哨。
 const HOLD_BREATH_SCALE = 0.006;
@@ -141,68 +148,113 @@ export function normalizePhotoCount(value) {
 }
 
 /**
- * 每张照片的 slot 时长（秒）：0.815 + 0.62 * exp(-n / 16)，精确到毫秒。
- * n=1 → 1.397；n=3 → 1.329；n=10 → 1.147；n=24 → 0.953。0 张 → 0。
- * 张数越多节奏略快，但 24 张时每张仍约 0.9s（≥ 0.8s）。
+ * 每张照片的 slot 时长（秒）：1.365 + 0.62 * exp(-n / 16)，四舍五入到毫秒。
+ * n=1 → 1.947；n=3 → 1.879；n=10 → 1.697；n=12 → 1.658；n=24 → 1.503。0 张 → 0。
+ * 相比上一版公式整体 +0.55s，照片逐张上前更从容；张数越多节奏仍略快，24 张时每张约 1.5s。
  * @param {number} photoCount
  * @returns {number}
  */
 export function photoSlotForCount(photoCount) {
   const n = normalizePhotoCount(photoCount);
   if (n === 0) return 0;
-  return round3(0.815 + 0.62 * Math.exp(-n / 16));
+  return round3(1.365 + 0.62 * Math.exp(-n / 16));
+}
+
+function wishDurationFor(hasWish) {
+  return hasWish ? FILM_WISH_DURATION : FILM_NO_WISH_DURATION;
 }
 
 /**
- * 默认节奏下 N 张照片的成片总时长（秒）= 10 + N * slot(N)。
- * n=0 → 10；n=3 → 13.987；n=10 → 21.47；n=24 → 32.872。
+ * 默认节奏下 N 张照片的成片总时长（秒），精确到微秒：
+ *   FILM_ENTRANCE_DURATION + N * slot(N) + FILM_GALAXY_DURATION + FILM_RETURN_DURATION
+ *   + (hasWish ? FILM_WISH_DURATION : FILM_NO_WISH_DURATION) + FILM_FINALE_DURATION
+ * 有愿望（默认）：n=0 → 19.65；n=1 → 21.597；n=10 → 36.62；n=24 → 55.722。
+ * 无愿望（hasWish:false）：n=0 → 18.3；n=1 → 20.247；n=10 → 35.27；n=24 → 54.372。
  * @param {number} photoCount
+ * @param {{hasWish?: boolean}} [options] 仅 options.hasWish === false 时按无愿望计算。
  * @returns {number}
  */
-export function durationForPhotoCount(photoCount) {
+export function durationForPhotoCount(photoCount, options = {}) {
   const n = normalizePhotoCount(photoCount);
-  if (n === 0) return FILM_BASE_DURATION;
-  return round6(FILM_BASE_DURATION + n * photoSlotForCount(n));
+  const opts = options && typeof options === "object" ? options : {};
+  const hasWish = opts.hasWish !== false;
+  return round6(
+    FILM_ENTRANCE_DURATION
+      + n * photoSlotForCount(n)
+      + FILM_GALAXY_DURATION
+      + FILM_RETURN_DURATION
+      + wishDurationFor(hasWish)
+      + FILM_FINALE_DURATION,
+  );
 }
 
 /**
- * 创建整部短片的纯数据时间线。无状态、可重复调用、可复用于 scrub。
+ * 创建整部短片的纯数据时间线：entrance →（可选 showcase）→ galaxy → return → wish → finale。
+ * 无状态、可重复调用、不修改入参、可复用于 scrub。
  *
  * @param {number} photoCount 实际要展示的照片张数（≤24，超出会被截到 24）
  * @param {object} [options]
- * @param {number} [options.slot]       自定义单张 slot 秒数（默认使用 photoSlotForCount）
- * @param {number} [options.baseDuration] 自定义总基数（默认 10，必须 > 7.65）
- * @param {number} [options.enterRatio] 进入占比（默认 0.23）
- * @param {number} [options.exitRatio]  退出占比（默认 0.26）；holdRatio = 1 - enter - exit
+ * @param {number} [options.slot]       自定义单张 slot 秒数（须为正有限数且不让时间线溢出，否则使用 photoSlotForCount）
+ * @param {number} [options.enterRatio] 进入占比（默认 0.20，须 > 0）
+ * @param {number} [options.exitRatio]  退出占比（默认 0.22，须 > 0，且 enter + exit < 0.95；
+ *                                      不满足时两者一起回退默认值）；holdRatio = 1 - enter - exit（默认 0.58）
+ * @param {boolean} [options.hasWish]   仅严格等于 false 时按无愿望（wish 1.0s）；其余（含非布尔值）按有愿望（wish 2.35s）
  * @returns {{
- *   photoCount:number, count:number, slot:number,
+ *   photoCount:number, count:number, slot:number, hasWish:boolean,
+ *   entranceStart:number, entranceEnd:number, entranceDuration:number,
  *   showcaseStart:number, showcaseEnd:number, showcaseDuration:number,
- *   openingDuration:number, tailDuration:number, totalDuration:number,
+ *   galaxyStart:number, galaxyEnd:number, galaxyDuration:number,
+ *   returnStart:number, returnEnd:number, returnDuration:number,
+ *   wishStart:number, wishEnd:number, wishDuration:number,
+ *   finaleStart:number, finaleEnd:number, finaleDuration:number,
+ *   totalDuration:number, tailDuration:number,
  *   enterRatio:number, holdRatio:number, exitRatio:number,
- *   phases:Array<{id:string,start:number,end:number,duration:number,legacyStart:number,legacyEnd:number,sceneMode:string}>,
+ *   phases:Array<{id:string,start:number,end:number,duration:number,sceneMode:string}>,
  *   items:Array<{index:number,start:number,end:number,span:number,enterEnd:number,exitStart:number,enterDuration:number,holdDuration:number,exitDuration:number,enterRatio:number,holdRatio:number,exitRatio:number}>
  * }}
  */
 export function createFilmSchedule(photoCount = 0, options = {}) {
   const count = normalizePhotoCount(photoCount);
   const opts = options && typeof options === "object" ? options : {};
-  const baseDuration = Number.isFinite(opts.baseDuration) && opts.baseDuration > LEGACY_WISH_START
-    ? Number(opts.baseDuration)
-    : FILM_BASE_DURATION;
   let enterRatio = Number.isFinite(opts.enterRatio) ? Number(opts.enterRatio) : SHOWCASE_ENTER_RATIO;
   let exitRatio = Number.isFinite(opts.exitRatio) ? Number(opts.exitRatio) : SHOWCASE_EXIT_RATIO;
   if (!(enterRatio > 0 && exitRatio > 0 && enterRatio + exitRatio < 0.95)) {
     enterRatio = SHOWCASE_ENTER_RATIO;
     exitRatio = SHOWCASE_EXIT_RATIO;
   }
-  const holdRatio = 1 - enterRatio - exitRatio;
+  // 只抹掉 1 - 0.2 - 0.22 = 0.5800000000000001 这类浮点尾差，让默认值严格等于 0.58；
+  // 自定义的高精度比例仍严格保持 hold = 1 - enter - exit。
+  const rawHold = 1 - enterRatio - exitRatio;
+  const snappedHold = round6(rawHold);
+  const holdRatio = Math.abs(rawHold - snappedHold) < 1e-12 ? snappedHold : rawHold;
+  const hasWish = opts.hasWish !== false;
+  const wishDuration = wishDurationFor(hasWish);
   let slot = Number.isFinite(opts.slot) && opts.slot > 0 ? Number(opts.slot) : photoSlotForCount(count);
   if (count === 0) slot = 0;
+  if (count > 0) {
+    // 极端大的有限 slot 会让 round6 / 累加溢出成 Infinity；无法得到全有限时间线时回退默认节奏。
+    const edge = round6(FILM_ENTRANCE_DURATION + count * slot);
+    const last = round6(edge + FILM_GALAXY_DURATION + FILM_RETURN_DURATION + wishDuration + FILM_FINALE_DURATION);
+    if (!Number.isFinite(edge) || !Number.isFinite(last)) slot = photoSlotForCount(count);
+  }
 
-  const showcaseStart = FILM_OPENING_DURATION;
+  // 六个叙事节拍首尾相接；照片段只占 [8.4, 8.4 + N*slot)，之后是固定的尾声结构。
+  const entranceStart = 0;
+  const entranceEnd = FILM_ENTRANCE_DURATION;
+  const entranceDuration = entranceEnd - entranceStart;
+  const showcaseStart = entranceEnd;
   const showcaseEnd = round6(showcaseStart + count * slot);
-  const tailDuration = baseDuration - showcaseStart;
-  const totalDuration = round6(showcaseEnd + tailDuration);
+  const showcaseDuration = round6(showcaseEnd - showcaseStart);
+  const galaxyStart = showcaseEnd;
+  const galaxyEnd = round6(galaxyStart + FILM_GALAXY_DURATION);
+  const returnStart = galaxyEnd;
+  const returnEnd = round6(returnStart + FILM_RETURN_DURATION);
+  const wishStart = returnEnd;
+  const wishEnd = round6(wishStart + wishDuration);
+  const finaleStart = wishEnd;
+  const finaleEnd = round6(finaleStart + FILM_FINALE_DURATION);
+  const totalDuration = finaleEnd;
+  const tailDuration = round6(totalDuration - showcaseEnd);
 
   /** @type {Array<any>} */
   const items = [];
@@ -229,59 +281,44 @@ export function createFilmSchedule(photoCount = 0, options = {}) {
   }
 
   /** @type {Array<any>} */
-  const phases = [];
-  phases.push({
-    id: "opening",
-    start: 0,
-    end: showcaseStart,
-    duration: showcaseStart,
-    legacyStart: 0,
-    legacyEnd: LEGACY_GALAXY_START,
-    sceneMode: "tree",
-  });
-  if (count > 0) {
-    phases.push({
-      id: "showcase",
-      start: showcaseStart,
-      end: showcaseEnd,
-      duration: showcaseEnd - showcaseStart,
-      legacyStart: LEGACY_GALAXY_START,
-      legacyEnd: LEGACY_GALAXY_START,
-      sceneMode: "tree",
-    });
-  }
-  const legacyBeats = [
-    ["galaxy", LEGACY_GALAXY_START, LEGACY_RETURN_START, "galaxy"],
-    ["return", LEGACY_RETURN_START, LEGACY_WISH_START, "tree"],
-    ["wish", LEGACY_WISH_START, baseDuration, "tree"],
+  const phases = [
+    { id: "entrance", start: entranceStart, end: entranceEnd, duration: round6(entranceDuration), sceneMode: "tree" },
   ];
-  let cursor = showcaseEnd;
-  for (let i = 0; i < legacyBeats.length; i++) {
-    const [id, legacyStart, legacyEnd, sceneMode] = legacyBeats[i];
-    const start = cursor;
-    const end = i === legacyBeats.length - 1 ? totalDuration : round6(start + (legacyEnd - legacyStart));
-    phases.push({
-      id,
-      start,
-      end,
-      duration: end - start,
-      legacyStart,
-      legacyEnd,
-      sceneMode,
-    });
-    cursor = end;
+  if (count > 0) {
+    phases.push({ id: "showcase", start: showcaseStart, end: showcaseEnd, duration: showcaseDuration, sceneMode: "tree" });
   }
+  phases.push(
+    { id: "galaxy", start: galaxyStart, end: galaxyEnd, duration: round6(galaxyEnd - galaxyStart), sceneMode: "galaxy" },
+    { id: "return", start: returnStart, end: returnEnd, duration: round6(returnEnd - returnStart), sceneMode: "tree" },
+    { id: "wish", start: wishStart, end: wishEnd, duration: round6(wishEnd - wishStart), sceneMode: "tree" },
+    { id: "finale", start: finaleStart, end: finaleEnd, duration: round6(finaleEnd - finaleStart), sceneMode: "galaxy" },
+  );
 
   return {
     photoCount: count,
     count,
     slot,
+    hasWish,
+    entranceStart,
+    entranceEnd,
+    entranceDuration,
     showcaseStart,
     showcaseEnd,
-    showcaseDuration: showcaseEnd - showcaseStart,
-    openingDuration: showcaseStart,
-    tailDuration,
+    showcaseDuration,
+    galaxyStart,
+    galaxyEnd,
+    galaxyDuration: FILM_GALAXY_DURATION,
+    returnStart,
+    returnEnd,
+    returnDuration: FILM_RETURN_DURATION,
+    wishStart,
+    wishEnd,
+    wishDuration,
+    finaleStart,
+    finaleEnd,
+    finaleDuration: FILM_FINALE_DURATION,
     totalDuration,
+    tailDuration,
     enterRatio,
     holdRatio,
     exitRatio,
@@ -291,35 +328,18 @@ export function createFilmSchedule(photoCount = 0, options = {}) {
 }
 
 /**
- * 把成片 elapsed 映射回「原 10s 时间线」的时钟，供原 applyFilmTimeline / 原章节逻辑复用：
- *   - 开场（< showcaseStart）：原样返回；
- *   - 照片段内：固定在 2.349（略早于 2.35，保证原逻辑落在 tree，不会误切 galaxy）；
- *   - 照片段之后：elapsed - N*slot（原 2.35 星河正好在照片段结束时开始）。
- * 0 张照片时恒等。applyFilmTimeline 中 sfxMorph / sfxBack 判断也应使用这个返回时钟。
- * @param {object} schedule
- * @param {number} elapsed
- * @returns {number}
- */
-export function filmClock(schedule, elapsed) {
-  const t = timeValue(elapsed);
-  if (!schedule || !(schedule.count > 0) || !(schedule.showcaseEnd > schedule.showcaseStart)) return t;
-  if (t < schedule.showcaseStart) return t;
-  if (t < schedule.showcaseEnd) return schedule.showcaseStart - 0.001;
-  return t - (schedule.showcaseEnd - schedule.showcaseStart);
-}
-
-/**
- * 当前所属叙事节拍 id：'opening' | 'showcase' | 'galaxy' | 'return' | 'wish' | 'ended'。
- * 0 张照片时不会出现 'showcase'。
- * @param {object} schedule
- * @param {number} elapsed
+ * 当前所属叙事节拍 id：'entrance' | 'showcase' | 'galaxy' | 'return' | 'wish' | 'finale' | 'ended'。
+ * 判定区间为 [start, end)：节拍边界整点归属于新节拍；elapsed ≥ totalDuration → 'ended'；
+ * 负数 / NaN / 无效 schedule → 首节拍 'entrance'。0 张照片时不会出现 'showcase'。
+ * @param {object} schedule createFilmSchedule 的返回值
+ * @param {number} elapsed 秒（可 scrub）
  * @returns {string}
  */
 export function filmBeatAt(schedule, elapsed) {
-  if (!schedule || !Array.isArray(schedule.phases)) return "opening";
+  if (!schedule || !Array.isArray(schedule.phases) || schedule.phases.length === 0) return "entrance";
   const t = timeValue(elapsed);
-  if (t >= schedule.totalDuration) return "ended";
-  if (t < 0) return schedule.phases[0]?.id || "opening";
+  if (Number.isFinite(schedule.totalDuration) && t >= schedule.totalDuration) return "ended";
+  if (t < 0) return schedule.phases[0]?.id || "entrance";
   for (let i = 0; i < schedule.phases.length; i++) {
     const p = schedule.phases[i];
     if (t >= p.start && t < p.end) return p.id;

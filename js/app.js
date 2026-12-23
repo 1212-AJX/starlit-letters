@@ -34,12 +34,12 @@ import {
 import {
   createFilmSchedule,
   durationForPhotoCount,
-  filmClock,
   filmBeatAt,
   isShowcaseTime,
   showcasePhotoIndex,
   drawPhotoShowcase,
 } from "./film-showcase.js";
+import { drawFilmFinaleTitle } from "./film-finale.js";
 
 // ─────────────────────────────────────────────────────────────
 // 星愿来信 · Starlit Letters
@@ -2433,12 +2433,13 @@ function injectDynamicUi() {
     '    <button class="modal__close" type="button" data-xw-close aria-label="关闭保存面板">×</button>',
     '    <p class="modal__eyebrow">KEEP THE NIGHT</p>',
     '    <h2 class="modal__title" id="exportTitle">把这一晚，寄给想念的人</h2>',
-    '    <p class="modal__lead">明信片是一张干净的高清图；星动短片会聚树、散成星河，再让每一张回忆逐张飞到眼前，最后回到树梢许愿。HTML 回忆页把这一整夜装进一个可离线分享的文件。</p>',
+    '    <p class="modal__lead">明信片有两款横版成品卡——圣诞树与星河——以及保留原设计的竖版；星动短片从星坛亮起、圣诞树成形开始，让每张回忆放慢脚步来到眼前，最后在星河与大标题里收住。HTML 回忆页把这一整夜装进一个可离线分享的文件。</p>',
     '    <div class="xw-export-grid">',
-    '      <button class="xw-export-card" type="button" data-export="postcard-landscape"><span class="xw-export-card__mark">A</span><b>明信片 · 横版</b><small>2400 × 1500 · PNG</small></button>',
-    '      <button class="xw-export-card" type="button" data-export="postcard-portrait"><span class="xw-export-card__mark">B</span><b>明信片 · 竖版</b><small>1350 × 1688 · PNG</small></button>',
-    '      <button class="xw-export-card" type="button" data-export="film-landscape"><span class="xw-export-card__mark">C</span><b>星动短片 · 横版</b><small data-film-meta>全部回忆逐张入镜 · 1080p · 带配乐</small></button>',
-    '      <button class="xw-export-card" type="button" data-export="film-portrait"><span class="xw-export-card__mark">D</span><b>星动短片 · 竖版</b><small data-film-meta>全部回忆逐张入镜 · 1080p · 带配乐</small></button>',
+    '      <button class="xw-export-card" type="button" data-export="postcard-landscape-tree"><span class="xw-export-card__mark">A</span><b>明信片 · 横版 · 圣诞树</b><small>2400 × 1500 · PNG · 金色流星与烟花</small></button>',
+    '      <button class="xw-export-card" type="button" data-export="postcard-landscape-galaxy"><span class="xw-export-card__mark">B</span><b>明信片 · 横版 · 星河</b><small>2400 × 1500 · PNG · 星河与回忆星泡</small></button>',
+    '      <button class="xw-export-card" type="button" data-export="postcard-portrait"><span class="xw-export-card__mark">C</span><b>明信片 · 竖版</b><small>1350 × 1688 · PNG · 经典竖构图</small></button>',
+    '      <button class="xw-export-card" type="button" data-export="film-landscape"><span class="xw-export-card__mark">D</span><b>星动短片 · 横版</b><small data-film-meta>全部回忆逐张入镜 · 1080p · 带配乐</small></button>',
+    '      <button class="xw-export-card" type="button" data-export="film-portrait"><span class="xw-export-card__mark">E</span><b>星动短片 · 竖版</b><small data-film-meta>全部回忆逐张入镜 · 1080p · 带配乐</small></button>',
     '      <button class="xw-export-card xw-export-card--gift" type="button" data-export="gift-html"><span class="xw-export-card__mark">✦</span><b>HTML · 回忆礼物页</b><small>单个离线文件 · 只读回忆与手势 · 保留音乐和场景偏好</small></button>',
     '    </div>',
     '    <div class="xw-export-progress" id="exportProgress" hidden><div class="xw-export-bar"><i id="exportBar"></i></div><p id="exportStatus" role="status" aria-live="polite"></p></div>',
@@ -3970,17 +3971,71 @@ function withExportView(w, h, fn, { recenter = false } = {}) {
   return { restore };
 }
 
-async function exportPostcard(format) {
+async function exportPostcard(variant = "portrait") {
   await document.fonts?.ready?.catch(() => {});
-  const portrait = format === "portrait";
+  const portrait = variant === "portrait";
+  const galaxyCard = variant === "landscape-galaxy";
   const w = portrait ? 1350 : 2400;
   const h = portrait ? 1688 : 1500;
+  // Landscape postcards are composed, not lucky snapshots of wherever the live
+  // orbit happened to be: pin the camera, reset transition flashes and stage the
+  // fireworks/meteors ourselves. The portrait keeps its approved composition.
+  const prevCameraPos = camera.position.clone();
+  const prevTarget = controls.target.clone();
+  const prevZoom = camera.zoom;
+  const prevLastMode = state.lastModeForPulse;
+  const prevScatterPulse = state.scatterPulse;
+  const prevFilmWish = state.filmWish;
+  const prevWishBurstAt = state.wishBurstAt;
+  const prevDim = particleUniforms.uDim.value;
+  if (!portrait) {
+    if (galaxyCard) {
+      camera.position.set(0, 2.3, 25.2);
+      controls.target.set(0, 0.65, 0);
+      camera.zoom = 1;
+    } else {
+      camera.position.set(0, 2.0, 22.1);
+      controls.target.set(0, 0.95, 0);
+      camera.zoom = 1;
+    }
+    camera.updateProjectionMatrix();
+    camera.lookAt(controls.target);
+  }
   const view = withExportView(w, h, {}, { recenter: portrait });
   try {
-    // Postcards always show the tree at its most recognisable.
-    state.mode = "tree";
-    state.mix = 0;
-    renderFrame(0, true);
+    state.filmWish = 0;
+    state.wishBurstAt = 0;
+    state.scatterPulse = 0;
+    if (particleUniforms.uFlash) particleUniforms.uFlash.value = 0;
+    particleUniforms.uDim.value = 1;
+    for (const p of photos) { p.focus = 0; p.hover = 0; }
+    if (portrait) {
+      // The approved portrait postcard: tree-state snapshot, same composition as before.
+      state.mode = "tree";
+      state.mix = 0;
+      state.lastModeForPulse = "tree";
+      renderFrame(0, true);
+    } else if (!galaxyCard) {
+      state.mode = "tree";
+      state.mix = 0;
+      state.lastModeForPulse = "tree";
+      skyFireworks?.reset?.();
+      skyFireworks?.launchPreview?.(0.80, 0.25, { style: "willow", age: 1.62, power: 1.0 });
+      skyFireworks?.launchPreview?.(0.17, 0.24, { style: "chrysanthemum", age: 1.5, power: 0.86 });
+      meteorField?.reset?.();
+      // Two authored meteors: a bright gold streak crossing the upper-left sky
+      // and a quieter violet one in the upper-right, kept clear of the bursts.
+      meteorField?.spawnPreview?.({ x0: -0.72, y0: 0.72, dx: 0.86, dy: -0.2, tau: 0.2, life: 1.75, age: 0.92, tier: 2, depth: 35, sigma: 0.0068, flareK: 8.0, intensity: 1.3, color: 1, flareGain: 0.9, roll: 0.05, phase: 0.4 });
+      meteorField?.spawnPreview?.({ x0: 0.82, y0: 0.84, dx: -0.6, dy: -0.14, tau: 0.24, life: 1.6, age: 0.72, tier: 1, depth: 40, sigma: 0.0048, flareK: 7.2, intensity: 1.05, color: 2, flareGain: 0.85, roll: -0.08, phase: 1.2 });
+      renderFrame(0, true);
+    } else {
+      state.mode = "galaxy";
+      state.mix = 1;
+      state.lastModeForPulse = "galaxy";
+      skyFireworks?.reset?.();
+      meteorField?.reset?.();
+      renderFrame(0, true);
+    }
     const out = document.createElement("canvas");
     out.width = w;
     out.height = h;
@@ -3993,9 +4048,32 @@ async function exportPostcard(format) {
     g.lineWidth = portrait ? 1.5 : 2;
     g.strokeRect(Math.round(w * 0.026), Math.round(w * 0.026), w - Math.round(w * 0.052), h - Math.round(w * 0.052));
     const blob = await canvasToBlob(out, "image/png");
-    return { blob, width: w, height: h, filename: makeFilename(portrait ? "星愿来信-明信片-竖版" : "星愿来信-明信片-横版", "png") };
+    const filename = portrait
+      ? makeFilename("星愿来信-明信片-竖版", "png")
+      : galaxyCard
+        ? makeFilename("星愿来信-明信片-横版-星河", "png")
+        : makeFilename("星愿来信-明信片-横版-圣诞树", "png");
+    return { blob, width: w, height: h, filename, variant };
   } finally {
+    try {
+      skyFireworks?.reset?.();
+      meteorField?.reset?.();
+    } catch { /* transient preview pools are disposable */ }
     view.restore();
+    if (!portrait) {
+      camera.position.copy(prevCameraPos);
+      controls.target.copy(prevTarget);
+      camera.zoom = prevZoom;
+      camera.updateProjectionMatrix();
+      camera.lookAt(controls.target);
+    }
+    state.lastModeForPulse = prevLastMode;
+    state.scatterPulse = prevScatterPulse;
+    state.filmWish = prevFilmWish;
+    state.wishBurstAt = prevWishBurstAt;
+    particleUniforms.uDim.value = prevDim;
+    if (particleUniforms.uFlash) particleUniforms.uFlash.value = prevScatterPulse;
+    for (const p of photos) { p.focus = 0; p.hover = 0; }
     renderFrame(0, true);
   }
 }
@@ -4056,7 +4134,7 @@ async function collectGiftPayload(onProgress = null) {
   }
   return {
     schema: "starlit-gift/1",
-    appVersion: "1.7.0",
+    appVersion: "1.8.0",
     createdAt: new Date().toISOString(),
     lang: getLang() === "en" ? "en" : "zh",
     copy: currentCopy(),
@@ -4205,8 +4283,9 @@ async function handleExportChoice(choice) {
     } else if (isFilm) {
       await exportFilm(portrait ? "portrait" : "landscape");
     } else {
+      const variant = choice === "postcard-landscape-galaxy" ? "landscape-galaxy" : choice === "postcard-landscape-tree" ? "landscape-tree" : "portrait";
       setExportStatus("正在铺开信纸 · 绘制高清明信片…", 20);
-      const res = await exportPostcard(portrait ? "portrait" : "landscape");
+      const res = await exportPostcard(variant);
       setExportStatus("", null);
       downloadBlob(res.blob, res.filename);
       showExportPreview("image", res.blob);
@@ -4223,74 +4302,108 @@ async function handleExportChoice(choice) {
 function applyFilmTimeline(elapsed) {
   const f = filmSequence;
   if (!f) return;
-  // The original ten-second choreography runs on its own clock. During the
-  // photo parade it stays just before the galaxy beat, holding the tree calmly
-  // behind the foreground memories; afterwards the legacy clock resumes.
-  const t = filmClock(f.schedule, elapsed);
-  if (t < 2.35) {
+  const schedule = f.schedule;
+  const beat = filmBeatAt(schedule, elapsed);
+  if (beat === "entrance") {
+    // The actual star-altar → fir entrance plays here; controls stay still.
     state.mode = "tree";
     controls.autoRotateSpeed = 0.48;
     state.filmWish = 0;
-  } else if (t < 5.95) {
+  } else if (beat === "galaxy") {
     state.mode = "galaxy";
     controls.autoRotateSpeed = 0.28;
     state.filmWish = 0;
-  } else if (t < 7.65) {
+    if (!f.sfxMorph) { f.sfxMorph = true; music.playSfx?.("morph"); }
+  } else if (beat === "return") {
     state.mode = "tree";
     controls.autoRotateSpeed = 0.46;
-    state.filmWish = smoothstep((t - 6.9) / 0.65);
-  } else {
+    const rampStart = schedule.wishStart - Math.min(0.55, schedule.wishDuration * 0.55);
+    state.filmWish = smoothstep(clamp((elapsed - rampStart) / Math.max(0.05, schedule.wishStart - rampStart), 0, 1));
+    if (!f.sfxBack && elapsed >= schedule.returnStart + 0.4) { f.sfxBack = true; music.playSfx?.("wish"); }
+  } else if (beat === "wish") {
     state.mode = "tree";
     controls.autoRotateSpeed = 0.48;
-    state.filmWish = 0.36 + Math.sin((t - 7.65) * 2.2) * 0.22;
+    state.filmWish = 0.36 + Math.sin((elapsed - schedule.wishStart) * 2.2) * 0.22;
+  } else if (beat === "finale" || beat === "ended") {
+    // Final camera move: slowly scatter/turn into the full galaxy page while the
+    // finale title rises; no wish/return beat is shown after this point.
+    state.mode = "galaxy";
+    controls.autoRotateSpeed = 0.30;
+    state.filmWish = 0;
+    if (!f.sfxFinaleMorph) { f.sfxFinaleMorph = true; music.playSfx?.("morph"); }
+  } else {
+    // Showcase: the tree holds calmly behind each memory card.
+    state.mode = "tree";
+    controls.autoRotateSpeed = 0.48;
+    state.filmWish = 0;
   }
-  if (t > 2.5 && !f.sfxMorph) { f.sfxMorph = true; music.playSfx?.("morph"); }
-  if (t > 6.35 && !f.sfxBack) { f.sfxBack = true; music.playSfx?.("wish"); }
 }
 function drawFilmFrame(elapsed) {
   const f = filmSequence;
   if (!f) return;
   const { ctx, canvas: target, w, h, portrait } = f;
+  const schedule = f.schedule;
+  const beat = filmBeatAt(schedule, elapsed);
+  const copy = currentCopy();
   ctx.drawImage(renderer.domElement, 0, 0, w, h);
-  drawOverlayBrand(ctx, w, h, portrait);
-  const t = filmClock(f.schedule, elapsed);
-  if (isShowcaseTime(f.schedule, elapsed)) {
-    // Each memory takes a bow in front of the still-lit tree. The module paints
-    // the veil, warm paper card, caption, chapter title and x / y counter.
-    let anchor;
-    const index = showcasePhotoIndex(f.schedule, elapsed);
-    const sourcePhoto = f.photos[index];
-    if (sourcePhoto?.mesh) {
-      tmpV.setFromMatrixPosition(sourcePhoto.mesh.matrixWorld).project(camera);
-      if (Number.isFinite(tmpV.x) && Number.isFinite(tmpV.y) && tmpV.z < 1) {
-        anchor = { x: (tmpV.x * 0.5 + 0.5) * w, y: (-tmpV.y * 0.5 + 0.5) * h };
+  if (beat === "finale" || beat === "ended") {
+    // Closing shot: only galaxy + orbiting photos + the big title. No toolbar,
+    // brand, subtitle, wish line or chapter labels.
+    const progress = smoothstep(clamp((elapsed - schedule.finaleStart) / 1.15, 0, 1));
+    drawFilmFinaleTitle(ctx, { w, h, portrait, title: copy.title || "Merry Christmas", progress });
+  } else {
+    // During the entrance the typography waits until the tree has woken, just
+    // like the live first-visit film; it is already present for the later beats.
+    const overlayIn = beat === "entrance" ? smoothstep(clamp((elapsed - 6.75) / 1.05, 0, 1)) : 1;
+    if (overlayIn > 0.002) {
+      ctx.save();
+      ctx.globalAlpha = overlayIn;
+      drawOverlayBrand(ctx, w, h, portrait);
+      ctx.restore();
+    }
+    if (isShowcaseTime(schedule, elapsed)) {
+      // Each memory takes a bow in front of the still-lit tree. The module paints
+      // the veil, warm paper card, caption, chapter title and x / y counter.
+      let anchor;
+      const index = showcasePhotoIndex(schedule, elapsed);
+      const sourcePhoto = f.photos[index];
+      if (sourcePhoto?.mesh) {
+        tmpV.setFromMatrixPosition(sourcePhoto.mesh.matrixWorld).project(camera);
+        if (Number.isFinite(tmpV.x) && Number.isFinite(tmpV.y) && tmpV.z < 1) {
+          anchor = { x: (tmpV.x * 0.5 + 0.5) * w, y: (-tmpV.y * 0.5 + 0.5) * h };
+        }
+      }
+      drawPhotoShowcase(ctx, { elapsed, schedule, photos: f.photos, w, h, portrait, anchor, reduced: false });
+    } else if (overlayIn > 0.002) {
+      const showWish = schedule.hasWish && (beat === "return" || beat === "wish");
+      const fadeWish = showWish ? smoothstep(clamp((elapsed - (schedule.wishStart - 0.35)) / 0.7, 0, 1)) : 0;
+      ctx.save();
+      ctx.globalAlpha = overlayIn;
+      drawCoverTypography(ctx, w, h, { portrait, fadeWish });
+      ctx.restore();
+      // quiet chapter line; a film, not a screen recording. The finale has none.
+      const withPhotos = schedule.count > 0;
+      const galaxyChapter = `${withPhotos ? "III" : "II"}.  散作星河`;
+      const wishChapter = `${withPhotos ? "IV" : "III"}.  把愿望挂上星梢`;
+      let chapter = "";
+      if (beat === "entrance") chapter = "I.  雪落成树";
+      else if (beat === "galaxy") chapter = galaxyChapter;
+      else if ((beat === "return" || beat === "wish") && schedule.hasWish) chapter = wishChapter;
+      if (chapter) {
+        ctx.save();
+        ctx.globalAlpha = overlayIn;
+        ctx.textAlign = portrait ? "center" : "right";
+        ctx.fillStyle = "rgba(237,236,231,0.45)";
+        ctx.font = `500 ${Math.round(Math.min(w, h) * 0.0165)}px "Cormorant Garamond", Georgia, serif`;
+        ctx.letterSpacing = "0.13em";
+        ctx.fillText(chapter, portrait ? w / 2 : w - w * 0.057, portrait ? h * 0.055 : h - Math.min(w, h) * 0.046);
+        ctx.letterSpacing = "0px";
+        ctx.restore();
       }
     }
-    drawPhotoShowcase(ctx, { elapsed, schedule: f.schedule, photos: f.photos, w, h, portrait, anchor, reduced: false });
-  } else {
-    const fadeIn = smoothstep(t / 0.85);
-    ctx.save();
-    ctx.globalAlpha = fadeIn;
-    drawCoverTypography(ctx, w, h, { portrait, fadeWish: smoothstep((t - 7.15) / 0.9) });
-    ctx.restore();
-    // quiet chapter line at the top-right; it is a film, not a screen recording.
-    ctx.save();
-    ctx.textAlign = portrait ? "center" : "right";
-    ctx.fillStyle = "rgba(237,236,231,0.45)";
-    ctx.font = `500 ${Math.round(Math.min(w, h) * 0.0165)}px "Cormorant Garamond", Georgia, serif`;
-    ctx.letterSpacing = "0.13em";
-    const offset = f.schedule.count > 0 ? 1 : 0;
-    const galaxyChapter = `${offset ? "III" : "II"}.  散作星河`;
-    const wishChapter = `${offset ? "IV" : "III"}.  把愿望挂上星梢`;
-    const chapter = t < 2.55 ? "I.  雪落成树" : t < 6.2 ? galaxyChapter : wishChapter;
-    // Landscape: keep the chapter in the bottom editorial band so it never
-    // collides with the date line at the top-right. Portrait has room above.
-    ctx.fillText(chapter, portrait ? w / 2 : w - w * 0.057, portrait ? h * 0.055 : h - Math.min(w, h) * 0.046);
-    ctx.letterSpacing = "0px";
-    ctx.restore();
   }
   // a gorgeous, unhurried fade from and to the midnight backdrop
-  const fadeOut = 1 - smoothstep((elapsed - (f.schedule.totalDuration - 0.7)) / 0.7);
+  const fadeOut = 1 - smoothstep((elapsed - (schedule.totalDuration - 0.7)) / 0.7);
   if (fadeOut < 1) {
     ctx.fillStyle = `rgba(4,7,18,${(1 - fadeOut) * 0.9})`;
     ctx.fillRect(0, 0, w, h);
@@ -4310,7 +4423,7 @@ function setupFilmProgressModal(schedule = createFilmSchedule(0)) {
     '  <div class="xw-film-stars" aria-hidden="true"><i></i><i></i><i></i></div>',
     '  <p class="xw-kicker">MAKING A LITTLE STARFILM</p>',
     '  <h2>正在让星光流动</h2>',
-    `  <p id="filmStatus">第 1 / ${totalSec} 秒 · 聚成一棵圣诞树</p>`,
+    `  <p id="filmStatus">第 1 / ${totalSec} 秒 · 星坛亮起，圣诞树正在醒来</p>`,
     '  <div class="xw-export-bar"><i id="filmBar"></i></div>',
     `  <small>请保持这个页面在前台，大约需要 ${totalSec} 秒。${schedule.count} 张回忆会逐张飞到眼前，短片会包含原创配乐。</small>`,
     '</div>',
@@ -4322,13 +4435,20 @@ function updateFilmProgress(elapsed) {
   const schedule = filmSequence?.schedule || createFilmSchedule(0);
   const totalSec = Math.ceil(schedule.totalDuration);
   const beat = filmBeatAt(schedule, elapsed);
-  let text = "雪光聚成一棵树";
+  if (state.film) {
+    state.film.beat = beat;
+    state.film.elapsed = elapsed;
+    state.film.phaseStart = schedule.phases?.find((phase) => phase.id === beat)?.start ?? 0;
+    state.film.photoIndex = beat === "showcase" ? showcasePhotoIndex(schedule, elapsed) : -1;
+  }
+  let text = "星坛亮起，圣诞树正在醒来";
   if (beat === "showcase") {
     const index = showcasePhotoIndex(schedule, elapsed);
     text = `第 ${index + 1} / ${schedule.count} 张回忆 · 翻到眼前`;
   } else if (beat === "galaxy") text = "把整棵树散成星河";
   else if (beat === "return") text = "让星光慢慢回到枝头";
-  else if (beat === "wish" || beat === "ended") text = "把愿望挂上星梢";
+  else if (beat === "wish") text = schedule.hasWish ? "把愿望挂上星梢" : "树顶的星光亮起";
+  else if (beat === "finale" || beat === "ended") text = "星河终章，留住这一夜";
   setText($("filmStatus"), `第 ${Math.min(totalSec, Math.floor(elapsed) + 1)} / ${totalSec} 秒 · ${text}`);
   const bar = $("filmBar");
   if (bar) bar.style.width = `${clamp(elapsed / schedule.totalDuration, 0, 1) * 100}%`;
@@ -4343,15 +4463,30 @@ async function exportFilm(orientation = "landscape") {
   const w = portrait ? 1080 : 1920;
   const h = portrait ? 1920 : 1080;
   const filmPhotos = photos.slice(0, MAX_PHOTOS);
-  const schedule = createFilmSchedule(filmPhotos.length);
+  const hasWish = !!latestUserWish();
+  const schedule = createFilmSchedule(filmPhotos.length, { hasWish });
   const prevMode = state.mode;
   const prevMix = state.mix;
   const prevAuto = state.autoRotate;
+  const prevCameraPos = camera.position.clone();
+  const prevTarget = controls.target.clone();
+  const prevZoom = camera.zoom;
+  const prevLastMode = state.lastModeForPulse;
+  const prevScatterPulse = state.scatterPulse;
+  const prevFilmWish = state.filmWish;
+  const prevWishBurstAt = state.wishBurstAt;
+  const prevDim = particleUniforms.uDim.value;
   const savedGalRad = portrait ? photos.map((p) => p.galRad) : null;
   const canvasOut = document.createElement("canvas");
   canvasOut.width = w;
   canvasOut.height = h;
   const ctx = canvasOut.getContext("2d");
+  // Deterministic cinematic start pose for both film orientations; restored on exit.
+  camera.position.set(0, 2.3, 26.4);
+  controls.target.set(0, 0.6, 0);
+  camera.zoom = 1;
+  camera.updateProjectionMatrix();
+  camera.lookAt(controls.target);
   const view = withExportView(w, h, {}, { recenter: portrait });
   if (portrait) {
     // A narrower stage for vertical film: keep every memory card inside the frame.
@@ -4359,7 +4494,15 @@ async function exportFilm(orientation = "landscape") {
   }
   state.mode = "tree";
   state.mix = 0;
-  state.film = { active: true, orientation, w, h, photoCount: filmPhotos.length, duration: schedule.totalDuration };
+  state.lastModeForPulse = "tree";
+  state.scatterPulse = 0;
+  state.filmWish = 0;
+  state.wishBurstAt = 0;
+  if (particleUniforms.uFlash) particleUniforms.uFlash.value = 0;
+  particleUniforms.uDim.value = 1;
+  for (const p of photos) { p.focus = 0; p.hover = 0; }
+  try { skyFireworks?.reset?.(); meteorField?.reset?.(); } catch { /* fresh film pools */ }
+  state.film = { active: true, orientation, w, h, photoCount: filmPhotos.length, duration: schedule.totalDuration, hasWish, schedule };
   controls.autoRotate = true;
   controls.enabled = false;
   const progressModal = setupFilmProgressModal(schedule);
@@ -4392,6 +4535,18 @@ async function exportFilm(orientation = "landscape") {
       }
       if (savedGalRad) photos.forEach((p, i) => { p.galRad = savedGalRad[i]; });
       view.restore();
+      camera.position.copy(prevCameraPos);
+      controls.target.copy(prevTarget);
+      camera.zoom = prevZoom;
+      camera.updateProjectionMatrix();
+      camera.lookAt(controls.target);
+      state.lastModeForPulse = prevLastMode;
+      state.scatterPulse = prevScatterPulse;
+      state.filmWish = prevFilmWish;
+      state.wishBurstAt = prevWishBurstAt;
+      particleUniforms.uDim.value = prevDim;
+      if (particleUniforms.uFlash) particleUniforms.uFlash.value = prevScatterPulse;
+      for (const p of photos) { p.focus = 0; p.hover = 0; }
       state.mode = prevMode;
       state.mix = prevMix;
       state.autoRotate = prevAuto;
@@ -4468,6 +4623,7 @@ async function exportFilm(orientation = "landscape") {
           photos: filmPhotos,
           sfxMorph: false,
           sfxBack: false,
+          sfxFinaleMorph: false,
         };
         recorder.start(200);
         state.film.hook = () => {
@@ -4622,14 +4778,14 @@ function openPostcardDialog() {
     b.title = filmSupported ? "" : "当前浏览器不支持录制，请用最新版 Chrome / Edge";
   });
   const filmCount = Math.min(photos.length, MAX_PHOTOS);
-  const filmTotal = durationForPhotoCount(filmCount);
-  const filmMeta = `${filmCount} 张回忆逐张入镜 · 约 ${filmSeconds(filmTotal)} 秒 · 1080p · 带配乐`;
+  const filmTotal = durationForPhotoCount(filmCount, { hasWish: !!latestUserWish() });
+  const filmMeta = `${filmCount} 张回忆逐张入镜 · 含星坛入场 · 约 ${filmSeconds(filmTotal)} 秒 · 1080p`;
   document.querySelectorAll("#exportModal [data-film-meta]").forEach((el) => { el.textContent = filmMeta; });
   const foot = modal?.querySelector(".xw-export-foot");
   if (foot) foot.textContent = filmSupported
     ? `高清明信片、${filmCount} 张回忆短片与离线 HTML 都在本机生成；短片录制约需 ${filmSeconds(filmTotal)} 秒，请保持页面在前台。`
     : "高清明信片与离线 HTML 可用；星动短片需要 Chrome / Edge 的录制能力，当前浏览器暂不支持。";
-  openOverlay(modal, '[data-export="postcard-landscape"]');
+  openOverlay(modal, '[data-export="postcard-landscape-tree"]');
 }
 function openWishDialog() {
   if (giftMode) {
@@ -4811,23 +4967,40 @@ function renderFrame(dt, force = false) {
   const time = (elapsedTime += dt);
 
   // ── First-visit film: frost comet → sigil → spiral → fir wakes → UI ──
-  const introMandated = state.forceIntro || params.has("intro");
-  const introBlocked = state.exporting || prefersReduced() || params.has("skipintro") || params.has("clean") || (!introMandated && sessionStorage.getItem("xw-intro-seen") === "1");
-  if (introBlocked) {
-    state.intro = 1;
-    if (!state.exporting) state.forceIntro = false;
-  } else if (state.intro < 1) {
-    state.intro = clamp(state.intro + dt / state.introDuration, 0, 1);
-  }
-  state.introElapsed = state.exporting ? state.introDuration : state.intro * state.introDuration;
-  if (state.intro >= 1 && !state.exporting) {
-    state.forceIntro = false;
-    if (!state.introSeenMarked) {
-      state.introSeenMarked = true;
-      try { sessionStorage.setItem("xw-intro-seen", "1"); } catch { /* private mode */ }
+  // The recorded film reuses that same entrance as its 8.4s opening (it is part
+  // of the film's composed timeline, not a live first-visit state); postcards
+  // and the film after the entrance still force the completed scene.
+  const filmNow = state.film?.active && filmSequence ? Math.max(0, (performance.now() - filmSequence.start) / 1000) : null;
+  const filmIntroLive = filmNow !== null && filmNow < state.introDuration - 0.001;
+  let introLive;
+  if (filmNow !== null) {
+    if (filmIntroLive) {
+      state.intro = clamp(filmNow / state.introDuration, 0, 1);
+      state.introElapsed = Math.min(filmNow, state.introDuration);
+    } else {
+      state.intro = 1;
+      state.introElapsed = state.introDuration;
     }
+    introLive = filmIntroLive;
+  } else {
+    const introMandated = state.forceIntro || params.has("intro");
+    const introBlocked = state.exporting || prefersReduced() || params.has("skipintro") || params.has("clean") || (!introMandated && sessionStorage.getItem("xw-intro-seen") === "1");
+    if (introBlocked) {
+      state.intro = 1;
+      if (!state.exporting) state.forceIntro = false;
+    } else if (state.intro < 1) {
+      state.intro = clamp(state.intro + dt / state.introDuration, 0, 1);
+    }
+    state.introElapsed = state.exporting ? state.introDuration : state.intro * state.introDuration;
+    if (state.intro >= 1 && !state.exporting) {
+      state.forceIntro = false;
+      if (!state.introSeenMarked) {
+        state.introSeenMarked = true;
+        try { sessionStorage.setItem("xw-intro-seen", "1"); } catch { /* private mode */ }
+      }
+    }
+    introLive = !state.exporting && state.intro < 0.999999;
   }
-  const introLive = !state.exporting && state.intro < 0.999999;
   const ie = state.introElapsed;
   const treeGrow = introLive ? smoothstep(clamp((ie - INTRO_TIMELINE.treeStart) / (INTRO_TIMELINE.treeEnd - INTRO_TIMELINE.treeStart), 0, 1)) : 1;
   const crownReveal = introLive ? smoothstep(clamp((ie - INTRO_TIMELINE.crownStart) / (INTRO_TIMELINE.crownEnd - INTRO_TIMELINE.crownStart), 0, 1)) : 1;
@@ -4945,27 +5118,27 @@ function renderFrame(dt, force = false) {
   keyLight.intensity = 1.7 + state.beat * 0.25;
 
   if (ornamentKit) {
-    const ornamentIntro = state.exporting ? 1 : clamp((state.introElapsed - 5.25) / 2.1, 0, 1);
+    const ornamentIntro = introLive ? clamp((ie - 5.25) / 2.1, 0, 1) : 1;
     ornamentKit.update({ time, beat: state.beat, mix: state.mix, intro: ornamentIntro });
   }
   // Background shooting stars: sparse while the tree rests, richer while the galaxy glows.
-  if (meteorField) meteorField.update(dt, time, { galaxy: m, enabled: !introLive && !prefersReduced() });
+  if (meteorField) meteorField.update(dt, time, { galaxy: m, enabled: !introLive && (!prefersReduced() || !!state.exporting) });
   // First-visit effects (comet, frost sigil, spiral ribbon, crown flash).
   if (entranceFx) entranceFx.update(introLive ? ie : 999);
   // ── v1.2 life around the tree: painted valley aurora, wildlife/cabins,
   // the permanent silk ribbon, fireworks and star-snow emblems.
   const sceneDim = particleUniforms.uDim.value;
-  const reducedNow = prefersReduced();
+  const reducedNow = prefersReduced() && !(state.film?.active);
   starAltar?.update(introLive ? ie : ENTRANCE.duration, time, {
     steady: !introLive,
     mix: state.mix,
     dim: sceneDim,
     reduced: reducedNow,
-    exporting: state.exporting,
+    exporting: state.exporting && !introLive,
   });
   auroraOverlay?.update(time, { galaxy: m, dim: sceneDim, reduced: reducedNow });
   winterFauna?.update(dt, time, { galaxy: state.mix, intro: state.intro, dim: sceneDim, reduced: reducedNow });
-  const ribbonIntro = state.exporting ? 1 : clamp((ie - 5.75) / 2.0, 0, 1);
+  const ribbonIntro = introLive ? clamp((ie - 5.75) / 2.0, 0, 1) : 1;
   giftRibbon?.update(time, { intro: ribbonIntro, mix: state.mix, beat: state.beat, dim: sceneDim });
   const fireworksOn = (!introLive || ie >= 6.35) && !state.focused;
   skyFireworks?.update(dt, time, { tree: 1 - m, galaxy: m, enabled: fireworksOn, reduced: reducedNow, dim: sceneDim });
@@ -4976,13 +5149,13 @@ function renderFrame(dt, force = false) {
   updateWishField(time);
   updateStardust(dt, time);
   if (state.film?.hook) state.film.hook();
-  syncIntroUi(introLive, ie);
+  if (!state.film?.active) syncIntroUi(introLive, ie);
 
   // Orbit controls: pause while the intro plays, looking at a memory, or steering by hand.
   const handSteering = performance.now() - state.lastHandAt < 2400;
   if (!state.exporting || state.film?.active) {
     if (state.film?.active) {
-      controls.autoRotate = true;
+      controls.autoRotate = !introLive;
       controls.enabled = false;
       controls.update(dt);
     } else if (introLive) {
