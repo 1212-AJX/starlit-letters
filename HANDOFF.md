@@ -14,12 +14,12 @@
 | 线上 | <https://1212-ajx.github.io/starlit-letters/>（GitHub Pages） |
 | 版本 | **1.8.1**：`package.json`/`package-lock.json`、`js/app.js` `appVersion`、`js/gift-export.js` `GIFT_APP_VERSION`、`scripts/build-gift-runtime.mjs` stub、`tests/gift-export.test.mjs` 断言 |
 | 最终产品提交 | **`f14d4c9`** `feat(v1.8.1): tilt the final scatter into a top-down galaxy and cap photos at 16`（`f14d4c9b714534e07efdef000bab8b09e96dba70`） |
-| 验收文档提交 | 本次 v1.8.1 docs 提交（含 README/DESIGN/QA/HANDOFF/qa-report/v181-* 媒体）；若其后有交接小提交，只改 HANDOFF |
+| 验收文档提交 | **`7192700`** `docs(v1.8.1): record top-down finale, 16-photo cap and QA`（含 README/DESIGN/QA/HANDOFF/qa-report/v181-* 媒体）；随后仅一次交接小提交（记录部署证据，只改 HANDOFF） |
 | 最终测试 | `npm run check` 25模块通过；`npm run check:gift` 通过；**Node 341/341**；真实 Chrome 本机 **120/120**、公网 **120/120**；六类 error 全空、第三方请求0 |
 | 性能 | 最终完整 QA headless rAF：本机 **216.1 fps**、公网 **220.2 fps**（RTX4060 Laptop ANGLE D3D11；参考值，不保证前台）。未重跑独立分档 perf |
 | Bundle | `js/gift-runtime.bundle.js` **1,630,877 B**，**37模块**，external/dynamic import 0，SHA256 `342c6af8fa0118be319618c1e0c554be212a99efcef89975ae60eb62f5b91fd5`；公网下载等字节相等；由 `scripts/build-gift-runtime.mjs` 生成，不要手改 |
 | 最终报告 | [docs/qa-report.json](docs/qa-report.json) 为公网原件：generatedAt `2026-12-23T18:51:13.558Z` UTC，120/120，0 errors，SHA256 `f492c8ab8f40a0c3b8bf863efeb52eb6c97da320408cec23b2970a7bc45f6fe6`（与 artifacts 同） |
-| 发布证据 | Pages workflow run **51410684499** 对 `f14d4c9…` `completed/success`；公网 `package.json` 确认1.8.1后再跑公网QA；公网 bundle 同上；公网 `js/film-showcase.js` 69,596 B、`js/film-finale.js` 11,368 B、`js/app.js` 227,093 B、`js/i18n.js` 6,647 B HTTP200；本机4173空闲 |
+| 发布证据 | Pages workflow run **51410684499** 对 `f14d4c9…` `completed/success`；文档提交 `7192700` 的 run **51412204274** 也 `completed/success`；公网 `docs/qa-report.json` 与仓内深比较一致（SHA `f492c8ab…`）、公网 HANDOFF 字节一致；公网 `package.json` 确认1.8.1后再跑公网QA；公网 bundle 同上；公网 `js/film-showcase.js` 69,596 B、`js/film-finale.js` 11,368 B、`js/app.js` 227,093 B、`js/i18n.js` 6,647 B HTTP200；本机4173空闲 |
 | 工作树/协作者 | 交接写入前 docs 之外干净；无本地服务/浏览器残留；所有旧子智能体与本轮协作者（`film-finish-v181`、`qa-finish-v181`、`film-counts-v181`、`review-v181`）均 inactive，未再联系；无关闭 API，不调用即不耗 token。`threejs` 技能组交付前 off，状态 enabled=[] |
 
 ## 2. 用户偏好与不能忘的约束
