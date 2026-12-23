@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-22T17:52:17.234Z",
+  "generatedAt": "2026-12-23T14:15:25.162Z",
   "url": "https://1212-ajx.github.io/starlit-letters",
   "chrome": "installed Chrome (Playwright Core)",
-  "fps": 218.4,
+  "fps": 220.8,
   "results": [
     {
       "name": "10 original demo memories are mounted",
@@ -37,7 +37,7 @@
     {
       "name": "the quiet v1.3 star altar persists around the roots with all four particle layers awake",
       "ok": true,
-      "detail": "{\"quality\":\"high\",\"elapsed\":8.4,\"time\":0.6875,\"steady\":true,\"live\":false,\"reduced\":false,\"exporting\":false,\"mix\":0,\"dim\":1,\"fade\":1,\"presence\":1,\"visible\":true,\"counts\":{\"bands\":10496,\"filigree\":1920,\"sparks\":384,\"total\":12800},\"gain\":0.92,\"settleU\":1,\"liveU\":0,\"rippleU\":0}"
+      "detail": "{\"quality\":\"high\",\"elapsed\":8.4,\"time\":0.6576000000238422,\"steady\":true,\"live\":false,\"reduced\":false,\"exporting\":false,\"mix\":0,\"dim\":1,\"fade\":1,\"presence\":1,\"visible\":true,\"counts\":{\"bands\":10496,\"filigree\":1920,\"sparks\":384,\"total\":12800},\"gain\":0.92,\"settleU\":1,\"liveU\":0,\"rippleU\":0}"
     },
     {
       "name": "the standalone lantern layer is fully absent from the live scene",
@@ -62,7 +62,7 @@
     {
       "name": "high-quality render loop is fluid on this Chrome",
       "ok": true,
-      "detail": "218.4 fps, ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      "detail": "220.8 fps, ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
     },
     {
       "name": "clicking open night sky sets off one firework by hand",
@@ -72,12 +72,12 @@
     {
       "name": "tapping a stardust spirit melts its colour into the fir",
       "ok": true,
-      "detail": "{\"count\":1,\"id\":\"rose\",\"strength\":0.4272299999892714,\"uniform\":0.42723000049591064,\"saved\":[{\"id\":\"rose\",\"y\":0.48}],\"resetText\":\"恢复原本星光 · 1/8\"}"
+      "detail": "{\"count\":1,\"id\":\"rose\",\"strength\":0.427320000064373,\"uniform\":0.4273200035095215,\"saved\":[{\"id\":\"rose\",\"y\":0.48}],\"resetText\":\"恢复原本星光 · 1/8\"}"
     },
     {
       "name": "dragging a spirit into the branches adds a second, position-precise colour layer",
       "ok": true,
-      "detail": "{\"dropTarget\":{\"x\":720,\"y\":340,\"u\":0.6783246673086364},\"dragged\":{\"count\":2,\"lastId\":\"mist\",\"lastY\":0.6783246673086364,\"strength\":0.6335099999785423,\"strength2\":0.6335099935531616,\"ghostHidden\":true,\"saved\":[{\"id\":\"rose\",\"y\":0.48},{\"id\":\"mist\",\"y\":0.678}],\"pointer\":false}}"
+      "detail": "{\"dropTarget\":{\"x\":720,\"y\":340,\"u\":0.6783246673086338},\"dragged\":{\"count\":2,\"lastId\":\"mist\",\"lastY\":0.6783246673086338,\"strength\":0.6410700000643736,\"strength2\":0.6410700082778931,\"ghostHidden\":true,\"saved\":[{\"id\":\"rose\",\"y\":0.48},{\"id\":\"mist\",\"y\":0.678}],\"pointer\":false}}"
     },
     {
       "name": "restoring the original starlight clears every colour layer and its saved record",
@@ -97,7 +97,7 @@
     {
       "name": "scatter dresses every photo in a gold memory-bubble halo and swaps ornaments for stardust",
       "ok": true,
-      "detail": "{\"halo\":true,\"haloOpacity\":0.8550189577615206,\"haloCount\":10,\"ornamentVisible\":false,\"altarVisible\":false,\"faunaVisible\":false,\"activeMeteors\":1}"
+      "detail": "{\"halo\":true,\"haloOpacity\":0.861132709463017,\"haloCount\":10,\"ornamentVisible\":false,\"altarVisible\":false,\"faunaVisible\":false,\"activeMeteors\":1}"
     },
     {
       "name": "scattering erases the altar and gilded deer cleanly with the valley",
@@ -142,7 +142,7 @@
     {
       "name": "pinching a photo lifts it up close (>2× its tree size) with the photo dock open",
       "ok": true,
-      "detail": "{\"caption\":\"松间一盏灯\",\"focus\":0.971,\"multiplier\":2.68,\"focused\":true,\"photoOpen\":true,\"dockVisible\":true,\"dockCaption\":\"松间一盏灯\",\"pinchActive\":true,\"ownedNow\":true,\"claimed\":true,\"opened\":{\"focusedNow\":true,\"pinchActive\":true,\"ownedNow\":true},\"picked\":{\"index\":0,\"caption\":\"松间一盏灯\",\"x\":867.1,\"y\":311.5,\"u\":0.60214,\"v\":0.34608,\"gap\":236.1,\"focus\":0,\"top\":\"scene\",\"topChrome\":false},\"ready\":{\"focused\":true,\"modalOpen\":false,\"panelClosed\":true,\"film\":true,\"notExporting\":true,\"autoRotate\":true,\"hooks\":true},\"newErrors\":[]}"
+      "detail": "{\"caption\":\"松间一盏灯\",\"focus\":0.971,\"multiplier\":2.68,\"focused\":true,\"photoOpen\":true,\"dockVisible\":true,\"dockCaption\":\"松间一盏灯\",\"pinchActive\":true,\"ownedNow\":true,\"claimed\":true,\"opened\":{\"focusedNow\":true,\"pinchActive\":true,\"ownedNow\":true},\"picked\":{\"index\":0,\"caption\":\"松间一盏灯\",\"x\":867,\"y\":311.3,\"u\":0.60211,\"v\":0.34592,\"gap\":235.9,\"focus\":0,\"top\":\"scene\",\"topChrome\":false},\"ready\":{\"focused\":true,\"modalOpen\":false,\"panelClosed\":true,\"film\":true,\"notExporting\":true,\"autoRotate\":true,\"hooks\":true},\"newErrors\":[]}"
     },
     {
       "name": "releasing the pinch settles the photo back onto the tree and ends pinch focus",
@@ -152,7 +152,7 @@
     {
       "name": "a pinch held through a manual close does not re-open until it is released and pinched again",
       "ok": true,
-      "detail": "{\"pinchAgain\":{\"focusedNow\":true,\"pinchActive\":true},\"manualClose\":{\"focusBefore\":0.931,\"activeBefore\":true,\"ownedBefore\":true,\"claimedBefore\":true,\"focusedNull\":true,\"activeAfter\":true},\"heldAgain\":{\"focusedNow\":false,\"pinchActive\":true},\"heldClosed\":{\"focus\":0.015,\"focusedNull\":true,\"pinchActive\":true,\"ownedNow\":true,\"claimed\":true,\"photoOpen\":false,\"dockHidden\":true},\"release2\":{\"focusedNull\":true,\"pinchActive\":false},\"freshPinch\":{\"u\":0.6021,\"v\":0.3414,\"focusedNow\":true,\"pinchActive\":true},\"reopened\":{\"focus\":0.563,\"focusedNow\":true,\"pinchActive\":true},\"final\":{\"focus\":0.078,\"multiplier\":1.03,\"focusedNull\":true,\"pinchActive\":false,\"photoOpen\":false,\"dockHidden\":true,\"handCursorOn\":false,\"modalClosed\":true,\"panelClosed\":true,\"film\":true,\"exporting\":true},\"newErrors\":[]}"
+      "detail": "{\"pinchAgain\":{\"focusedNow\":true,\"pinchActive\":true},\"manualClose\":{\"focusBefore\":0.931,\"activeBefore\":true,\"ownedBefore\":true,\"claimedBefore\":true,\"focusedNull\":true,\"activeAfter\":true},\"heldAgain\":{\"focusedNow\":false,\"pinchActive\":true},\"heldClosed\":{\"focus\":0.014,\"focusedNull\":true,\"pinchActive\":true,\"ownedNow\":true,\"claimed\":true,\"photoOpen\":false,\"dockHidden\":true},\"release2\":{\"focusedNull\":true,\"pinchActive\":false},\"freshPinch\":{\"u\":0.6021,\"v\":0.3414,\"focusedNow\":true,\"pinchActive\":true},\"reopened\":{\"focus\":0.59,\"focusedNow\":true,\"pinchActive\":true},\"final\":{\"focus\":0.079,\"multiplier\":1.03,\"focusedNull\":true,\"pinchActive\":false,\"photoOpen\":false,\"dockHidden\":true,\"handCursorOn\":false,\"modalClosed\":true,\"panelClosed\":true,\"film\":true,\"exporting\":true},\"newErrors\":[]}"
     },
     {
       "name": "holding the OK pinch and sliding the wrist left switches to the next photo, which that same pinch now owns; release returns it",
@@ -195,6 +195,16 @@
       "detail": ""
     },
     {
+      "name": "a fresh upload follows scheme A: empty title, with the file date as both the date and the reset default",
+      "ok": true,
+      "detail": "{\"caption\":\"\",\"date\":\"2026.12.21\",\"defaultDate\":\"2026.12.21\",\"fixtureDate\":\"2026.12.21\"}"
+    },
+    {
+      "name": "the first IndexedDB write persists title, date, reset default and blob as separate fields",
+      "ok": true,
+      "detail": "{\"0\":{\"caption\":\"\",\"date\":\"2026.12.21\",\"defaultDate\":\"2026.12.21\",\"hasBlob\":true,\"hasAdded\":true},\"fixtureDate\":\"2026.12.21\"}"
+    },
+    {
       "name": "the photo panel explains the ten-photo recommendation and the 24-photo export tradeoff",
       "ok": true,
       "detail": "建议选 10 张：短片节奏最舒服；最多 24 张，全部都会展示，照片越多导出越久、文件越大。"
@@ -205,9 +215,89 @@
       "detail": ""
     },
     {
+      "name": "the album date control edits the date independently and keeps the file-date default for restore",
+      "ok": true,
+      "detail": "{\"caption\":\"一起看过的雪\",\"date\":\"2025.01.02\",\"defaultDate\":\"2026.12.21\"}"
+    },
+    {
       "name": "photo, caption and wish survive a reload",
       "ok": true,
-      "detail": "{\"caption\":\"一起看过的雪\",\"demo\":false,\"wishes\":2}"
+      "detail": "{\"caption\":\"一起看过的雪\",\"date\":\"2025.01.02\",\"defaultDate\":\"2026.12.21\",\"demo\":false,\"wishes\":2}"
+    },
+    {
+      "name": "the edited title and date come back as two independent fields after reload",
+      "ok": true,
+      "detail": "{\"caption\":\"一起看过的雪\",\"date\":\"2025.01.02\",\"defaultDate\":\"2026.12.21\",\"demo\":false,\"wishes\":2}"
+    },
+    {
+      "name": "a focused user photo shows its edited title and date with an edit control",
+      "ok": true,
+      "detail": "{\"focused\":true,\"dockHidden\":false,\"editHidden\":false,\"caption\":\"一起看过的雪\",\"placeholder\":false,\"meta\":\"我的回忆 · 2025.01.02\"}"
+    },
+    {
+      "name": "the photo dock's edit control opens a prefilled paper dialog without closing the focused photo",
+      "ok": true,
+      "detail": "{\"focused\":true,\"dockHidden\":false,\"focusedId\":\"photoMetaCaption\",\"captionValue\":\"一起看过的雪\",\"dateValue\":\"2025-01-02\",\"counter\":\"6 / 28\",\"dialog\":{\"left\":480,\"right\":960,\"top\":162,\"bottom\":738},\"overflowX\":false}"
+    },
+    {
+      "name": "an out-of-range non-empty date keeps the dialog open with an inline explanation and saves nothing",
+      "ok": true,
+      "detail": "{\"modalOpen\":true,\"errorHidden\":false,\"errorText\":\"这个日期超出范围了，请选择 0001 到 9999 年之间的日期。\",\"date\":\"2025.01.02\",\"focusedId\":\"photoMetaDate\"}"
+    },
+    {
+      "name": "the title field accepts 28 emoji code points (not 14 UTF-16 units) and clamps the 29th",
+      "ok": true,
+      "detail": "{\"length\":28,\"allEmoji\":true,\"counter\":\"28 / 28\"}"
+    },
+    {
+      "name": "cancelling the note dialog discards the draft and returns to the still-focused photo",
+      "ok": true,
+      "detail": "{\"caption\":\"一起看过的雪\",\"date\":\"2025.01.02\",\"focused\":true,\"focusedId\":\"photoEdit\"}"
+    },
+    {
+      "name": "restore defaults clears the title, puts back the file date and resets the counter before saving",
+      "ok": true,
+      "detail": "{\"caption\":\"\",\"date\":\"2026-12-21\",\"counter\":\"0 / 28\",\"fixtureDate\":\"2026.12.21\"}"
+    },
+    {
+      "name": "saving the restored defaults leaves a clean date-only photo with the placeholder in the dock",
+      "ok": true,
+      "detail": "{\"caption\":\"\",\"date\":\"2026.12.21\",\"defaultDate\":\"2026.12.21\",\"focused\":true,\"dockCaption\":\"未命名的回忆\",\"placeholder\":true,\"meta\":\"我的回忆 · 2026.12.21\"}"
+    },
+    {
+      "name": "clearing the date hides it from the dock while keeping the restorable default",
+      "ok": true,
+      "detail": "{\"date\":\"\",\"defaultDate\":\"2026.12.21\",\"placeholderStillAvailable\":true,\"dockMeta\":\"我的回忆\",\"focused\":true}"
+    },
+    {
+      "name": "the title counter follows what is being typed",
+      "ok": true,
+      "detail": "6 / 28"
+    },
+    {
+      "name": "saving a custom title and date normalises them, redraws the polaroid and updates the dock at once",
+      "ok": true,
+      "detail": "{\"caption\":\"雪夜里的我们\",\"date\":\"2025.12.24\",\"defaultDate\":\"2026.12.21\",\"focused\":true,\"modalOpen\":false,\"dockCaption\":\"雪夜里的我们\",\"dockPlaceholder\":false,\"dockMeta\":\"我的回忆 · 2025.12.24\",\"redrawn\":true,\"focusedId\":\"photoEdit\"}"
+    },
+    {
+      "name": "a gesture-owned photo stays behind the note dialog even if the hand leaves, and cancel returns focus to its edit control",
+      "ok": true,
+      "detail": "{\"opened\":true,\"dialogOpen\":true,\"releasedUnderDialog\":{\"focusedSame\":true,\"modalOpen\":true,\"pinchActive\":false,\"dockHidden\":false},\"afterCancel\":{\"focusedSame\":true,\"modalOpen\":false,\"pinchActive\":false,\"dockHidden\":false,\"focusedId\":\"photoEdit\"}}"
+    },
+    {
+      "name": "the album manager reflects a title and date saved from the dock dialog",
+      "ok": true,
+      "detail": "{\"captionValue\":\"雪夜里的我们\",\"dateValue\":\"2025-12-24\",\"dateType\":\"date\",\"gridOverflowX\":false}"
+    },
+    {
+      "name": "title and date saved from the dock dialog survive another reload as independent fields",
+      "ok": true,
+      "detail": "{\"caption\":\"雪夜里的我们\",\"date\":\"2025.12.24\",\"defaultDate\":\"2026.12.21\"}"
+    },
+    {
+      "name": "a gift exported after editing carries the custom title and date, renders them read-only, and hides the editor offline",
+      "ok": true,
+      "detail": "{\"editedGiftState\":{\"count\":1,\"caption\":\"雪夜里的我们\",\"date\":\"2025.12.24\",\"demo\":false,\"giftMode\":true},\"editedGiftDock\":{\"focused\":true,\"editHidden\":true,\"caption\":\"雪夜里的我们\",\"meta\":\"我的回忆 · 2025.12.24\"},\"editedGiftErrors\":[],\"bytes\":25223156}"
     },
     {
       "name": "a single photo can be removed and demos return",
@@ -242,27 +332,27 @@
     {
       "name": "landscape postcard downloads",
       "ok": true,
-      "detail": "5080127 bytes"
+      "detail": "5136384 bytes"
     },
     {
       "name": "portrait postcard downloads",
       "ok": true,
-      "detail": "3235243 bytes"
+      "detail": "3333024 bytes"
     },
     {
       "name": "landscape starfilm downloads with all ten photos, a longer runtime and a 1080p soundtrack",
       "ok": true,
-      "detail": "29514138 bytes · MP4 · 21.5 秒 · 1920 × 1080 · 已保存，可预览 · 短片已经保存到下载文件夹。21.5 秒里，有你的 10 张回忆。"
+      "detail": "29709514 bytes · MP4 · 21.5 秒 · 1920 × 1080 · 已保存，可预览 · 短片已经保存到下载文件夹。21.5 秒里，有你的 10 张回忆。"
     },
     {
       "name": "portrait starfilm downloads with all ten photos, a longer runtime and a 1080p soundtrack",
       "ok": true,
-      "detail": "29810693 bytes · MP4 · 21.5 秒 · 1080 × 1920 · 已保存，可预览 · 短片已经保存到下载文件夹。21.5 秒里，有你的 10 张回忆。"
+      "detail": "29819570 bytes · MP4 · 21.5 秒 · 1080 × 1920 · 已保存，可预览 · 短片已经保存到下载文件夹。21.5 秒里，有你的 10 张回忆。"
     },
     {
       "name": "the self-contained HTML memory gift downloads from the keep-the-night panel",
       "ok": true,
-      "detail": "26659833 bytes"
+      "detail": "26670177 bytes"
     },
     {
       "name": "the export flow leaves the renderer in a live state",
@@ -300,19 +390,39 @@
       "detail": "{\"count\":8,\"onScreen\":8,\"hits\":[],\"live\":true,\"hidden\":false}"
     },
     {
+      "name": "on a 390px phone the focused photo dock exposes the edit control, keeps its title readable and still shows the date",
+      "ok": true,
+      "detail": "{\"scrollW\":390,\"dock\":{\"left\":10,\"right\":380,\"top\":761.3125,\"bottom\":830},\"edit\":{\"left\":285,\"right\":316,\"top\":778.65625,\"bottom\":812.65625},\"close\":{\"left\":321,\"right\":369,\"top\":778.65625,\"bottom\":812.65625},\"prev\":{\"left\":213,\"right\":244,\"top\":780.15625,\"bottom\":811.15625},\"next\":{\"left\":249,\"right\":280,\"top\":780.15625,\"bottom\":811.15625},\"editHidden\":false,\"caption\":\"未命名的回忆\",\"captionPlaceholder\":true,\"captionClipped\":false,\"meta\":\"我的回忆 · 2026.12.21\",\"metaDisplay\":\"inline\",\"metaVisible\":true}"
+    },
+    {
+      "name": "the title & date editor fits inside a 390px phone with its fields, restore link and save control reachable",
+      "ok": true,
+      "detail": "{\"scrollW\":390,\"dialog\":{\"left\":8,\"right\":382,\"top\":146,\"bottom\":698},\"title\":{\"left\":32,\"right\":358,\"top\":206,\"bottom\":237},\"caption\":{\"left\":32,\"right\":358,\"top\":347,\"bottom\":395},\"date\":{\"left\":32,\"right\":252,\"top\":477,\"bottom\":525},\"reset\":{\"left\":34,\"right\":146,\"top\":568,\"bottom\":608},\"submit\":{\"left\":200,\"right\":358,\"top\":630,\"bottom\":672},\"focusedId\":\"photoMetaCaption\",\"captionValue\":\"\",\"dateValue\":\"2026-12-21\"}"
+    },
+    {
+      "name": "saving from the phone editor updates the focused photo and its dock without horizontal overflow",
+      "ok": true,
+      "detail": "{\"caption\":\"掌心里的雪\",\"date\":\"2025.12.25\",\"focused\":true,\"dockCaption\":\"掌心里的雪\",\"dockMeta\":\"我的回忆 · 2025.12.25\",\"captionClipped\":false,\"scrollW\":390}"
+    },
+    {
       "name": "mobile studio opens as a contained bottom sheet",
       "ok": true,
       "detail": "{\"top\":207,\"bottom\":764}"
     },
     {
+      "name": "the phone album sheet shows the saved title and date inputs without overflowing its grid",
+      "ok": true,
+      "detail": "{\"gridOverflowX\":false,\"cap\":\"掌心里的雪\",\"date\":\"2025-12-25\",\"dateType\":\"date\",\"scrollW\":390}"
+    },
+    {
       "name": "wish dialog fits on a phone",
       "ok": true,
-      "detail": "{\"x\":8.0147705078125,\"y\":132.06414794921875,\"width\":373.970458984375,\"height\":579.9854125976562}"
+      "detail": "{\"x\":8.006500244140625,\"y\":132.01947021484375,\"width\":373.98699951171875,\"height\":580.0111083984375}"
     },
     {
       "name": "export dialog fits on a phone",
       "ok": true,
-      "detail": "{\"x\":8.014755249023438,\"y\":111.25323486328125,\"width\":373.97047424316406,\"height\":621.591552734375}"
+      "detail": "{\"x\":8.007781982421875,\"y\":111.21478271484375,\"width\":373.98443603515625,\"height\":621.61474609375}"
     },
     {
       "name": "no runtime errors on mobile",
@@ -320,9 +430,19 @@
       "detail": ""
     },
     {
+      "name": "legacy IndexedDB rows migrate on boot: auto-date titles split, custom titles keep an upload-date fallback, explicit empty dates stay hidden",
+      "ok": true,
+      "detail": "{\"migratedOnce\":[{\"id\":\"legacy-custom\",\"caption\":\"旧日的雪\",\"date\":\"2024.02.03\",\"defaultDate\":\"2024.02.03\"},{\"id\":\"legacy-auto\",\"caption\":\"\",\"date\":\"2024.05.06\",\"defaultDate\":\"2024.05.06\"},{\"id\":\"new-cleared\",\"caption\":\"只留标题\",\"date\":\"\",\"defaultDate\":\"2024.06.01\"}],\"legacyErrors\":[]}"
+    },
+    {
+      "name": "the legacy migration is idempotent across a second reload",
+      "ok": true,
+      "detail": "{\"migratedTwice\":[{\"id\":\"legacy-custom\",\"caption\":\"旧日的雪\",\"date\":\"2024.02.03\",\"defaultDate\":\"2024.02.03\"},{\"id\":\"legacy-auto\",\"caption\":\"\",\"date\":\"2024.05.06\",\"defaultDate\":\"2024.05.06\"},{\"id\":\"new-cleared\",\"caption\":\"只留标题\",\"date\":\"\",\"defaultDate\":\"2024.06.01\"}],\"legacyErrors\":[]}"
+    },
+    {
       "name": "first visit opens on a frost comet with the editorial UI still waiting",
       "ok": true,
-      "detail": "{\"elapsed\":0.9533999999761591,\"intro\":0.11349999999716179,\"seen\":null,\"waiting\":true,\"brandVisibility\":\"hidden\",\"skipVisible\":true,\"photosVisible\":0,\"activeMeteors\":0,\"treeGrown\":0,\"altar\":{\"quality\":\"high\",\"elapsed\":0.9533999999761591,\"time\":0.9533999999761578,\"steady\":false,\"live\":true,\"reduced\":false,\"exporting\":false,\"mix\":0,\"dim\":1,\"fade\":1,\"presence\":1,\"visible\":true},\"altarFx\":{\"live\":1,\"ripple\":0,\"wake\":0,\"gather\":0,\"settle\":0,\"fade\":1}}"
+      "detail": "{\"elapsed\":0.950700000047684,\"intro\":0.11317857143424809,\"seen\":null,\"waiting\":true,\"brandVisibility\":\"hidden\",\"skipVisible\":true,\"photosVisible\":0,\"activeMeteors\":0,\"treeGrown\":0,\"altar\":{\"quality\":\"high\",\"elapsed\":0.950700000047684,\"time\":0.9507000000476838,\"steady\":false,\"live\":true,\"reduced\":false,\"exporting\":false,\"mix\":0,\"dim\":1,\"fade\":1,\"presence\":1,\"visible\":true},\"altarFx\":{\"live\":1,\"ripple\":0,\"wake\":0,\"gather\":0,\"settle\":0,\"fade\":1}}"
     },
     {
       "name": "the opening is a live silver star-altar ritual",
@@ -332,12 +452,12 @@
     {
       "name": "the star altar rises, gathers gold dust and settles toward its steady hand-off during the film",
       "ok": true,
-      "detail": "[{\"at\":1.62,\"live\":true,\"ripple\":1,\"wake\":0,\"gather\":0,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":2.35,\"live\":true,\"ripple\":1,\"wake\":0.105,\"gather\":0,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":3.55,\"live\":true,\"ripple\":1,\"wake\":1,\"gather\":0,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":4.25,\"live\":true,\"ripple\":1,\"wake\":1,\"gather\":0,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":5,\"live\":true,\"ripple\":1,\"wake\":0.993,\"gather\":0.447,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":6.16,\"live\":true,\"ripple\":0.924,\"wake\":0,\"gather\":0.881,\"settle\":0.064,\"points\":82000,\"boughs\":30000},{\"at\":7.36,\"live\":true,\"ripple\":0.167,\"wake\":0,\"gather\":0.009,\"settle\":0.754,\"points\":82000,\"boughs\":30000}]"
+      "detail": "[{\"at\":1.62,\"live\":true,\"ripple\":1,\"wake\":0,\"gather\":0,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":2.35,\"live\":true,\"ripple\":1,\"wake\":0.109,\"gather\":0,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":3.55,\"live\":true,\"ripple\":1,\"wake\":1,\"gather\":0,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":4.25,\"live\":true,\"ripple\":1,\"wake\":1,\"gather\":0,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":5.01,\"live\":true,\"ripple\":1,\"wake\":0.991,\"gather\":0.453,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":6.15,\"live\":true,\"ripple\":0.924,\"wake\":0,\"gather\":0.882,\"settle\":0.064,\"points\":82000,\"boughs\":30000},{\"at\":7.36,\"live\":true,\"ripple\":0.162,\"wake\":0,\"gather\":0.008,\"settle\":0.759,\"points\":82000,\"boughs\":30000}]"
     },
     {
       "name": "title and toolbar wake only after the crown has lit the tree",
       "ok": true,
-      "detail": "{\"elapsed\":7.584699999988079,\"intro\":0.9029404761890569,\"revealed\":true,\"brandVisibility\":\"visible\",\"titleOpacity\":0.897841,\"photos\":10}"
+      "detail": "{\"elapsed\":7.569299999952312,\"intro\":0.9011071428514656,\"revealed\":true,\"brandVisibility\":\"visible\",\"titleOpacity\":0.88754,\"photos\":10}"
     },
     {
       "name": "the frost film completes cleanly, settles the star altar and marks the visit",
@@ -347,7 +467,7 @@
     {
       "name": "the Experience setting can replay the film, including the silver circle waking again",
       "ok": true,
-      "detail": "{\"intro\":0.11310714285288546,\"elapsed\":0.950099999964238,\"waiting\":true,\"skipVisible\":true,\"altarRestarted\":true}"
+      "detail": "{\"intro\":0.11345238095238087,\"elapsed\":0.9529999999999994,\"waiting\":true,\"skipVisible\":true,\"altarRestarted\":true}"
     },
     {
       "name": "skip returns the full interface immediately, with the star altar settled",
@@ -367,7 +487,7 @@
     {
       "name": "mobile intro has no overflow, a live star altar and its skip control reachable",
       "ok": true,
-      "detail": "{\"scrollW\":390,\"innerW\":390,\"skip\":{\"left\":295.828125,\"right\":376,\"top\":14,\"bottom\":48},\"intro\":0.3812380952352562,\"altarLive\":true,\"points\":43000}"
+      "detail": "{\"scrollW\":390,\"innerW\":390,\"skip\":{\"left\":295.828125,\"right\":376,\"top\":14,\"bottom\":48},\"intro\":0.38108333332197936,\"altarLive\":true,\"points\":43000}"
     },
     {
       "name": "mobile intro can be skipped without runtime errors",
@@ -412,7 +532,17 @@
     {
       "name": "the recipient can still pull out a photo, flip to the next, put it back and read existing wishes without changing them",
       "ok": true,
-      "detail": "{\"opened\":{\"focused\":true,\"dock\":true,\"caption\":\"松间一盏灯\"},\"next\":1,\"closed\":true,\"readerOpen\":true,\"readerText\":\"愿这个冬天，有人替你捂热手心。\",\"readOnly\":true,\"randomFocused\":true,\"randomBack\":true}"
+      "detail": "{\"opened\":{\"focused\":true,\"dock\":true,\"caption\":\"松间一盏灯\",\"date\":\"2026.12.23\",\"editHidden\":true},\"editorBlocked\":true,\"next\":1,\"closed\":true,\"readerOpen\":true,\"readerText\":\"愿这个冬天，有人替你捂热手心。\",\"readOnly\":true,\"randomFocused\":true,\"randomBack\":true}"
+    },
+    {
+      "name": "the offline gift restores a photo's title and date as two separate fields",
+      "ok": true,
+      "detail": "{\"caption\":\"松间一盏灯\",\"date\":\"2026.12.23\"}"
+    },
+    {
+      "name": "the read-only gift hides the title/date editor on a focused photo and refuses to open it even when invoked",
+      "ok": true,
+      "detail": "{\"editHidden\":true,\"editorBlocked\":true}"
     },
     {
       "name": "the embedded original music box and sound effects play in the offline HTML gift",
@@ -430,7 +560,7 @@
       "detail": "{\"external\":[],\"errors\":[]}"
     }
   ],
-  "passed": 85,
+  "passed": 111,
   "failed": 0,
   "errors": [],
   "mobileErrors": [],

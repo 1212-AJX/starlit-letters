@@ -1,30 +1,29 @@
 # 验收记录 · QA
 
-- 日期：2026-12-23 凌晨（Asia/Shanghai；v1.6.0「手势更懂你」）
+- 日期：2026-12-23 晚间（Asia/Shanghai；v1.7.0「回忆题字」）
 - 机器：Windows 11，NVIDIA RTX 4060 Laptop 8 GB，Chrome 159（系统安装版，Playwright Core 驱动，ANGLE D3D11），Node v26.15.0
-- 被测版本：**v1.6.0「OK-aware 捏住 · 滤波手腕轨迹滑动 · 本地手势诊断 · 逐张入镜星动短片 · HTML 回忆礼物」**
-- 版本文件：`package.json` / `package-lock.json` 均为 `1.6.0`
+- 被测版本：**v1.7.0「回忆题字 · 照片标题与日期可编辑 · 旧记录迁移 · 只读礼物」**
+- 版本文件：`package.json` / `package-lock.json` 均为 `1.7.0`
 - 线上地址：<https://1212-ajx.github.io/starlit-letters/>
 
 ## 1. 最终结果总览（本机）
 
 | 检查 | 结果 |
 | --- | --- |
-| `npm run check`（23 个应用/构建模块语法） | **通过**：原模块 + 重写的手势轨迹；另 `npm run check:gift` 预构建产物一致 |
-| `npm test`（Node 原生单测） | **288 / 288**：保留 v1.5 的264项基础；新增 `gesture-pinch.test.mjs` 11项 OK 几何/时序/腕部测试，`gesture-swipe.test.mjs` 31→44项轨迹v2；0 failed |
-| `npm run build:gift` | 通过：esbuild 预打包 **35 模块**，`gift-runtime.bundle.js` **1,613,182 B**，external/dynamic import 0，SHA256 `ab46e3439d24f7ac36eab813f1848e989786f056f7a8d46d5c83945ed20328b9`；OK识别/手腕轨迹/诊断/指南都在其中，版本1.6.0 |
-| `node scripts/qa.mjs`（真实 Chrome 端到端，本机最终版） | **85 / 85**；0 runtime、0 console error、0 WebGL shader error、0 第三方请求、0 gift error；原84项回归保留并新增1项 v1.6手势诊断断言 |
-| 同一套 QA 在 GitHub Pages 公网直接复跑 | **85 / 85**，0 failed；六类 error 全0、0 第三方请求；公网 headless rAF **218.4 fps**；OK图标/左右滑/停稳回翻/张手不误触均通过，诊断层默认折叠并记录3次翻页，旧HTML礼物离线全链路保持；见 §7.3 与随仓 `docs/qa-report.json` |
-| 最终本地 QA（`artifacts/qa-local-v160.log`） | `generatedAt=2026-12-22T17:46:33.517Z`，`fps=214.9`，`passed=85 failed=0`；六类 error 全空；本地最终85/85同源；公网跑完后 `artifacts/qa-report.json` 与 `docs/qa-report.json` 保存最终公网原件 |
-| 未锁帧 rAF（同一最终场景，独立 perf，1440×900；轴向修正不改变粒子/绘制预算） | 高 **219.6 fps** / 均衡 **237.1 fps** / 低 **238.0 fps**；`gl.getError()` 全 0 |
-| 手机 390×844 性能（同一次 perf） | 均衡 **240.2 fps** / 低 **240.1 fps**；gl error 0 |
-| 数据单位/时间线 | 入场仍为 **8.4 s**；正常站本地照片/文字/愿望/星色键保持；`file://` 只读礼物读取内嵌 payload、不读写 IndexedDB；零第三方运行时请求 |
+| `npm run check`（24 个应用/构建模块语法） | **通过**：v1.6 的 23 个模块 + 新增 `js/photo-meta.js`；另 `npm run check:gift` 预构建产物一致 |
+| `npm test`（Node 原生单测） | **314 / 314**：保留 v1.6 的 **288 项**；新增 `tests/photo-meta.test.mjs` **26 项**标题日期默认/规范化/严格转换/旧记录迁移/不可变/fuzz 测试；0 failed |
+| `npm run build:gift` | 通过：esbuild 预打包 **36 模块**，`gift-runtime.bundle.js` **1,620,388 B**，external/dynamic import 0，SHA256 `e4690279ae2abe3e8e3e32273740417e676fc7bba04ec59dc8f3f3fe41b3dde1`；标题日期模块/新编辑逻辑在运行时中，版本 1.7.0 |
+| `node scripts/qa.mjs`（真实 Chrome 端到端，本机最终版） | **111 / 111**；六类 error 全 0、0 第三方请求；**原 85 项全部保留**，新增 **26 项** v1.7 标题/日期/迁移/只读礼物检查（见 §1.4） |
+| 同一套 QA 在 GitHub Pages 公网直接复跑 | **111 / 111**，0 failed；六类 error 全 0、0 第三方请求；公网 headless rAF **220.8 fps**；见 §7.4 与随仓 `docs/qa-report.json` |
+| 最终本地 QA（`artifacts/qa-local-v170.log`） | `generatedAt=2026-12-23T14:10:46.380Z`，`fps=215.9`，`passed=111 failed=0`；六类 error 全空；公网跑完后 `artifacts/qa-report.json` 与 `docs/qa-report.json` 保存最终公网原件（SHA256 相同） |
+| 性能说明 | 本轮未改渲染/粒子/手势主干；完整 QA 高画质 headless rAF 本机 **215.9 fps**、公网 **220.8 fps**（RTX4060 Laptop ANGLE D3D11；仅参考、不保证前台）。未重跑独立分档 perf。 |
+| 数据单位/时间线 | 入场仍为 **8.4 s**；照片标题、日期、默认日期按独立字段保存（IndexedDB 版本仍为 1，旧记录惰性迁移）；正常站本地照片/文字/愿望/星色键保持；`file://` 只读礼物读取内嵌 payload、不读写 IndexedDB；零第三方运行时请求 |
 
 ### 1.1 错误与声明核对
 
-最终本地 QA 报告：`errors=[]`、`mobileErrors=[]`、`introErrors=[]`、`calmErrors=[]`、`camErrors=[]`、`giftErrors=[]`（均为长度 0）；全部 runtime resource 均来自本站，无外链字体/CDN/遥测。离线礼物页独立的请求监测只有 `file://`/`data:`/`blob:`，无 HTTP(S) 请求。实际浏览器 `hero` 加载后 WebGL 纹理数仍为 **38**（v1.3.1 去灯后无新增独立贴图资源）。
+最终公网 QA 报告（`docs/qa-report.json`）：`errors=[]`、`mobileErrors=[]`、`introErrors=[]`、`calmErrors=[]`、`camErrors=[]`、`giftErrors=[]`（均为长度 0）；全部 runtime resource 均来自本站，无外链字体/CDN/遥测。离线礼物页独立的请求监测只有 `file://`/`data:`/`blob:`，无 HTTP(S) 请求；另带自定义题字的单照片礼物也在 `file://` 离线打开并单独确认零 console/page error、编辑入口隐藏。
 
-## 1.3 v1.6.0 本轮新增：更灵敏、更稳的 OK 捏住与手腕轨迹滑动
+## 1.3 v1.6.0 历史新增：更灵敏、更稳的 OK 捏住与手腕轨迹滑动
 
 - **用户反馈与原则**：v1.5上线后用户实际用摄像头体验，认为“最后的捏住和移动还是不太灵敏”，要求先调研成熟方案再动。复核 MediaPipe 官方文档、社区与 Kazuhito00 等开源实现后，没有直接替换成黑盒/重新训练模型，而是保留既有张手/握拳/散星河/旋转，针对失败点做三件事：更符合 OK 手型的几何特征、更合理的捏住时序与保护、基于短轨迹/速度的手腕滑动；同时加本地诊断，便于按用户真实手型/光线继续调，而不是凭感觉放宽到误触。
 - **OK-aware 捏住（`js/gesture-core.js`）**：保留旧 `pinchEnter=.32/pinchExit=.42`、`pinchMinOpennessEnter=1.52/exit=1.38` 的通用判定，旧调用没有新字段时完全走旧路径。`describeHandLandmarks()` 对真实21点额外计算：`supportReach`=中/环/小指腕→尖平均/掌宽；`extendedSupport`=三根支援指中同时满足“腕→尖/腕→MCP≥1.35且 PIP 内角≥160°”的数量；`wristX/wristY`=镜像手腕landmark0。OK new route：`pinch≤okPinchEnter .38`（已捏住≤`.56`）+ `extendedSupport≥2/3` + `supportReach≥1.50`（保持≥1.42）即判 PINCH，不要求包含弯曲食指的四指平均值。原理：正常OK其余三指伸直，握拳/蜷指不满足伸展数量，普通张手拇指食指距离大，V手势拇指不靠近。旧通用path仍可命中，所以没放宽到握拳。
@@ -35,6 +34,21 @@
 - **测试增量**：`gesture-pinch.test.mjs` 11项（21点合成 OK/松拳/张手/V/只有拇指食指靠但支援指弯；rotation/mirror不变性；enter/exit边界、扣住稳定、失手释放、快速再捏、wrist滤波与回退、hands诊断字段）；`gesture-swipe.test.mjs` 44项（wrist优先/fallback、阈值/轴比边界、慢滑.15/s、极慢.1不翻、跳点、同向一致性、单滑一次/快返不反翻/停稳连翻、坏输入/时钟、自定义options迟滞约束、JSON/克隆/确定性、4000帧混合、fuzz/5000帧定长）。全量 **288/288**。旧v1.4/v1.5 GIF/影片/照片/愿望/礼物等测试保持。
 - **真实Chrome回归**：85/85本机通过（`artifacts/qa-local-v160.log`，fps214.9，六类error空）。原v1.5关键断言仍全过：OK DOM图标18×18/1.55/指南、小抖动与纵向不翻、左移下一张、继续同向不连翻、停稳重锚右移上一张、释放归零、张手不翻；新v1.6新增诊断DOM默认折叠、累计捏住帧、记录3次翻页且展开输出≥5行。两版21.5秒档短片、两版明信片、HTML礼物离线file://全链路、假摄像头启动/清理、390px手机和减弱动效等原回归不改。
 - **诚实边界**：新阈值/轨迹用合成21点人体工学姿态、单测和真实Chrome模拟手势流验证，**未用真人视频逐帧调参**；默认已更灵敏但真假摄像头/不同肤色/光照/手形仍可能差，用户可直接展开本地诊断，如仍不顺手可据“支援三指均值/伸直数、捏距、丢掉次数、滑动速度”继续定向调整。没有接入云端训练或上传任何手部数据；不改张手旋转阈值或视觉/动效；旧导出的HTML仍固定旧版，需用1.6重导才带新识别/诊断；Firefox/Safari未逐一测。
+
+## 1.4 v1.7.0 本轮新增：照片标题与日期可编辑
+
+- **用户反馈与决定**：用户发现存入照片后照片下方的标题/时间无法按自己的意愿修改，希望“上传后用户可自己编辑标题和日期，不编辑就是默认”。主控先只读诊断并说明方案；用户明确回复“A 开始修改”并授权启用 skill 与智能体协作。`photo-meta-dev` 编写纯逻辑与 26 项单测；`impact-scout` 只读盘点版本位点/影响面/风险；`reviewer` 独立审 diff，未发现阻断项，提出 4 个中低边界问题（标题长度 UTF-16 截断、手势在弹窗期间抢关照片、`lastModified===0`、五位年份日期提交无提示）均在提交前修复并由测试覆盖；主控负责 app/UI/CSS/QA/集成/发布。
+- **默认值（方案 A）**：上传标题默认为空，拍立得与星动短片只显示日期，放大信息条用「未命名的回忆」占位；日期取 `file.lastModified`（仅非有限/不可用值回退当天，`lastModified === 0` 视为 1970-01-01），格式 `YYYY.MM.DD`。标题、日期、默认日期初始值由 `createUploadPhotoMeta` 产出；不再出现旧版“标题和日期都写一遍 2026.12.23”。
+- **纯逻辑 `js/photo-meta.js`**：导出 `PHOTO_TITLE_MAX=28`、`PHOTO_DATE_MAX=24`、`formatPhotoDate`、`isPhotoDate`、`normalizePhotoTitle`、`normalizePhotoDate`、`photoDateToInput`、`photoDateFromInput`、`createUploadPhotoMeta`、`resolveStoredPhotoMeta`。标题按 Unicode 码点截断（emoji 不被截半）、折叠连续空白并 trim；日期输入/显示只接受严格补零且真实存在的日历日；迁移规则：新记录（`typeof row.date === "string"`，含空串）原样保留空日期；旧记录没有 date 字段时，日期形状的旧默认 caption 迁为「空标题 + 该日期」，自定义旧标题保留并以 `added` 上传日兜底 `date/defaultDate`，不臆造原日期，不修改入参。
+- **IndexedDB 字段与旧 bug**：上传首写与每次题字保存都是整条 `{ id, blob, caption, date, defaultDate, added }`；恢复用 `resolveStoredPhotoMeta(row)`，不再以 `row.caption` 作为日期。修复“只改标题后刷新，日期变成标题文字”的旧 bug。DB 版本保持 1、不增 upgrade 事务；旧行惰性解析，不改写原记录，编辑后才固化新字段；显式 `date:""` 刷新后仍为空，不被默认值覆盖。
+- **放大信息条编辑入口**：`#photoDock` 操作组新增原创铅笔线稿「编辑」按钮（`#photoEdit`，`aria-label="编辑标题和日期"`）；仅自有照片（非 demo、非 gift，且有 id/blob）显示。≤620px 手机把它收成 31px 圆形图标按钮，信息条仍保留日期一行。点击打开 `#photoMetaModal`（`paper-card` 信纸弹窗，`role=dialog`、`aria-modal`，复用 `openOverlay/hideOverlay/focusTrap`）：标题输入、原生 `input[type=date]`（`min=0001-01-01`、`max=9999-12-31`）、字数计数、提示、「恢复默认标题与日期」、取消和「收好修改」。`openOverlay(..., { keepPhoto: true })` 不收起当前照片；取消、Esc、点遮罩都丢弃草稿并把焦点还给 `#photoEdit`；五位年份等超出范围的非法日期提交时保持弹窗、在 `#photoMetaError` 内联说明且不保存（输入变化清除错误）。标题输入去掉 HTML `maxlength`（避免 UTF-16 截断），在 `input` 时按码点实时截到 28（可输入 28 个 emoji，计数 28/28），失焦/提交再折叠空白并 trim。清空日期＝不显示；恢复默认＝标题空 + `defaultDate`（文件日期或上传日）。
+- **保存联动**：`commitPhotoMeta` 在首个 `await` 前同步更新 `p.caption/p.date`，调用 `refreshPhotoPresentation`（`p.refreshCard()` 重建拍立得纹理并 dispose 旧纹理、更新 `material.map`/`paperCanvas`/`thumbUrl`、更新聚焦信息条、就地替换管理区缩略图），再把完整记录写入 IndexedDB；失败 toast 提示。保存自定义标题/日期后立即可见，刷新后两字段独立保留；信息条占位样式与 28 字计数为单独状态。
+- **设置 →「回忆」管理区**：`#memoryManagerGrid` 保留 `[data-photo-caption]` 标题输入并新增 `[data-photo-date]` 原生日期输入（同样 min/max）；`input` 事件按码点截标题；`change` 事件分别规范化并整条保存，非法日期回退并 toast。从信息条弹窗保存后管理区同步；允许空标题（显示「未命名的回忆」占位，占位对比度提高）。`collectGiftPayload` 与 `restoreGiftPhotos` 对 caption/date 也改用同一规范化（按码点，替代旧 `.slice` 的 UTF-16 截断）。
+- **手势/弹窗并发修复**：`settlePinchFocus` / `handlePinchFocus` 继续更新 `hs.pinchFocus` 状态，但 `state.modalOpen` 为真时跳过 `focusPhoto(open/close)` 的副作用。Chrome QA 实测：由捏住手势拥有的自有照片，在编辑弹窗打开后让手离开，照片仍留在弹窗后方保持聚焦；取消后焦点回到 `#photoEdit`、信息条不消失。手势阈值、滤波与会话状态机未改。
+- **只读 HTML 礼物**：`gift-mode` 不创建管理区；`#photoEdit` 对示例/礼物/无 id 或 blob 照片隐藏，`openPhotoMetaDialog` 层守卫拒绝 `giftMode`/`demo`/缺少 id/blob；即使脚本对隐藏按钮调用 `click()` 也不会打开弹窗或改数据。新导出礼物内嵌自定义题字/日期并在 `file://` 离线打开显示、编辑器不可见；旧导出 HTML 不自动更新，保持冻结。
+- **版本与构建**：`package.json`、`package-lock.json`、`appVersion`、`GIFT_APP_VERSION`、build stub 与 `tests/gift-export.test.mjs` 版本断言统一为 **1.7.0**；`npm run check` 加入 `js/photo-meta.js`（共 **24** 模块）；`npm run build:gift` 生成 **36** 模块、**1,620,388 B**，SHA256 `e4690279ae2abe3e8e3e32273740417e676fc7bba04ec59dc8f3f3fe41b3dde1`，`check:gift` 通过。礼物 schema 仍为 `starlit-gift/1`，导出限制（caption 160 / date 40）未收紧。
+- **测试增量**：Node **314/314**：新增 `tests/photo-meta.test.mjs` **26 项**（方案 A 默认、本地日期与补零、真实日历/闰年、空白与码点上限含 emoji、严格日期往返、新/旧记录迁移各分支、空日期保留、幂等、不修改入参、恶意 getter/已撤销 Proxy、多时区复跑）。真实 Chrome QA 85→**111**（新增 **26 项**，本机与公网同套）：上传默认空标题＋文件日期、首写 IDB 独立字段、管理区标题/日期分别编辑并重载独立保留、信息条编辑按钮/弹窗预填/不收起照片、五位年份日期内联报错且不保存、取消丢弃草稿且焦点回编辑、恢复默认标题空白＋日期回默认、清空日期隐藏且默认仍可恢复、emoji 28 码点限制、自定义标题/日期保存即重绘拍立得＋信息条＋管理区同步＋再次刷新持久化、手势拥有照片在弹窗期间防抢关、带自定义题字的真实礼物导出并在 `file://` 离线核对只读与无编辑入口、390×844 信息条/弹窗/管理区无溢出、旧 IDB 三类记录迁移与二次刷新幂等、离线礼物标题/日期独立字段与程序化调用被拒。原 85 项全部保留通过。
+- **诚实边界**：旧版只存过 caption（即旧默认日期或用户改写后的标题）+ added，未独立存过原文件日期；旧自定义标题的原日期无法无损恢复，用上传日兜底并明确告知。旧标题若恰好等于合法 `YYYY.MM.DD` 字符串会被当作旧自动日期（不可避免的启发式歧义）。迁移惰性完成于内存，用户再次编辑后才写回整条新记录。未在 Firefox/Safari/iOS 上逐一实测原生 date 控件与编辑弹窗（本机与公网均 Chrome 159）；390×844 已测，未逐一测所有手机尺寸。所有新字段只在本机 IndexedDB，原“无后端/无上传/无遥测”边界未变。
 
 ## 1.2 v1.5.0 历史新增：OK 捏住图标 + 捏住时手腕横滑翻照片（已被v1.6取代阈值）
 
@@ -122,7 +136,7 @@
 - **竖屏**：独立雪丘/极光/屋舍/灯路构图；390×844无横向溢出、HUD与星屑0相交；截图 [手机主视觉](media/hero-mobile.png)。
 - **性能/确定性**：同seed离线录制逐字节一致，宽/高/低及1920×1200、2400×1500、1440×900、1350×1688、390×844、887×1920、1920×1080绘制参数合法；静态只在resize/换档/导出重绘。真实浏览器整机性能见§1。
 
-## 4. 真实 Chrome 自动化验收范围（85项）
+## 4. 真实 Chrome 自动化验收范围（111项）
 
 最终 `scripts/qa.mjs` 实际走完同一Chrome的桌面/手机/首访/减弱动效/假摄像头上下文：
 
@@ -130,6 +144,7 @@
 - 原有回归：手放烟花、星屑点按入shader/localStorage、拖拽到精确高度、两层持久、恢复原色、点击照片/翻页/Esc、捏合放大2.68×/释放回位/按住不重开3条、空愿望/提交/重读/刷新、上传/改说明/持久化/单张删除/IndexedDB清行/示例恢复、声音手势启动/暂停、自动环绕偏好、三档切换。
 - v1.5手势：真实渲染器里先按住OK捏住打开一张（原focus逻辑）；等140ms armed后±.01抖动、纵向.20都保持同张不翻；保持捏住手腕向左移.20→下一张，继续左移不连翻；释放把新照片归位；重来左切→停稳再右移.18→回上一张再释放；翻页后pinchFocus owned始终等于当前显示照片；张手横向.20不切；实际DOM读取guide的三path/闭O环/18px/1.55px/方向文案，全部通过。
 - v1.6手势诊断：真实页面中默认折叠；前面真实模拟手势帧后累计捏住帧，记录翻页3次；`toggle` 展开后文本5行，包含采样/原始稳定捏住帧/滑动阶段/已翻次数，随后关上不影响其它回归。手机390×844额外实测details/widget无横向溢出（见§1.3）。新OK感知/时序/轨迹由288项Node测试与真实渲染器结合验证；Chrome测试的模拟流只给稳定gesture标签，不冒充真人MediaPipe轨迹。
+- v1.7题字与日期（+26项，详见§1.4）：新上传默认空标题/文件日期/默认日期及 IndexedDB 首写字段；管理区标题与日期分别编辑、刷新独立保留；放大信息条编辑按钮与预填信纸弹窗、不收起照片；非法五位年份内联报错不保存；取消/Esc 不改且焦点回到编辑；恢复默认/清空日期/28 码点 emoji 上限；自定义标题日期保存后拍立得 CanvasTexture 重绘、信息条与管理区即时同步；捏住手势拥有照片在弹窗期间不被手离开抢关；390×844 信息条、弹窗、管理区不溢出；旧 IDB 三类记录迁移及二次刷新幂等；删除用户照片前真实导出带自定义题字的单照片 HTML 并从 `file://` 打开核对只读与无编辑入口；原离线礼物恢复独立标题/日期并隐藏/拒绝编辑。
 - v1.3 散开：mix≈.2/.5/.94/1检查星坛/鹿/挂饰退出；星海截图/强制流星；折返回星海；回树halos0/ornaments true/mix0/星坛steady/鹿可见/同一缓冲82k+30k。
 - 质量同切：high→balanced后points43,000、boughs16,000、altar8,200、fauna actors5，errors=[]。
 - 四类五份真实下载：两版PNG、两版MP4、1份自包含HTML落盘，正确文件名/大小；两版短片状态与完成提示均为21.5秒/10张回忆，成片实测21.42s；HTML结果卡显示图片/音乐/大小并可预览；Esc后renderer live。
@@ -141,7 +156,7 @@
 - 离线HTML礼物：通过`file://`打开刚从正常站真实导出的文件（Chrome fake-camera同实例新页），确认boot ready/visionReady/photos10、无外网请求；只读DOM边界；真实照片focus→next→close、随机抽出→放回；已有愿望只读不改；内嵌原曲点击播放；`#btnCam`主动开启后嵌入模型运行videoW640并再关闭；全流程giftErrors0/giftExternal0。另由ignored探针真实重测12照片+自定义WAV的整个导出/离线播放链路（见§2.1）。
 - 额外手机视口实测（ignored探针）：同一最终HTML在390×844 `isMobile`打开，scrollWidth=390无横向溢出，收礼底部sheet占x6..384/y207..764，抽一张/放回去两键各166px在屏内且可见，upload/advice均不存在，0错误；截图 `docs/media/v14-gift-mobile.png`。
 
-原始报告原件最终存 `docs/qa-report.json`；本机最终日志 `artifacts/qa-local-v160.log`；实拍 `artifacts/screenshots/01…18`（ignored），导出 `artifacts/deliverables/`（ignored），v1.5手势指南在 `docs/media/v15-gesture-guide.png`，v1.6手势诊断在`docs/media/v16-gesture-diagnostics*.png`。自定义音乐/12张与24张边界验证报告在ignored `artifacts/gift/custom-12-report.json`、`artifacts/gift/` 的录屏；正式QA报告包括最终本机/公网85项。
+原始报告原件最终存 `docs/qa-report.json`；本机最终日志 `artifacts/qa-local-v170.log`，公网日志 `artifacts/qa-public-v170.log`；实拍 `artifacts/screenshots/01…18`（ignored），导出 `artifacts/deliverables/`（ignored）；v1.5手势指南在 `docs/media/v15-gesture-guide.png`，v1.6手势诊断在 `docs/media/v16-gesture-diagnostics*.png`，v1.7题字实拍在 `docs/media/v17-photo-meta-editor.png`、`docs/media/v17-photo-meta-editor-mobile.png`、`docs/media/v17-photo-meta-album.png`（均取自本次本机真实 Chrome QA）。自定义音乐/12张与24张边界验证报告在 ignored `artifacts/gift/custom-12-report.json`、`artifacts/gift/` 的录屏；正式 QA 报告包括最终本机/公网 111 项。
 
 ## 5. 导出实测（v1.4.0 基线；v1.5.0 回归导出沿用相同管线）
 
@@ -156,6 +171,8 @@
 - [新明信片横版](media/postcard-landscape.jpg)/[竖版](media/postcard-portrait.jpg) 由本次实际下载PNG转JPG展示；[短片横版抽帧](media/starfilm-landscape-sheet.jpg)/[竖版](media/starfilm-portrait-sheet.jpg) 取本次最终MP4约0.9/2.95/9.3/13.0/15.5/20.2s六幕：树→逐张照片放大/停留/飞回→星河→归树→愿望。额外实测12张与上传WAV时HTML约26.0MB、短片23.3s档31.3MB且离线声音正常；24张时长32.872s由单测锁定。录制帧率/大小随机器与随机星点/烟花瞬间略有差异，时长/编解码/尺寸稳定；连续导出第二段有音轨回归通过。
 - v1.5.0本机最终回归仍实际导出全部五件：两版明信片、两版约21.5秒档短片（29,313,543 / 29,820,922 B）与带新OK图标/翻页逻辑的HTML **26,652,433 B**；同一Chrome通过84/84。以上v1.4.0基线表用于说明导出规格，v1.5未改导出管线。
 - v1.6.0本机最终回归仍实际导出全部五件：两部短片29,599,923 / 29,877,184 B，带新识别/轨迹/诊断的HTML **26,660,547 B**；同机85/85。导出管线未改，阈值/滑动/诊断仅在浏览器内运行。
+- v1.7.0本机最终回归未改导出管线/规格：两版明信片 **5,109,843 / 3,195,810 B**；两版约21.5秒档短片 **29,582,114 / 29,870,319 B**（FFprobe 21.418021 / 21.417938 s，H.264+AAC，1920×1080 / 1080×1920）；HTML 回忆礼物 **26,670,887 B**；另真实导出单张自有照片＋自定义题字/日期的离线 HTML **25,223,858 B**，`file://` 打开核对只读；同机 111/111。
+- v1.7.0 公网最终实测（FFprobe）：明信片横版 **5,136,384 B**、竖版 **3,333,024 B**；短片横版 **1920×1080，H.264+AAC，21.429500 s，29,709,514 B**、竖版 **1080×1920，21.418063 s，29,819,570 B**；HTML 回忆礼物 **26,670,177 B**；编辑后单照片礼物 **25,223,156 B**。体积/录制起止随随机星点、烟花与压缩略变，规格稳定。
 
 ## 6. 视觉反馈、处理与局限
 
@@ -166,14 +183,15 @@
 - **独立审片**（v1.3.0时期只读审片）：确认星坛与极光灯谷方向成立、世界层次/材质/光提升；早期指出星坛糊白、鹿区串灯抢轮廓、灯饰/枝羽造型等，其中星坛聚形、串灯净空、鹿v2已调整；v1.3.1采用用户最终审美裁定移除灯饰。对“发光粒子针叶不是真实深绿实体枝、鹿偏镂空线框珠宝感”的取舍已在§3.1/3.3说明，不宣称写实/AAA。
 - **未测范围**：真实手部轨迹未实采（手势识别核心未改，v1.2.1捏合回归仍通过）；普通站Chrome/Edge桌面扩展已验，但Firefox/Safari/iOS及无SIMD浏览器的HTML礼物手势未逐一验；390×844普通站移动实测，最终v1.4礼物离线页功能实测在Chrome1440；未逐个在手机真实录制24张。性能为RTX4060 Laptop无锁帧headless rAF实测，前台刷新率/低端集显/4K/后台标签可能更低，自动档先降DPR。
 - **2.5D/插画取舍**：背景与暖窗为固定屏幕构图/相机对齐的绘制层，不随环绕产生世界视差；金鹿为原创Camera-space Sprite（7–9fps重绘），不是3D骨骼，不在雪地行走；星坛外环r6.05手机两侧只留前弧；极端超宽/折叠屏未逐一调校；旧 `docs/media/demo.mp4` 仍为v1.0未重录。
-- **历史**：v1.6.0本机/公网85/85、Node288/288；v1.5.0本机/公网84/84、Node264/264；v1.4.0本机/公网80/80、Node233/233；v1.3.2 Node178/178、Chrome本机/公网72/72；v1.3.1 Node177/177、Chrome72/72；v1.3.0本机/公网72/72、Node191/191（含已移除灯饰）；v1.2.1 63/63、Node101/101；v1.2 60/60、84/84；v1.1 51/51。旧回归均保留并纳入本轮85与288。
+- **v1.7 题字边界**：旧记录只有 `{id,blob,caption,added}`，原日期若已被自定义标题覆盖无法找回，只能以 `added` 上传日兜底；迁移惰性在内存中完成，编辑后才回写新字段，结果幂等（显式空 `date:""` 不会被再次迁移）。输入先更新内存与界面再等待 IndexedDB 写入（首个 `await` 前快照已固定），写入失败只 toast 提示；立即关页存在写入未完成可能。按码点 28 截断不拆分 UTF-16 代理对，但 ZWJ 组合 emoji 序列仍可能被码点边界切开。未在 Firefox/Safari/iOS 上逐一实测原生日期控件/信纸弹窗的布局；无真实用户数据采集。
+- **历史**：v1.7.0本机/公网111/111、Node314/314；v1.6.0本机/公网85/85、Node288/288；v1.5.0本机/公网84/84、Node264/264；v1.4.0本机/公网80/80、Node233/233；v1.3.2 Node178/178、Chrome本机/公网72/72；v1.3.1 Node177/177、Chrome72/72；v1.3.0本机/公网72/72、Node191/191（含已移除灯饰）；v1.2.1 63/63、Node101/101；v1.2 60/60、84/84；v1.1 51/51。旧回归均保留并纳入本轮111与314。
 
 ## 7. 复现命令与公网部署复验
 
 ```powershell
 npm install            # 开发/QA需要 playwright-core + esbuild；日常页面运行不需要
-npm run check          # 23模块
-npm test               # 288项
+npm run check          # 24模块
+npm test               # 314项
 npm run check:gift     # 确认 js/gift-runtime.bundle.js 与当前源一致
 npm run build:gift     # 改 gift 运行时/app 后重新生成（不要手改 bundle）
 npm start              # 只开一个本地服务，http://127.0.0.1:4173；测完关闭
@@ -198,10 +216,18 @@ node scripts/qa.mjs    # 单个主Chrome，末段短暂假摄像头实例并开�
 - **公网最终导出实测**（FFprobe）：明信片横版 **2400×1500 PNG，5,079,070 B（约5.08MB）**；竖版 **1350×1688 PNG，3,212,151 B（约3.21MB）**；短片横版 **1920×1080，H.264+AAC，21.441100 s，29,587,746 B（约29.59MB）**；竖版 **1080×1920，H.264+AAC，21.417938 s，29,872,978 B（约29.87MB）**；HTML回忆礼物 **26,651,683 B（约25.4MiB）**。体积随随机烟花/星点瞬间与压缩略变；尺寸/时长档/编解码稳定。
 - **最终文档**：公网结果回填 `docs/QA.md`、`README.md`、`HANDOFF.md` 并提交推送；此后不改产品代码。本轮仅改手势图标/指南与捏住期间横滑翻照片，未改原捏合阈值、张手/握拳和场景视觉。
 
-### 7.3 v1.6.0 公网最终复验
+### 7.3 v1.6.0 公网历史复验（归档）
 
 - **部署**：v1.6.0 功能提交 `dfa4d16a06012688c89279baaa06ed811da6b544`（`feat(v1.6.0): make OK pinch and wrist-slide photo browsing more responsive`）已推 `origin/main`；GitHub Actions workflow `pages build and deployment` run **51127620819** 对应该 SHA，`completed / success`（<https://github.com/1212-AJX/starlit-letters/actions/runs/51127620819>）。
 - **线上资源核对**：公网 `package.json` 为 **1.6.0**；`js/gesture-core.js` HTTP200 29,421 B，`js/gesture-swipe.js` HTTP200 43,808 B；重新完整下载 `js/gift-runtime.bundle.js` 为 **1,613,182 B**，与本机提交产物逐字节相等，SHA256 `ab46e3439d24f7ac36eab813f1848e989786f056f7a8d46d5c83945ed20328b9`；含35模块/新 OK识别/手腕轨迹/诊断；本机4173端口空闲。
 - **公网自动验收**：**85 / 85通过，0 failed**；`errors / mobileErrors / introErrors / calmErrors / camErrors / giftErrors`全空（长度0）；公网headless rAF **218.4 fps**（RTX4060 Laptop ANGLE D3D11）；最终原始报告：[docs/qa-report.json](qa-report.json)，生成时间 `2026-12-22T17:52:17.234Z` UTC。公网实际DOM/渲染器上原 OK图标、指南、模拟捏住向左/右翻、防抖/防反翻/张手不误触全部通过；诊断默认折叠、累计捏住帧并记录3次翻页；两版短片、明信片、HTML礼物和离线file://全链路继续通过。
 - **公网最终导出实测**（FFprobe）：明信片横版 **2400×1500 PNG，5,080,127 B**；竖版 **1350×1688 PNG，3,235,243 B**；短片横版 **1920×1080，H.264+AAC，21.417292 s，29,514,138 B**；竖版 **1080×1920，H.264+AAC，21.396792 s，29,810,693 B**；HTML回忆礼物 **26,659,833 B（约25.4MiB）**。体积/时长随随机烟花与录制起止略变，规格稳定。
 - **最终文档**：公网结果回填 `docs/QA.md`、`README.md`、`HANDOFF.md` 并提交推送；此后不改产品代码。本轮只升级手势识别特征/时序/手腕轨迹/诊断，未改场景视觉、张手散星河/旋转、握拳聚树与导出管线；没有采集用户真人视频，真机手感可用设置里的本地诊断继续校准。
+
+### 7.4 v1.7.0 公网最终复验
+
+- **部署**：v1.7.0 功能提交 `b3969730a747c35b7899c3d5d8b85e5db73d4135`（`feat(v1.7.0): make photo titles and dates editable and persist them separately`）已推 `origin/main`；GitHub Actions workflow `pages build and deployment` run **51352552466** 对应该 SHA，`completed / success`（<https://github.com/1212-AJX/starlit-letters/actions/runs/51352552466>）；公网 `package.json` 确认 **1.7.0** 后才运行公网 QA，本机 4173 端口已空闲。
+- **线上资源核对**：公网 `js/photo-meta.js` HTTP200 **7,036 B**；重新完整下载公网 `js/gift-runtime.bundle.js` 为 **1,620,388 B**，与本机提交产物逐字节相等，SHA256 `e4690279ae2abe3e8e3e32273740417e676fc7bba04ec59dc8f3f3fe41b3dde1`；含 36 模块与标题日期逻辑。
+- **公网自动验收**：**111 / 111 通过，0 failed**；`errors / mobileErrors / introErrors / calmErrors / camErrors / giftErrors` 全空（长度 0）；公网 headless rAF **220.8 fps**（RTX4060 Laptop ANGLE D3D11，仅供参考）；最终原始报告：[docs/qa-report.json](qa-report.json)，生成时间 `2026-12-23T14:15:25.162Z` UTC，与 `artifacts/qa-report.json` SHA256 均为 `c5ade439a7e9cdc5e466d50833a5d174d374e41444125188b5282ae7343a0eaf` 一致。公网真实走通默认/编辑/重置/清空日期/取消/刷新持久化、旧 IDB 记录迁移、390px 手机、手势弹窗并发，以及带自定义题字的单照片离线 HTML 在 `file://` 打开只读。
+- **公网最终导出实测**（FFprobe）：明信片横版 **2400×1500 PNG，5,136,384 B**；竖版 **1350×1688 PNG，3,333,024 B**；短片横版 **1920×1080，H.264+AAC，21.429500 s，29,709,514 B**；竖版 **1080×1920，H.264+AAC，21.418063 s，29,819,570 B**；HTML 回忆礼物 **26,670,177 B**；编辑后单照片礼物 **25,223,156 B**。体积/时长随随机烟花与录制起止略变，规格稳定。
+- **最终文档**：公网结果回填 `docs/QA.md`、`README.md`、`HANDOFF.md`、`docs/DESIGN.md` 并提交推送；此后不改产品代码。本轮只改照片标题/日期编辑、独立持久化、旧记录迁移与只读门控 + 版本号/测试/文档；未改 3D 场景视觉、手势阈值/滤波、声音、本地存储键与导出规格。旧 HTML 礼物不自动获得编辑能力，仍保持只读快照；重新导出的新礼物带最新题字/日期且只读。
