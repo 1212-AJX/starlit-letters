@@ -15,14 +15,14 @@
 | 线上 | <https://1212-ajx.github.io/starlit-letters/>（GitHub Pages） |
 | 版本 | **1.7.0**，`package.json` / `package-lock.json`；功能入口 `appVersion`、`GIFT_APP_VERSION`、build stub、gift-export 测试断言均为 1.7.0 |
 | 最终产品代码提交 | **`b396973`** `feat(v1.7.0): make photo titles and dates editable and persist them separately` |
-| 验收文档提交 | v1.7.0 的 docs 提交（记录本次 QA/README/DESIGN/HANDOFF；以 `git log` 最新为准；若其后有交接小提交，只改 HANDOFF） |
+| 验收文档提交 | **`5d5b435`** `docs(v1.7.0): record editable photo title and date QA and refresh handoff`；其后仅一次交接小提交（记录最终部署证据，只改 HANDOFF） |
 | 最新用户反馈 | 用户发现存入照片后无法按自己意愿修改照片下方标题/时间，要求上传后可编辑标题与日期、不编辑即默认，先要诊断方案；明确回复“**A 开始修改**”并授权启用 skill 与智能体协作。功能已实现、本机与公网均通过并上线。 |
 | 最终测试 | `npm run check` **24 模块**通过；`npm run check:gift` 通过；**Node 314 / 314**；真实 Chrome **本机 111 / 111、公网 111 / 111**；六类 error 全空、第三方请求 0 |
 | 性能 | v1.7 最终完整 QA 高画质 headless rAF：本机 **215.9 fps**、公网 **220.8 fps**（RTX4060 Laptop；参考值，不保证前台）。未改渲染/粒子/手势，未重跑独立分档 perf |
 | Bundle | `js/gift-runtime.bundle.js` **1,620,388 B**，**36 模块**，external/dynamic imports 0，SHA256 `e4690279ae2abe3e8e3e32273740417e676fc7bba04ec59dc8f3f3fe41b3dde1`；公网下载与本机逐字节相等。由 `scripts/build-gift-runtime.mjs` 生成，不要手改 |
 | 当前工作树 | 本次交接写入前干净；无本地服务、无运行中协作者（本次协作者 photo-meta-dev / impact-scout / reviewer 均已完成/冻结）；threejs 技能组未启用 |
 | 最终报告 | [docs/qa-report.json](docs/qa-report.json) 为最终公网原件，generatedAt `2026-12-23T14:15:25.162Z` UTC，111/111，0 errors，SHA256 `c5ade439a7e9cdc5e466d50833a5d174d374e41444125188b5282ae7343a0eaf`（与 `artifacts/qa-report.json` 同） |
-| 发布证据 | Pages workflow `pages build and deployment`：产品 run **51352552466** 对应 `b3969730a747c35b7899c3d5d8b85e5db73d4135`，completed/success；公网 `package.json` 已确认 1.7.0 后跑公网 QA；本地 4173 端口已空闲 |
+| 发布证据 | Pages workflow `pages build and deployment`：产品 run **51352552466** 对应 `b3969730a747c35b7899c3d5d8b85e5db73d4135`，completed/success；文档 run **51353947623** 对应 `5d5b435a4ce2c51eac19e5db166331bd0dc99379`，completed/success；公网 `docs/qa-report.json` 与仓内深比较相等（SHA256 `c5ade439...`）；公网 `package.json` 已确认 1.7.0 后跑公网 QA；本地 4173 端口空闲 |
 
 ## 2. 用户偏好与不可忘的约束
 
@@ -152,7 +152,7 @@ Copy-Item artifacts\qa-report.json docs\qa-report.json -Force
 # 收尾：关本地 server、关浏览器、node C:\Users\lenovo\.dsh\bin\skill-hotplug.mjs off threejs（若启用过）
 ```
 
-- **等 Pages 再跑公网**：push 后先查 Actions API 对应 SHA 的 `pages build and deployment` 为 completed/success，并确认公网 `package.json` 是新版本再跑公网 QA。v1.7 产品 run `51352552466` 对应 `b3969730a747c35b7899c3d5d8b85e5db73d4135` success；公网 `js/photo-meta.js` HTTP200 7,036 B，runtime 1,620,388 B 与本地逐字节相等。Actions 查询本项目用过：`curl.exe -s -x http://127.0.0.1:17890 "https://api.github.com/repos/1212-AJX/starlit-letters/actions/runs?per_page=8"`（代理不可用换正常网络/浏览器）。
+- **等 Pages 再跑公网**：push 后先查 Actions API 对应 SHA 的 `pages build and deployment` 为 completed/success，并确认公网 `package.json` 是新版本再跑公网 QA。v1.7 产品 run `51352552466` 对应 `b3969730a747c35b7899c3d5d8b85e5db73d4135` success；文档 run `51353947623` 对应 `5d5b435a4ce2c51eac19e5db166331bd0dc99379` success，公网 `docs/qa-report.json` 与仓内 deepEqual true（SHA256 `c5ade439...`）；公网 `js/photo-meta.js` HTTP200 7,036 B，runtime 1,620,388 B 与本地逐字节相等。Actions 查询本项目用过：`curl.exe -s -x http://127.0.0.1:17890 "https://api.github.com/repos/1212-AJX/starlit-letters/actions/runs?per_page=8"`（代理不可用换正常网络/浏览器）。
 - 每次发版更新版本号需查全：`package.json`、`package-lock.json`（2 处根版本）、`js/app.js` `collectGiftPayload.appVersion`、`js/gift-export.js` `GIFT_APP_VERSION`、`scripts/build-gift-runtime.mjs` 的 stub 常量、`tests/gift-export.test.mjs` 多处字面量/断言；`package.json` `check` 链需含新模块（v1.7 为 24 条，含 `js/photo-meta.js`）；`docs/QA.md`、README、HANDOFF、DESIGN 的版本文案。重建 bundle 并复跑。改 hand config 要同步 gift-export 测试。当前 `npm test` 314、Chrome 111。
 - QA 的 public metric 不能填本地数据；`docs/qa-report.json` 必须是最终公网原件。临时 `artifacts/` 已 ignored，不提交；文档图在 docs/media 可追踪。v1.7 新增文件：`js/photo-meta.js`、`tests/photo-meta.test.mjs`、`docs/media/v17-photo-meta-{editor,editor-mobile,album}.png`。
 - QA 失败先读具体 check（detail 会打出），区分真实回归还是旧测试期望；改文案/逻辑后同步 QA 断言但不得降低真实断言。用户仍在会话时不要并发开多个 browser/server；收尾用 `job_list`/`Get-NetTCPConnection -LocalPort 4173` 核对无残留。
