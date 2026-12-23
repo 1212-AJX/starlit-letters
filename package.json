@@ -1,12 +1,12 @@
 {
   "name": "starlit-letters",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "private": true,
   "type": "module",
   "description": "星愿来信 · A handcrafted 3D memory tree written in winter starlight.",
   "scripts": {
     "start": "node scripts/serve.mjs",
-    "check": "node --check js/app.js && node --check js/music.js && node --check js/hands.js && node --check js/demo-gallery.js && node --check js/gesture-core.js && node --check js/gesture-focus.js && node --check js/gesture-swipe.js && node --check js/meteor-field.js && node --check js/ornament-kit.js && node --check js/entrance.js && node --check js/valley-sky.js && node --check js/winter-fauna.js && node --check js/gift-ribbon.js && node --check js/sky-fireworks.js && node --check js/star-snowfall.js && node --check js/store.js && node --check js/i18n.js && node --check js/fir-boughs.js && node --check js/star-altar.js && node --check js/film-showcase.js && node --check js/gift-export.js && node --check js/gift-entry.js && node --check scripts/build-gift-runtime.mjs",
+    "check": "node --check js/app.js && node --check js/music.js && node --check js/hands.js && node --check js/demo-gallery.js && node --check js/gesture-core.js && node --check js/gesture-focus.js && node --check js/gesture-swipe.js && node --check js/meteor-field.js && node --check js/ornament-kit.js && node --check js/entrance.js && node --check js/valley-sky.js && node --check js/winter-fauna.js && node --check js/gift-ribbon.js && node --check js/sky-fireworks.js && node --check js/star-snowfall.js && node --check js/store.js && node --check js/photo-meta.js && node --check js/i18n.js && node --check js/fir-boughs.js && node --check js/star-altar.js && node --check js/film-showcase.js && node --check js/gift-export.js && node --check js/gift-entry.js && node --check scripts/build-gift-runtime.mjs",
     "test": "node --test tests",
     "build:gift": "node scripts/build-gift-runtime.mjs",
     "check:gift": "node scripts/build-gift-runtime.mjs --check"

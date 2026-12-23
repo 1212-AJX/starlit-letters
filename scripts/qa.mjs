@@ -6,7 +6,7 @@
 //        node scripts/qa.mjs
 //        QA_URL=http://127.0.0.1:4173 node scripts/qa.mjs
 import { chromium } from "playwright-core";
-import { mkdirSync, writeFileSync, statSync } from "node:fs";
+import { mkdirSync, writeFileSync, statSync, readFileSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -701,10 +701,38 @@ check("a wish can be reread from the star list", reader.includes("捂热手心")
 await page.keyboard.press("Escape");
 await page.waitForTimeout(250);
 
-// ── upload, caption, persistence, single delete, demo restore ────────────────
+// ── upload, editable title/date (scheme A), persistence, single delete ────────
+const fixtureDate = (() => {
+  const d = new Date(statSync(fixture).mtimeMs);
+  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+})();
 await page.setInputFiles("#inputPhotos", fixture);
 await page.waitForFunction(() => window.__starlit.photos.length === 1 && !window.__starlit.photos[0].demo, null, { timeout: 15000 });
 check("uploading a photo replaces the demo set", await page.evaluate(() => window.__starlit.photos.length === 1));
+const uploadDefaults = await page.evaluate(() => {
+  const p = window.__starlit.photos[0];
+  return { caption: p.caption, date: p.date, defaultDate: p.defaultDate };
+});
+check(
+  "a fresh upload follows scheme A: empty title, with the file date as both the date and the reset default",
+  uploadDefaults.caption === "" && uploadDefaults.date === fixtureDate && uploadDefaults.defaultDate === fixtureDate,
+  JSON.stringify({ ...uploadDefaults, fixtureDate }),
+);
+const storedUpload = await page.evaluate(() => new Promise((resolve, reject) => {
+  const req = indexedDB.open("starlit-letters", 1);
+  req.onerror = () => reject(req.error);
+  req.onsuccess = () => {
+    const db = req.result;
+    const all = db.transaction("photos", "readonly").objectStore("photos").getAll();
+    all.onerror = () => reject(all.error);
+    all.onsuccess = () => resolve(all.result.map((row) => ({ caption: row.caption, date: row.date, defaultDate: row.defaultDate, hasBlob: row.blob instanceof Blob, hasAdded: Number.isFinite(row.added) })));
+  };
+}));
+check(
+  "the first IndexedDB write persists title, date, reset default and blob as separate fields",
+  storedUpload.length === 1 && storedUpload[0].caption === "" && storedUpload[0].date === fixtureDate && storedUpload[0].defaultDate === fixtureDate && storedUpload[0].hasBlob && storedUpload[0].hasAdded,
+  JSON.stringify({ ...storedUpload, fixtureDate }),
+);
 const advice = await page.locator(".upload-advice").textContent();
 check("the photo panel explains the ten-photo recommendation and the 24-photo export tradeoff", advice.includes("建议选 10 张") && advice.includes("最多 24 张") && advice.includes("全部都会展示") && advice.includes("文件越大"), advice);
 await page.click("#btnStudio");
@@ -714,19 +742,326 @@ await page.fill("#memoryManagerGrid [data-photo-caption]", "一起看过的雪")
 await page.press("#memoryManagerGrid [data-photo-caption]", "Enter");
 await page.waitForFunction(() => window.__starlit.photos[0].caption === "一起看过的雪");
 check("a memory caption can be rewritten", await page.evaluate(() => window.__starlit.photos[0].caption === "一起看过的雪"));
+await page.fill("#memoryManagerGrid [data-photo-date]", "2025-01-02");
+await page.waitForFunction(() => window.__starlit.photos[0].date === "2025.01.02");
+const albumDate = await page.evaluate(() => {
+  const p = window.__starlit.photos[0];
+  return { caption: p.caption, date: p.date, defaultDate: p.defaultDate };
+});
+check(
+  "the album date control edits the date independently and keeps the file-date default for restore",
+  albumDate.caption === "一起看过的雪" && albumDate.date === "2025.01.02" && albumDate.defaultDate === fixtureDate,
+  JSON.stringify(albumDate),
+);
 await page.click("#btnPanelClose");
 await page.waitForTimeout(300);
 await page.reload({ waitUntil: "load" });
 await page.waitForFunction(() => window.__starlit && document.body.classList.contains("is-ready"));
 await page.waitForFunction(() => window.__starlit.photos.length === 1, null, { timeout: 15000 });
-const restored = await page.evaluate(() => ({ caption: window.__starlit.photos[0].caption, demo: window.__starlit.photos[0].demo, wishes: window.__starlit.wishes.length }));
+const restored = await page.evaluate(() => ({ caption: window.__starlit.photos[0].caption, date: window.__starlit.photos[0].date, defaultDate: window.__starlit.photos[0].defaultDate, demo: window.__starlit.photos[0].demo, wishes: window.__starlit.wishes.length }));
 check("photo, caption and wish survive a reload", restored.caption === "一起看过的雪" && !restored.demo && restored.wishes === 2, JSON.stringify(restored));
+check(
+  "the edited title and date come back as two independent fields after reload",
+  restored.caption === "一起看过的雪" && restored.date === "2025.01.02" && restored.defaultDate === fixtureDate,
+  JSON.stringify(restored),
+);
 
 await page.evaluate(() => { window.__starlit.state.autoRotate = false; });
 await page.waitForTimeout(400);
 await page.screenshot({ path: join(shots, "06-my-photo-1440.png") });
+
+// ── the focused-photo note dialog: prefilled, cancel, restore defaults, save ──
+await page.evaluate(() => {
+  const s = window.__starlit;
+  window.__qaPhotoCanvasBefore = s.photos[0].paperCanvas;
+  s.focusPhoto(s.photos[0]);
+});
+await page.waitForTimeout(800);
+const dockBeforeEdit = await page.evaluate(() => {
+  const s = window.__starlit;
+  return {
+    focused: s.state.focused === s.photos[0],
+    dockHidden: document.querySelector("#photoDock").hidden,
+    editHidden: document.querySelector("#photoEdit").hidden,
+    caption: document.querySelector("#photoDockCaption").textContent,
+    placeholder: document.querySelector("#photoDockCaption").classList.contains("is-placeholder"),
+    meta: document.querySelector("#photoDockMeta").textContent,
+  };
+});
+check(
+  "a focused user photo shows its edited title and date with an edit control",
+  dockBeforeEdit.focused && !dockBeforeEdit.dockHidden && !dockBeforeEdit.editHidden && dockBeforeEdit.caption === "一起看过的雪" && !dockBeforeEdit.placeholder && dockBeforeEdit.meta.includes("2025.01.02"),
+  JSON.stringify(dockBeforeEdit),
+);
+await page.click("#photoEdit");
+await page.waitForFunction(() => document.querySelector("#photoMetaModal").classList.contains("open"));
+await page.waitForTimeout(350);
+const dialogOpen = await page.evaluate(() => {
+  const modal = document.querySelector("#photoMetaModal");
+  const d = modal.querySelector(".xw-photo-meta").getBoundingClientRect();
+  return {
+    focused: window.__starlit.state.focused === window.__starlit.photos[0],
+    dockHidden: document.querySelector("#photoDock").hidden,
+    focusedId: document.activeElement?.id,
+    captionValue: document.querySelector("#photoMetaCaption").value,
+    dateValue: document.querySelector("#photoMetaDate").value,
+    counter: document.querySelector("#photoMetaCaptionCount").textContent,
+    dialog: { left: Math.round(d.left), right: Math.round(d.right), top: Math.round(d.top), bottom: Math.round(d.bottom) },
+    overflowX: modal.scrollWidth > modal.clientWidth,
+  };
+});
+check(
+  "the photo dock's edit control opens a prefilled paper dialog without closing the focused photo",
+  dialogOpen.focused && !dialogOpen.dockHidden && dialogOpen.focusedId === "photoMetaCaption" && dialogOpen.captionValue === "一起看过的雪" && dialogOpen.dateValue === "2025-01-02" && dialogOpen.counter === "6 / 28" && dialogOpen.dialog.left >= 0 && dialogOpen.dialog.right <= 1440 && dialogOpen.dialog.top >= 0 && dialogOpen.dialog.bottom <= 900 && !dialogOpen.overflowX,
+  JSON.stringify(dialogOpen),
+);
+await page.screenshot({ path: join(shots, "06b-photo-meta-editor-1440.png") });
+await page.evaluate(() => {
+  const input = document.querySelector("#photoMetaDate");
+  input.value = "10000-01-01";
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+});
+await page.click('#photoMetaForm button[type="submit"]');
+await page.waitForTimeout(140);
+const invalidDate = await page.evaluate(() => {
+  const error = document.querySelector("#photoMetaError");
+  return {
+    modalOpen: document.querySelector("#photoMetaModal").classList.contains("open"),
+    errorHidden: error.hidden,
+    errorText: error.textContent,
+    date: window.__starlit.photos[0].date,
+    focusedId: document.activeElement?.id,
+  };
+});
+check(
+  "an out-of-range non-empty date keeps the dialog open with an inline explanation and saves nothing",
+  invalidDate.modalOpen && !invalidDate.errorHidden && invalidDate.errorText.includes("0001") && invalidDate.date === "2025.01.02" && invalidDate.focusedId === "photoMetaDate",
+  JSON.stringify(invalidDate),
+);
+await page.fill("#photoMetaCaption", "😀".repeat(29));
+const emojiClamp = await page.evaluate(() => {
+  const input = document.querySelector("#photoMetaCaption");
+  const chars = Array.from(input.value);
+  return { length: chars.length, allEmoji: chars.every((ch) => ch === "😀"), counter: document.querySelector("#photoMetaCaptionCount").textContent };
+});
+check(
+  "the title field accepts 28 emoji code points (not 14 UTF-16 units) and clamps the 29th",
+  emojiClamp.length === 28 && emojiClamp.allEmoji && emojiClamp.counter === "28 / 28",
+  JSON.stringify(emojiClamp),
+);
+await page.fill("#photoMetaCaption", "不该保存的题字");
+await page.click("#photoMetaModal [data-xw-close].btn-ghost");
+await page.waitForFunction(() => !document.querySelector("#photoMetaModal").classList.contains("open"));
+await page.waitForTimeout(320);
+const cancelledEdit = await page.evaluate(() => ({
+  caption: window.__starlit.photos[0].caption,
+  date: window.__starlit.photos[0].date,
+  focused: window.__starlit.state.focused === window.__starlit.photos[0],
+  focusedId: document.activeElement?.id,
+}));
+check(
+  "cancelling the note dialog discards the draft and returns to the still-focused photo",
+  cancelledEdit.caption === "一起看过的雪" && cancelledEdit.date === "2025.01.02" && cancelledEdit.focused && cancelledEdit.focusedId === "photoEdit",
+  JSON.stringify(cancelledEdit),
+);
+await page.click("#photoEdit");
+await page.waitForFunction(() => document.querySelector("#photoMetaModal").classList.contains("open"));
+await page.waitForTimeout(200);
+await page.click("#photoMetaReset");
+const resetPreview = await page.evaluate(() => ({
+  caption: document.querySelector("#photoMetaCaption").value,
+  date: document.querySelector("#photoMetaDate").value,
+  counter: document.querySelector("#photoMetaCaptionCount").textContent,
+}));
+check(
+  "restore defaults clears the title, puts back the file date and resets the counter before saving",
+  resetPreview.caption === "" && resetPreview.date === fixtureDate.replaceAll(".", "-") && resetPreview.counter === "0 / 28",
+  JSON.stringify({ ...resetPreview, fixtureDate }),
+);
+await page.click('#photoMetaForm button[type="submit"]');
+await page.waitForFunction((d) => {
+  const p = window.__starlit.photos[0];
+  return p.caption === "" && p.date === d;
+}, fixtureDate, { timeout: 5000 });
+await page.waitForTimeout(450);
+const resetSaved = await page.evaluate(() => {
+  const s = window.__starlit;
+  const p = s.photos[0];
+  return {
+    caption: p.caption,
+    date: p.date,
+    defaultDate: p.defaultDate,
+    focused: s.state.focused === p,
+    dockCaption: document.querySelector("#photoDockCaption").textContent,
+    placeholder: document.querySelector("#photoDockCaption").classList.contains("is-placeholder"),
+    meta: document.querySelector("#photoDockMeta").textContent,
+  };
+});
+check(
+  "saving the restored defaults leaves a clean date-only photo with the placeholder in the dock",
+  resetSaved.caption === "" && resetSaved.date === fixtureDate && resetSaved.defaultDate === fixtureDate && resetSaved.focused && resetSaved.dockCaption === "未命名的回忆" && resetSaved.placeholder && resetSaved.meta.includes(fixtureDate),
+  JSON.stringify(resetSaved),
+);
+await page.click("#photoEdit");
+await page.waitForFunction(() => document.querySelector("#photoMetaModal").classList.contains("open"));
+await page.waitForTimeout(200);
+await page.fill("#photoMetaDate", "");
+await page.click('#photoMetaForm button[type="submit"]');
+await page.waitForFunction(() => window.__starlit.photos[0].date === "", null, { timeout: 5000 });
+await page.waitForTimeout(350);
+const clearedDate = await page.evaluate(() => {
+  const p = window.__starlit.photos[0];
+  return { date: p.date, defaultDate: p.defaultDate, placeholderStillAvailable: p.caption === "", dockMeta: document.querySelector("#photoDockMeta").textContent, focused: window.__starlit.state.focused === p };
+});
+check(
+  "clearing the date hides it from the dock while keeping the restorable default",
+  clearedDate.date === "" && clearedDate.defaultDate === fixtureDate && clearedDate.placeholderStillAvailable && clearedDate.focused && clearedDate.dockMeta === "我的回忆",
+  JSON.stringify(clearedDate),
+);
+await page.click("#photoEdit");
+await page.waitForFunction(() => document.querySelector("#photoMetaModal").classList.contains("open"));
+await page.waitForTimeout(200);
+await page.fill("#photoMetaCaption", "  雪夜里的我们  ");
+await page.fill("#photoMetaDate", "2025-12-24");
+const draftCounter = await page.evaluate(() => document.querySelector("#photoMetaCaptionCount").textContent);
+check("the title counter follows what is being typed", draftCounter === "6 / 28", draftCounter);
+await page.click('#photoMetaForm button[type="submit"]');
+await page.waitForFunction(() => {
+  const p = window.__starlit.photos[0];
+  return p.caption === "雪夜里的我们" && p.date === "2025.12.24";
+}, null, { timeout: 5000 });
+await page.waitForTimeout(500);
+const savedEdit = await page.evaluate(() => {
+  const s = window.__starlit;
+  const p = s.photos[0];
+  return {
+    caption: p.caption,
+    date: p.date,
+    defaultDate: p.defaultDate,
+    focused: s.state.focused === p,
+    modalOpen: s.state.modalOpen,
+    dockCaption: document.querySelector("#photoDockCaption").textContent,
+    dockPlaceholder: document.querySelector("#photoDockCaption").classList.contains("is-placeholder"),
+    dockMeta: document.querySelector("#photoDockMeta").textContent,
+    redrawn: p.paperCanvas !== window.__qaPhotoCanvasBefore && p.material.map?.image === p.paperCanvas,
+    focusedId: document.activeElement?.id,
+  };
+});
+check(
+  "saving a custom title and date normalises them, redraws the polaroid and updates the dock at once",
+  savedEdit.caption === "雪夜里的我们" && savedEdit.date === "2025.12.24" && savedEdit.defaultDate === fixtureDate && savedEdit.focused && !savedEdit.modalOpen && savedEdit.dockCaption === "雪夜里的我们" && !savedEdit.dockPlaceholder && savedEdit.dockMeta.includes("2025.12.24") && savedEdit.redrawn && savedEdit.focusedId === "photoEdit",
+  JSON.stringify(savedEdit),
+);
+const gestureEditGuard = await page.evaluate(async () => {
+  const s = window.__starlit;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const p = s.photos[0];
+  s.simulateHands([]);
+  s.focusPhoto(null);
+  await wait(750);
+  const projected = p.mesh.position.clone().project(s.camera);
+  const u = projected.x * 0.5 + 0.5;
+  const v = -projected.y * 0.5 + 0.5;
+  s.simulateHands([{ gesture: "pinch", x: u, y: v, pinchX: u, pinchY: v, openness: 1.9, pinch: 0.2 }]);
+  await wait(140);
+  const opened = s.state.focused === p && s.pinchFocus.owned === p;
+  const editBtn = document.querySelector("#photoEdit");
+  editBtn.focus();
+  editBtn.click();
+  await wait(120);
+  const dialogOpen = document.querySelector("#photoMetaModal").classList.contains("open") && s.state.modalOpen;
+  s.simulateHands([]);
+  await wait(180);
+  const releasedUnderDialog = { focusedSame: s.state.focused === p, modalOpen: s.state.modalOpen, pinchActive: s.pinchFocus.active, dockHidden: document.querySelector("#photoDock").hidden };
+  document.querySelector("#photoMetaModal [data-xw-close].btn-ghost").click();
+  await wait(340);
+  const afterCancel = { focusedSame: s.state.focused === p, modalOpen: s.state.modalOpen, pinchActive: s.pinchFocus.active, dockHidden: document.querySelector("#photoDock").hidden, focusedId: document.activeElement?.id };
+  return { opened, dialogOpen, releasedUnderDialog, afterCancel };
+});
+check(
+  "a gesture-owned photo stays behind the note dialog even if the hand leaves, and cancel returns focus to its edit control",
+  gestureEditGuard.opened && gestureEditGuard.dialogOpen && gestureEditGuard.releasedUnderDialog.focusedSame && gestureEditGuard.releasedUnderDialog.modalOpen && gestureEditGuard.releasedUnderDialog.pinchActive === false && !gestureEditGuard.releasedUnderDialog.dockHidden && gestureEditGuard.afterCancel.focusedSame && !gestureEditGuard.afterCancel.modalOpen && gestureEditGuard.afterCancel.pinchActive === false && !gestureEditGuard.afterCancel.dockHidden && gestureEditGuard.afterCancel.focusedId === "photoEdit",
+  JSON.stringify(gestureEditGuard),
+);
+await page.keyboard.press("Escape");
+await page.waitForTimeout(350);
 await page.click("#btnStudio");
 await page.waitForFunction(() => !document.querySelector("#panel").classList.contains("closed"));
+await page.waitForSelector("#memoryManagerGrid .xw-memory-card");
+await page.waitForTimeout(350);
+const syncedManager = await page.evaluate(() => {
+  const grid = document.querySelector("#memoryManagerGrid");
+  const cap = grid.querySelector("[data-photo-caption]");
+  const date = grid.querySelector("[data-photo-date]");
+  return { captionValue: cap.value, dateValue: date.value, dateType: date.type, gridOverflowX: grid.scrollWidth > grid.clientWidth };
+});
+check(
+  "the album manager reflects a title and date saved from the dock dialog",
+  syncedManager.captionValue === "雪夜里的我们" && syncedManager.dateValue === "2025-12-24" && syncedManager.dateType === "date" && !syncedManager.gridOverflowX,
+  JSON.stringify(syncedManager),
+);
+await page.screenshot({ path: join(shots, "06c-photo-album-manager-1440.png") });
+await page.click("#btnPanelClose");
+await page.waitForTimeout(300);
+await page.reload({ waitUntil: "load" });
+await page.waitForFunction(() => window.__starlit && document.body.classList.contains("is-ready"));
+await page.waitForFunction(() => window.__starlit.photos.length === 1, null, { timeout: 15000 });
+const persistedAfterDialog = await page.evaluate(() => {
+  const p = window.__starlit.photos[0];
+  return { caption: p.caption, date: p.date, defaultDate: p.defaultDate };
+});
+check(
+  "title and date saved from the dock dialog survive another reload as independent fields",
+  persistedAfterDialog.caption === "雪夜里的我们" && persistedAfterDialog.date === "2025.12.24" && persistedAfterDialog.defaultDate === fixtureDate,
+  JSON.stringify(persistedAfterDialog),
+);
+
+// A gift exported while the edited photo exists really carries the new title/date offline.
+const editedGiftPath = join(artifacts, "deliverables", "星愿来信-回忆礼物-已编辑.html");
+mkdirSync(join(artifacts, "deliverables"), { recursive: true });
+await page.click("#btnPostcard");
+await page.waitForFunction(() => document.querySelector("#exportModal").classList.contains("open"));
+const editedGiftDownload = page.waitForEvent("download", { timeout: 60000 });
+await page.click('[data-export="gift-html"]');
+await (await editedGiftDownload).saveAs(editedGiftPath);
+await page.waitForFunction(() => {
+  const box = document.querySelector("#exportResult");
+  return box && !box.hidden && !!box.querySelector(".xw-gift-result__open");
+}, null, { timeout: 10000 });
+await page.keyboard.press("Escape");
+await page.waitForTimeout(300);
+const editedGiftContext = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+const editedGiftPage = await editedGiftContext.newPage();
+const editedGiftErrors = [];
+editedGiftPage.on("pageerror", (e) => editedGiftErrors.push(e.message));
+editedGiftPage.on("console", (m) => { if (m.type() === "error") editedGiftErrors.push(m.text()); });
+await editedGiftPage.goto(`${pathToFileURL(editedGiftPath).href}?debug=1&skipintro=1&qa=edited-gift`, { waitUntil: "load", timeout: 30000 });
+await editedGiftPage.waitForFunction(() => window.__starlit && window.__STARLIT_GIFT_BOOT__?.phase === "ready" && document.body.classList.contains("is-ready"), null, { timeout: 40000 });
+const editedGiftState = await editedGiftPage.evaluate(() => {
+  const s = window.__starlit;
+  const p = s.photos[0];
+  s.state.autoRotate = false;
+  s.focusPhoto(p);
+  return { count: s.photos.length, caption: p.caption, date: p.date, demo: p.demo, giftMode: document.body.classList.contains("gift-mode") };
+});
+await editedGiftPage.waitForTimeout(600);
+const editedGiftDock = await editedGiftPage.evaluate(() => ({
+  focused: window.__starlit.state.focused === window.__starlit.photos[0],
+  editHidden: document.querySelector("#photoEdit").hidden,
+  caption: document.querySelector("#photoDockCaption").textContent,
+  meta: document.querySelector("#photoDockMeta").textContent,
+}));
+check(
+  "a gift exported after editing carries the custom title and date, renders them read-only, and hides the editor offline",
+  editedGiftState.count === 1 && !editedGiftState.demo && editedGiftState.giftMode && editedGiftState.caption === "雪夜里的我们" && editedGiftState.date === "2025.12.24" && editedGiftDock.focused && editedGiftDock.editHidden && editedGiftDock.caption === "雪夜里的我们" && editedGiftDock.meta.includes("2025.12.24") && editedGiftErrors.length === 0,
+  JSON.stringify({ editedGiftState, editedGiftDock, editedGiftErrors: editedGiftErrors.slice(0, 2), bytes: statSync(editedGiftPath).size }),
+);
+await editedGiftPage.screenshot({ path: join(shots, "06d-edited-gift-readonly-1280.png") });
+await editedGiftContext.close();
+
+await page.click("#btnStudio");
+await page.waitForFunction(() => !document.querySelector("#panel").classList.contains("closed"));
+await page.waitForSelector("#memoryManagerGrid .xw-memory-card");
 await page.click("#memoryManagerGrid [data-photo-remove]");
 await page.waitForFunction(() => document.querySelector("#confirmModal").classList.contains("open"));
 await page.screenshot({ path: join(shots, "07-confirm-remove-1440.png") });
@@ -865,11 +1200,77 @@ check(
   JSON.stringify(mobileStardust),
 );
 await mobile.screenshot({ path: join(shots, "11-hero-390.png") });
+
+// phone: upload, focus, edit title & date; dock and modal fit inside 390×844
+await mobile.setInputFiles("#inputPhotos", fixture);
+await mobile.waitForFunction(() => window.__starlit.photos.length === 1 && !window.__starlit.photos[0].demo, null, { timeout: 15000 });
+await mobile.waitForTimeout(500);
+await mobile.evaluate(() => { const s = window.__starlit; s.state.autoRotate = false; s.focusPhoto(s.photos[0]); });
+await mobile.waitForTimeout(800);
+const mobileDock = await mobile.evaluate(() => {
+  const box = (sel) => { const b = document.querySelector(sel).getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; };
+  const cap = document.querySelector("#photoDockCaption");
+  const meta = document.querySelector("#photoDockMeta");
+  return {
+    scrollW: document.documentElement.scrollWidth,
+    dock: box("#photoDock"), edit: box("#photoEdit"), close: box("#photoClose"), prev: box("#photoPrev"), next: box("#photoNext"),
+    editHidden: document.querySelector("#photoEdit").hidden,
+    caption: cap.textContent, captionPlaceholder: cap.classList.contains("is-placeholder"), captionClipped: cap.scrollWidth > cap.clientWidth,
+    meta: meta.textContent, metaDisplay: getComputedStyle(meta).display, metaVisible: meta.getBoundingClientRect().width > 0,
+  };
+});
+check(
+  "on a 390px phone the focused photo dock exposes the edit control, keeps its title readable and still shows the date",
+  mobileDock.scrollW === 390 && mobileDock.dock.left >= 0 && mobileDock.dock.right <= 390 && mobileDock.dock.bottom <= 844 && !mobileDock.editHidden && mobileDock.edit.left >= 0 && mobileDock.edit.right <= 390 && mobileDock.caption === "未命名的回忆" && mobileDock.captionPlaceholder && !mobileDock.captionClipped && mobileDock.metaDisplay !== "none" && mobileDock.metaVisible && mobileDock.meta.includes(fixtureDate),
+  JSON.stringify(mobileDock),
+);
+await mobile.screenshot({ path: join(shots, "11b-photo-dock-390.png") });
+await mobile.click("#photoEdit");
+await mobile.waitForFunction(() => document.querySelector("#photoMetaModal").classList.contains("open"));
+await mobile.waitForTimeout(350);
+const mobileDialog = await mobile.evaluate(() => {
+  const box = (sel) => { const b = document.querySelector(sel).getBoundingClientRect(); return { left: Math.round(b.left), right: Math.round(b.right), top: Math.round(b.top), bottom: Math.round(b.bottom) }; };
+  return { scrollW: document.documentElement.scrollWidth, dialog: box(".xw-photo-meta"), title: box("#photoMetaTitle"), caption: box("#photoMetaCaption"), date: box("#photoMetaDate"), reset: box("#photoMetaReset"), submit: box('#photoMetaForm button[type="submit"]'), focusedId: document.activeElement?.id, captionValue: document.querySelector("#photoMetaCaption").value, dateValue: document.querySelector("#photoMetaDate").value };
+});
+check(
+  "the title & date editor fits inside a 390px phone with its fields, restore link and save control reachable",
+  mobileDialog.scrollW === 390 && mobileDialog.focusedId === "photoMetaCaption" && mobileDialog.captionValue === "" && mobileDialog.dateValue === fixtureDate.replaceAll(".", "-") && ["dialog", "title", "caption", "date", "reset", "submit"].every((k) => mobileDialog[k].left >= 0 && mobileDialog[k].right <= 390 && mobileDialog[k].top >= 0 && mobileDialog[k].bottom <= 844),
+  JSON.stringify(mobileDialog),
+);
+await mobile.screenshot({ path: join(shots, "11c-photo-meta-editor-390.png") });
+await mobile.fill("#photoMetaCaption", "掌心里的雪");
+await mobile.fill("#photoMetaDate", "2025-12-25");
+await mobile.click('#photoMetaForm button[type="submit"]');
+await mobile.waitForFunction(() => { const p = window.__starlit.photos[0]; return p.caption === "掌心里的雪" && p.date === "2025.12.25"; }, null, { timeout: 5000 });
+await mobile.waitForTimeout(500);
+const mobileEdited = await mobile.evaluate(() => {
+  const s = window.__starlit; const p = s.photos[0];
+  return { caption: p.caption, date: p.date, focused: s.state.focused === p, dockCaption: document.querySelector("#photoDockCaption").textContent, dockMeta: document.querySelector("#photoDockMeta").textContent, captionClipped: document.querySelector("#photoDockCaption").scrollWidth > document.querySelector("#photoDockCaption").clientWidth, scrollW: document.documentElement.scrollWidth };
+});
+check(
+  "saving from the phone editor updates the focused photo and its dock without horizontal overflow",
+  mobileEdited.caption === "掌心里的雪" && mobileEdited.date === "2025.12.25" && mobileEdited.focused && mobileEdited.dockCaption === "掌心里的雪" && mobileEdited.dockMeta.includes("2025.12.25") && !mobileEdited.captionClipped && mobileEdited.scrollW === 390,
+  JSON.stringify(mobileEdited),
+);
+await mobile.screenshot({ path: join(shots, "11d-photo-meta-saved-390.png") });
+await mobile.keyboard.press("Escape");
+await mobile.waitForTimeout(350);
 await mobile.click("#btnStudio");
 await mobile.waitForFunction(() => !document.querySelector("#panel").classList.contains("closed"));
 await mobile.waitForTimeout(450);
 const sheet = await mobile.evaluate(() => { const p = document.querySelector("#panel").getBoundingClientRect(); return { top: p.top, bottom: p.bottom, left: p.left, right: p.right, scrollW: document.documentElement.scrollWidth }; });
 check("mobile studio opens as a contained bottom sheet", sheet.top >= 0 && sheet.bottom <= 844 && sheet.left >= 0 && sheet.right <= 390 && sheet.scrollW === 390, JSON.stringify({ top: Math.round(sheet.top), bottom: Math.round(sheet.bottom) }));
+const mobileAlbum = await mobile.evaluate(() => {
+  const grid = document.querySelector("#memoryManagerGrid");
+  const cap = grid.querySelector("[data-photo-caption]");
+  const date = grid.querySelector("[data-photo-date]");
+  return { gridOverflowX: grid.scrollWidth > grid.clientWidth, cap: cap.value, date: date.value, dateType: date.type, scrollW: document.documentElement.scrollWidth };
+});
+check(
+  "the phone album sheet shows the saved title and date inputs without overflowing its grid",
+  mobileAlbum.cap === "掌心里的雪" && mobileAlbum.date === "2025-12-25" && mobileAlbum.dateType === "date" && !mobileAlbum.gridOverflowX && mobileAlbum.scrollW === 390,
+  JSON.stringify(mobileAlbum),
+);
 await mobile.screenshot({ path: join(shots, "12-studio-390.png") });
 await mobile.click("#btnPanelClose");
 await mobile.waitForTimeout(320);
@@ -890,6 +1291,63 @@ await mobile.screenshot({ path: join(shots, "14-export-390.png") });
 await mobile.keyboard.press("Escape");
 check("no runtime errors on mobile", mobileErrors.length === 0, mobileErrors.slice(0, 2).join(" | "));
 await mobile.close();
+
+// ── legacy local rows (pre-v1.7) migrate on boot; explicit empty dates stay empty ──
+const legacyContext = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+const legacyPage = await legacyContext.newPage();
+const legacyErrors = [];
+legacyPage.on("pageerror", (e) => legacyErrors.push(e.message));
+legacyPage.on("console", (m) => { if (m.type() === "error") legacyErrors.push(m.text()); });
+await legacyPage.goto(`${base}/?skipintro=1&debug=1&qa=legacy`, { waitUntil: "load" });
+await legacyPage.waitForFunction(() => window.__starlit && document.body.classList.contains("is-ready"));
+await legacyPage.waitForFunction(() => window.__starlit.photos.length === 10);
+const fixtureBase64 = readFileSync(fixture).toString("base64");
+await legacyPage.evaluate(async (b64) => {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const blob = new Blob([bytes], { type: "image/jpeg" });
+  await new Promise((resolve, reject) => {
+    const req = indexedDB.open("starlit-letters", 1);
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      const tx = db.transaction("photos", "readwrite");
+      const store = tx.objectStore("photos");
+      store.put({ id: "legacy-auto", blob, caption: "2024.05.06", added: new Date(2024, 4, 7, 12).getTime() });
+      store.put({ id: "legacy-custom", blob, caption: "旧日的雪", added: new Date(2024, 1, 3, 12).getTime() });
+      store.put({ id: "new-cleared", blob, caption: "只留标题", date: "", defaultDate: "2024.06.01", added: new Date(2024, 5, 2, 12).getTime() });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error("transaction aborted"));
+    };
+  });
+}, fixtureBase64);
+await legacyPage.reload({ waitUntil: "load" });
+await legacyPage.waitForFunction(() => window.__starlit && document.body.classList.contains("is-ready"));
+await legacyPage.waitForFunction(() => window.__starlit.photos.length === 3, null, { timeout: 15000 });
+const migratedRows = () => legacyPage.evaluate(() => window.__starlit.photos.map((p) => ({ id: p.id, caption: p.caption, date: p.date, defaultDate: p.defaultDate })));
+const migratedOnce = await migratedRows();
+const expectedMigrated = [
+  { id: "legacy-custom", caption: "旧日的雪", date: "2024.02.03", defaultDate: "2024.02.03" },
+  { id: "legacy-auto", caption: "", date: "2024.05.06", defaultDate: "2024.05.06" },
+  { id: "new-cleared", caption: "只留标题", date: "", defaultDate: "2024.06.01" },
+];
+check(
+  "legacy IndexedDB rows migrate on boot: auto-date titles split, custom titles keep an upload-date fallback, explicit empty dates stay hidden",
+  JSON.stringify(migratedOnce) === JSON.stringify(expectedMigrated) && legacyErrors.length === 0,
+  JSON.stringify({ migratedOnce, legacyErrors: legacyErrors.slice(0, 2) }),
+);
+await legacyPage.reload({ waitUntil: "load" });
+await legacyPage.waitForFunction(() => window.__starlit && document.body.classList.contains("is-ready"));
+await legacyPage.waitForFunction(() => window.__starlit.photos.length === 3, null, { timeout: 15000 });
+const migratedTwice = await migratedRows();
+check(
+  "the legacy migration is idempotent across a second reload",
+  JSON.stringify(migratedTwice) === JSON.stringify(expectedMigrated) && legacyErrors.length === 0,
+  JSON.stringify({ migratedTwice, legacyErrors: legacyErrors.slice(0, 2) }),
+);
+await legacyContext.close();
 
 // ── first-visit film: meteor → frost sigil → spiral ribbon → fir → UI ───────
 const introContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
@@ -1103,7 +1561,9 @@ const giftReview = await giftPage.evaluate(async () => {
   const s = window.__starlit;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   s.focusPhoto(s.photos[0]); await wait(650);
-  const opened = { focused: s.state.focused === s.photos[0], dock: !document.querySelector("#photoDock").hidden, caption: document.querySelector("#photoDockCaption").textContent };
+  const opened = { focused: s.state.focused === s.photos[0], dock: !document.querySelector("#photoDock").hidden, caption: document.querySelector("#photoDockCaption").textContent, date: s.photos[0].date, editHidden: document.querySelector("#photoEdit").hidden };
+  document.querySelector("#photoEdit").click(); await wait(120);
+  const editorBlocked = !document.querySelector("#photoMetaModal").classList.contains("open") && s.photos[0].caption === opened.caption && s.photos[0].date === opened.date;
   document.querySelector("#photoNext").click(); await wait(800);
   const next = s.photos.indexOf(s.state.focused);
   document.querySelector("#photoClose").click(); await wait(800);
@@ -1115,7 +1575,7 @@ const giftReview = await giftPage.evaluate(async () => {
   document.querySelector("#wishForm")?.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
   const readOnly = s.wishes.length === before && s.wishes.map((w) => w.text).join("|") === beforeSnapshot;
   document.querySelector("#wishReaderModal [data-xw-close]")?.click(); await wait(200);
-  return { opened, next, closed, readerOpen, readerText, readOnly };
+  return { opened, editorBlocked, next, closed, readerOpen, readerText, readOnly };
 });
 await giftPage.evaluate(() => { document.querySelector("#wishReaderModal.open [data-xw-close]")?.click(); });
 await giftPage.waitForTimeout(250);
@@ -1126,6 +1586,16 @@ const randomFocused = await giftPage.evaluate(() => !!window.__starlit.state.foc
 await giftPage.click("#btnBack"); await giftPage.waitForTimeout(800);
 const randomBack = await giftPage.evaluate(() => window.__starlit.state.focused === null);
 check("the recipient can still pull out a photo, flip to the next, put it back and read existing wishes without changing them", giftReview.opened.focused && giftReview.opened.dock && giftReview.next === 1 && giftReview.closed && randomFocused && randomBack && giftReview.readerOpen && giftReview.readerText.length > 0 && giftReview.readOnly, JSON.stringify({ ...giftReview, randomFocused, randomBack }));
+check(
+  "the offline gift restores a photo's title and date as two separate fields",
+  giftReview.opened.caption === "松间一盏灯" && giftReview.opened.date === "2026.12.23",
+  JSON.stringify({ caption: giftReview.opened.caption, date: giftReview.opened.date }),
+);
+check(
+  "the read-only gift hides the title/date editor on a focused photo and refuses to open it even when invoked",
+  giftReview.opened.editHidden === true && giftReview.editorBlocked === true,
+  JSON.stringify({ editHidden: giftReview.opened.editHidden, editorBlocked: giftReview.editorBlocked }),
+);
 await giftPage.evaluate(() => { document.querySelector("#wishReaderModal.open [data-xw-close]")?.click(); if (!document.querySelector("#panel").classList.contains("open")) document.querySelector("#btnPanel").click(); });
 await giftPage.waitForTimeout(250);
 await giftPage.click("#btnPlay");

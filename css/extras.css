@@ -378,11 +378,14 @@ body #xwModals .xw-confirm .modal__lead { margin-bottom: 0; }
 .photo-dock__index { font: 500 12px/1 "Cormorant Garamond", Georgia, serif; letter-spacing: 0.16em; color: var(--xw-gold); }
 .photo-dock__meta { margin-left: 9px; color: rgba(237, 233, 223, 0.45); font-size: 10.5px; letter-spacing: 0.06em; }
 .photo-dock__caption { margin: 5px 0 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: italic 500 19px/1.25 "Cormorant Garamond", "STSong", "Songti SC", serif; color: rgba(247, 242, 232, 0.95); }
+.photo-dock__caption.is-placeholder { color: rgba(247, 242, 232, 0.54); }
 .photo-dock__actions { flex: none; display: flex; align-items: center; gap: 5px; }
 .photo-dock button { cursor: pointer; border: 1px solid rgba(243, 225, 195, 0.18); background: rgba(255, 255, 255, 0.04); color: #f3eee5; transition: background 0.2s, color 0.2s, border-color 0.2s; }
 .photo-dock button:hover { background: rgba(255, 255, 255, 0.13); border-color: rgba(243, 225, 195, 0.38); }
 .photo-dock button:focus-visible { outline: 2px solid var(--xw-gold); outline-offset: 2px; }
 .photo-dock__nav { width: 34px; height: 34px; border-radius: 50%; font: 300 23px/1 Georgia, serif; padding: 0 0 3px; }
+.photo-dock__edit { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 34px; padding: 0 11px; border-radius: 999px; font: 500 12px/1 "Cormorant Garamond", "STSong", "Songti SC", serif; letter-spacing: 0.04em; }
+.photo-dock__edit svg { width: 13px; height: 13px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .photo-dock__close { min-height: 34px; padding: 0 15px; border-radius: 999px; font-size: 12px; }
 body.photo-open #toolbar,
 body.photo-open #titleBlock,
@@ -500,7 +503,24 @@ body #btnLang { display: none !important; }
   transition: background 0.2s, border-color 0.2s;
 }
 .xw-memory-caption:focus { background: rgba(255, 255, 255, 0.08); border-color: rgba(242, 211, 155, 0.45); }
-.xw-memory-caption::placeholder { color: rgba(241, 236, 227, 0.3); }
+.xw-memory-caption::placeholder { color: rgba(241, 236, 227, 0.55); }
+.xw-memory-date {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid transparent;
+  border-bottom-color: rgba(255, 255, 255, 0.13);
+  background: transparent;
+  color: rgba(244, 238, 228, 0.78);
+  font: 500 11px/1.45 "Cormorant Garamond", Georgia, serif;
+  padding: 3px 2px;
+  outline: none;
+  text-align: center;
+  border-radius: 4px 4px 0 0;
+  color-scheme: dark;
+  transition: background 0.2s, border-color 0.2s;
+}
+.xw-memory-date:focus { background: rgba(255, 255, 255, 0.08); border-color: rgba(242, 211, 155, 0.45); }
+.xw-memory-date::-webkit-calendar-picker-indicator { opacity: 0.55; cursor: pointer; }
 .xw-memory-remove {
   align-self: center;
   margin-top: -2px;
@@ -516,13 +536,54 @@ body #btnLang { display: none !important; }
 .xw-memory-remove:hover { color: #ffc1cb; background: rgba(201, 76, 100, 0.17); }
 .xw-memory-remove:focus-visible { outline: 2px solid var(--xw-gold); outline-offset: 2px; }
 
+/* ── the title & date note on a focused photo ───────────────── */
+body #xwModals .xw-photo-meta { width: min(480px, calc(100vw - 32px)); padding: 42px 38px 32px; }
+body #xwModals .xw-photo-meta .modal__title { font-size: clamp(27px, 2.8vw, 34px); }
+.xw-photo-meta__field { margin-top: 16px; }
+.xw-photo-meta__field .field__label { margin-bottom: 7px; }
+body #xwModals .paper-card .xw-photo-meta__input {
+  min-height: 0;
+  height: 48px;
+  padding: 11px 14px;
+  font: 500 17px/1.4 "Cormorant Garamond", "Songti SC", "STSong", "Microsoft YaHei", serif;
+}
+body #xwModals .paper-card .xw-photo-meta__input::placeholder { color: #746252; opacity: 1; }
+body #xwModals .paper-card .xw-photo-meta__date { width: 100%; max-width: 220px; color-scheme: light; font-variant-numeric: tabular-nums; }
+.xw-photo-meta__hint {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 7px 2px 0;
+  color: #655548;
+  font-size: 11.5px;
+  line-height: 1.65;
+  letter-spacing: 0.02em;
+}
+.xw-photo-meta__hint span:last-child { flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#photoMetaCaptionCount.is-full { color: #8d2d42; }
+.xw-photo-meta__error { margin: 10px 2px 0; }
+.xw-photo-meta__reset {
+  margin: 11px 2px 0;
+  padding: 5px 0;
+  border: 0;
+  border-bottom: 1px dotted rgba(103, 67, 46, 0.5);
+  background: transparent;
+  color: #6d4137;
+  font: 500 12px/1.5 "Cormorant Garamond", "STSong", "Songti SC", serif;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.xw-photo-meta__reset:hover { color: #8d2d42; border-bottom-color: #8d2d42; }
+.xw-photo-meta__reset:focus-visible { outline: 2px solid #7F2B3E; outline-offset: 3px; border-radius: 3px; }
+
 @media (max-width: 620px) {
   body #xwModals .modal { padding: 12px; align-items: center; }
   body #xwModals .modal__dialog,
   body #xwModals .xw-wish-dialog,
   body #xwModals .xw-wish-reader,
   body #xwModals .xw-export-dialog,
-  body #xwModals .xw-confirm {
+  body #xwModals .xw-confirm,
+  body #xwModals .xw-photo-meta {
     width: 100%;
     max-height: calc(100dvh - 24px);
     padding: 33px 23px 25px;
@@ -541,9 +602,12 @@ body #btnLang { display: none !important; }
   body #xwModals .xw-wish-reader blockquote { margin: 10px 3px 12px; }
   .photo-dock { bottom: max(14px, env(safe-area-inset-bottom)); gap: 9px; padding: 10px 10px 10px 15px; border-radius: 15px; width: calc(100vw - 20px); }
   .photo-dock__caption { font-size: 16px; }
-  .photo-dock__meta { display: none; }
+  .photo-dock__meta { margin-left: 6px; font-size: 10px; letter-spacing: 0.02em; }
   .photo-dock__nav { width: 31px; height: 31px; }
+  .photo-dock__edit { width: 31px; height: 31px; padding: 0; border-radius: 50%; }
+  .photo-dock__edit span { display: none; }
   .photo-dock__close { padding: 0 11px; }
+  .xw-photo-meta__reset { min-height: 40px; display: inline-flex; align-items: center; padding: 8px 0; }
 }
 @media (max-width: 430px) {
   .xw-export-grid { grid-template-columns: 1fr; }

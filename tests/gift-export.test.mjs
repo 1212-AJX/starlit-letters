@@ -83,7 +83,7 @@ function makeMapFetch(files) {
 function basePayload(overrides = {}) {
   return {
     schema: GIFT_SCHEMA,
-  appVersion: "1.6.0",
+    appVersion: "1.7.0",
     createdAt: "2026-12-22T12:00:00.000Z",
     lang: "zh",
     copy: { title: "星愿来信", subtitle: "冬夜微光", recipient: "小星" },
@@ -143,7 +143,7 @@ function maskRawText(html) {
 // --------------------------------------------------------------------------- surface & payload
 test("export surface, constants and default filenames", () => {
   assert.equal(GIFT_SCHEMA, "starlit-gift/1");
-  assert.equal(GIFT_APP_VERSION, "1.6.0");
+  assert.equal(GIFT_APP_VERSION, "1.7.0");
   assert.equal(GIFT_RUNTIME_FILE, "js/gift-runtime.bundle.js");
   assert.equal(GIFT_DATA_SCRIPT_ID, "starlit-gift-data");
   assert.equal(GIFT_ASSETS_SCRIPT_ID, "starlit-gift-assets");
@@ -259,7 +259,7 @@ test("sanitizeGiftPayload: rejects malformed payloads, oversized fields and unsu
   assert.throws(() => sanitizeGiftPayload(basePayload({ prefs: { volume: "0.5" } })), (e) => e.code === "GIFT_INVALID_PAYLOAD");
   assert.throws(() => sanitizeGiftPayload(basePayload({ prefs: { volume: Number.POSITIVE_INFINITY } })), (e) => e.code === "GIFT_INVALID_PAYLOAD");
   assert.throws(() => sanitizeGiftPayload(basePayload({ prefs: { mode: "forest" } })), (e) => e.code === "GIFT_INVALID_PAYLOAD");
-  assert.throws(() => sanitizeGiftPayload(basePayload({ appVersion: "1.6.0\"><script>" })), (e) => e.code === "GIFT_INVALID_PAYLOAD");
+  assert.throws(() => sanitizeGiftPayload(basePayload({ appVersion: "1.7.0\"><script>" })), (e) => e.code === "GIFT_INVALID_PAYLOAD");
 });
 
 test("sanitizeGiftPayload: photo data URLs are restricted to base64 JPEG/PNG/WebP bitmaps", () => {
@@ -494,7 +494,7 @@ test("composeGiftHtml: single self-contained HTML, safe payload/runtime escaping
 
   assert.ok(html.startsWith("<!DOCTYPE html>"));
   assert.ok(html.includes('<html lang="zh-CN">'));
-  assert.ok(html.includes('<meta name="starlit-gift" content="1.6.0" />'));
+  assert.ok(html.includes('<meta name="starlit-gift" content="1.7.0" />'));
   assert.ok(html.includes("<title>给&lt;/title&gt;&lt;script&gt;alert(&quot;title&quot;)&lt;/script&gt; &amp; 你的</title>"));
   assert.ok(!html.includes("<title>旧标题 Old</title>"));
   assert.ok(html.includes("keep-inline-symbol"), "inline SVG is preserved");
@@ -679,7 +679,7 @@ test("packGiftHtml: real template/CSS/fonts/MediaPipe/runtime from the repo into
   assert.equal(result.bytes, result.blob.size);
   assert.equal(report.totalBytes, result.bytes);
   assert.equal(report.schema, GIFT_SCHEMA);
-  assert.equal(report.appVersion, "1.6.0");
+  assert.equal(report.appVersion, "1.7.0");
   assert.equal(report.lang, "zh");
   assert.ok(result.bytes > 24_000_000, `packed HTML unexpectedly small: ${result.bytes}`);
 
@@ -715,7 +715,7 @@ test("packGiftHtml: real template/CSS/fonts/MediaPipe/runtime from the repo into
   // Structure and self-containment of the real HTML.
   const html = result.html;
   assert.ok(html.startsWith("<!DOCTYPE html>"));
-  assert.ok(html.includes('<meta name="starlit-gift" content="1.6.0" />'));
+  assert.ok(html.includes('<meta name="starlit-gift" content="1.7.0" />'));
   assert.ok(html.includes('id="i-star4"'), "original inline SVG symbol set is preserved");
   assert.ok(html.includes("<noscript>"), "noscript fallback is preserved");
   assert.ok(html.includes('rel="icon" href="data:image/svg+xml,'), "data URL favicon is preserved");

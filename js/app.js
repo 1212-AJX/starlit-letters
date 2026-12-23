@@ -23,6 +23,15 @@ import { buildBoughField, boughCountForTier } from "./fir-boughs.js";
 import { createStarAltar } from "./star-altar.js";
 import { packGiftHtml } from "./gift-export.js";
 import {
+  PHOTO_TITLE_MAX,
+  normalizePhotoTitle,
+  normalizePhotoDate,
+  photoDateToInput,
+  photoDateFromInput,
+  createUploadPhotoMeta,
+  resolveStoredPhotoMeta,
+} from "./photo-meta.js";
+import {
   createFilmSchedule,
   durationForPhotoCount,
   filmClock,
@@ -1515,11 +1524,12 @@ function createPolaroidCanvas(source, caption, date, index = 0) {
 }
 
 class Photo {
-  constructor(source, { caption = "", date = "", id = null, demo = false, alt = "", blob = null, added = null } = {}) {
+  constructor(source, { caption = "", date = "", defaultDate = "", id = null, demo = false, alt = "", blob = null, added = null } = {}) {
     this.id = id;
     this.demo = !!demo;
     this.caption = caption || "";
     this.date = date || "";
+    this.defaultDate = defaultDate || this.date || "";
     this.alt = alt || caption || "回忆照片";
     this.source = source;
     this.blob = blob;
@@ -1736,8 +1746,55 @@ function updatePhotoDock() {
   const list = photos;
   const i = list.indexOf(p);
   setText($("photoIndex"), `${String(i + 1).padStart(2, "0")} / ${String(list.length).padStart(2, "0")}`);
-  setText($("photoDockCaption"), p.caption || "未命名的回忆");
+  const captionEl = $("photoDockCaption");
+  setText(captionEl, p.caption || "未命名的回忆");
+  captionEl?.classList.toggle("is-placeholder", !p.caption);
   setText($("photoDockMeta"), `${p.demo ? "示例回忆" : "我的回忆"}${p.date ? " · " + p.date : ""}`);
+  const editBtn = $("photoEdit");
+  if (editBtn) editBtn.hidden = giftMode || p.demo || !p.id || !p.blob;
+}
+
+function refreshPhotoPresentation(p) {
+  p.refreshCard();
+  if (state.focused === p) updatePhotoDock();
+  const grid = $("memoryManagerGrid");
+  if (!grid) return;
+  for (const img of grid.querySelectorAll("img[data-photo-thumb]")) {
+    if (img.dataset.photoThumb !== String(p.id ?? "")) continue;
+    if (!p.thumbUrl) p.thumbUrl = p.paperCanvas.toDataURL("image/jpeg", 0.74);
+    img.src = p.thumbUrl;
+  }
+}
+
+async function persistPhotoMeta(p) {
+  if (giftMode || p.demo || !p.id || !p.blob) return true;
+  try {
+    await savePhoto({
+      id: p.id,
+      blob: p.blob,
+      caption: p.caption,
+      date: p.date,
+      defaultDate: p.defaultDate,
+      added: p.added,
+    });
+    return true;
+  } catch (err) {
+    console.warn("Could not save the photo title and date", err);
+    return false;
+  }
+}
+
+async function commitPhotoMeta(p, nextMeta = {}, { savedToast = "已经记在这张照片上" } = {}) {
+  if (giftMode || !p || p.demo) return false;
+  const caption = nextMeta.caption === undefined ? p.caption : normalizePhotoTitle(nextMeta.caption);
+  const date = nextMeta.date === undefined ? p.date : normalizePhotoDate(nextMeta.date);
+  if (caption === p.caption && date === p.date) return false;
+  p.caption = caption;
+  p.date = date;
+  refreshPhotoPresentation(p);
+  const saved = await persistPhotoMeta(p);
+  toast(saved ? savedToast : "修改已经生效，但浏览器没能把它保存到本地");
+  return true;
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -1771,11 +1828,6 @@ async function shrinkBitmap(bitmap, max = 1600) {
   });
   return { canvas: c, blob };
 }
-const dateCaption = (ms) => {
-  const d = new Date(ms);
-  return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
-};
-
 async function addFiles(fileList) {
   if (giftMode) return;
   const all = [...fileList];
@@ -1805,11 +1857,27 @@ async function addFiles(fileList) {
       const { canvas: small, blob } = await shrinkBitmap(bitmap, 1600);
       if (photos.some((p) => p.demo)) removeDemo();
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      const when = file.lastModified || Date.now();
-      const date = dateCaption(when);
+      // lastModified === 0 is a real timestamp (1970-01-01); the pure helper
+      // falls back to today only when the value is not a usable number.
+      const meta = createUploadPhotoMeta(file.lastModified);
       const addedAt = Date.now() + added;
-      pendingPhoto = new Photo(small, { caption: date, date, id, alt: file.name, blob, added: addedAt });
-      await savePhoto({ id, blob, caption: pendingPhoto.caption, added: addedAt });
+      pendingPhoto = new Photo(small, {
+        caption: meta.caption,
+        date: meta.date,
+        defaultDate: meta.defaultDate,
+        id,
+        alt: file.name,
+        blob,
+        added: addedAt,
+      });
+      await savePhoto({
+        id,
+        blob,
+        caption: pendingPhoto.caption,
+        date: pendingPhoto.date,
+        defaultDate: pendingPhoto.defaultDate,
+        added: addedAt,
+      });
       photos.push(pendingPhoto);
       pendingPhoto = null;
       added++;
@@ -1857,8 +1925,8 @@ async function restoreGiftPhotos() {
     try {
       const blob = giftDataUrlBlob(item.dataUrl);
       photos.push(new Photo(await toBitmap(blob), {
-        caption: String(item.caption ?? "").slice(0, 28),
-        date: String(item.date ?? "").slice(0, 24),
+        caption: normalizePhotoTitle(item.caption ?? ""),
+        date: normalizePhotoDate(item.date ?? ""),
         alt: String(item.alt ?? "").slice(0, 120),
         id: item.id == null ? null : String(item.id),
         demo: !!item.demo,
@@ -1883,9 +1951,11 @@ async function restorePhotos() {
   rows = (rows || []).slice(0, MAX_PHOTOS);
   for (const row of rows) {
     try {
+      const meta = resolveStoredPhotoMeta(row);
       photos.push(new Photo(await toBitmap(row.blob), {
-        caption: row.caption || "",
-        date: row.caption || "",
+        caption: meta.caption,
+        date: meta.date,
+        defaultDate: meta.defaultDate,
         id: row.id,
         blob: row.blob,
         added: row.added,
@@ -1932,25 +2002,38 @@ function ensureMemoryManager() {
   section.append(box);
   const grid = box.querySelector("#memoryManagerGrid");
   grid?.addEventListener("change", async (e) => {
+    const titleInput = e.target.closest("[data-photo-caption]");
+    if (titleInput) {
+      const p = photos.find((photo) => photo.id === titleInput.dataset.photoCaption);
+      if (!p || p.demo) return;
+      const clean = normalizePhotoTitle(titleInput.value);
+      titleInput.value = clean;
+      if (p.caption === clean) return;
+      await commitPhotoMeta(p, { caption: clean }, { savedToast: "标题已经记在这张照片上" });
+      return;
+    }
+    const dateInput = e.target.closest("[data-photo-date]");
+    if (!dateInput) return;
+    const p = photos.find((photo) => photo.id === dateInput.dataset.photoDate);
+    if (!p || p.demo) return;
+    const raw = dateInput.value;
+    const nextDate = photoDateFromInput(raw);
+    if (raw && !nextDate) {
+      dateInput.value = photoDateToInput(p.date);
+      toast("这个日期超出范围了，请选择 0001 到 9999 年之间的日期");
+      return;
+    }
+    if (p.date === nextDate) {
+      dateInput.value = photoDateToInput(p.date);
+      return;
+    }
+    await commitPhotoMeta(p, { date: nextDate }, { savedToast: "日期已经记在这张照片上" });
+  });
+  grid?.addEventListener("input", (e) => {
     const input = e.target.closest("[data-photo-caption]");
     if (!input) return;
-    const p = photos.find((photo) => photo.id === input.dataset.photoCaption);
-    if (!p) return;
-    const clean = [...input.value.replace(/\s+/g, " ").trim()].slice(0, 28).join("");
-    input.value = clean || p.date || p.caption || "";
-    if (p.caption === input.value) return;
-    p.caption = input.value;
-    p.refreshCard();
-    if (state.focused === p) updatePhotoDock();
-    if (p.id && p.blob) {
-      try {
-        await savePhoto({ id: p.id, blob: p.blob, caption: p.caption, added: p.added });
-        toast("手写说明已经记在这张照片上");
-      } catch (err) {
-        console.warn(err);
-        toast("说明已经改好，但浏览器没能把它保存到本地");
-      }
-    }
+    const chars = Array.from(input.value);
+    if (chars.length > PHOTO_TITLE_MAX) input.value = chars.slice(0, PHOTO_TITLE_MAX).join("");
   });
   grid?.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && e.target.matches("[data-photo-caption]")) {
@@ -2001,7 +2084,7 @@ function renderMemoryManager() {
   const empty = $("memoryManagerEmpty");
   if (empty) {
     empty.hidden = mine.length > 0;
-    empty.textContent = "现在挂着的是示例回忆。上传自己的照片后，会替换它们；在这里还可以给每张照片改一句手写说明，或单独取下。";
+    empty.textContent = "现在挂着的是示例回忆。上传自己的照片后，会替换它们；在这里还可以给每张照片改标题和日期，或单独取下。";
   }
   grid.hidden = mine.length === 0;
   grid.replaceChildren();
@@ -2011,23 +2094,32 @@ function renderMemoryManager() {
     const img = document.createElement("img");
     if (!p.thumbUrl) p.thumbUrl = p.paperCanvas.toDataURL("image/jpeg", 0.74);
     img.src = p.thumbUrl;
-    img.alt = p.alt || p.caption || "回忆照片";
+    img.alt = p.alt || p.caption || p.date || "回忆照片";
+    img.dataset.photoThumb = p.id || "";
     img.loading = "lazy";
     const input = document.createElement("input");
     input.type = "text";
     input.className = "xw-memory-caption";
     input.value = p.caption || "";
-    input.maxLength = 28;
-    input.placeholder = "写一句照片说明";
+    input.placeholder = "未命名的回忆";
     input.dataset.photoCaption = p.id || "";
-    input.setAttribute("aria-label", `第 ${idx + 1} 张回忆的手写说明`);
+    input.setAttribute("aria-label", `第 ${idx + 1} 张回忆的标题`);
+    const dateInput = document.createElement("input");
+    dateInput.type = "date";
+    dateInput.className = "xw-memory-date";
+    dateInput.value = photoDateToInput(p.date);
+    dateInput.min = "0001-01-01";
+    dateInput.max = "9999-12-31";
+    dateInput.dataset.photoDate = p.id || "";
+    dateInput.setAttribute("aria-label", `第 ${idx + 1} 张回忆的日期`);
+    dateInput.title = "日期（留空则不显示）";
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "xw-memory-remove";
     remove.dataset.photoRemove = p.id || "";
     remove.setAttribute("aria-label", `取下回忆：${p.caption || p.date || "照片"}`);
     remove.textContent = "取下";
-    card.append(img, input, remove);
+    card.append(img, input, dateInput, remove);
     grid.append(card);
   });
 }
@@ -2364,6 +2456,33 @@ function injectDynamicUi() {
     '    <div class="modal__actions"><button class="btn-ghost" type="button" data-xw-close>取消</button><button class="btn-danger" type="button" id="confirmYes">确认</button></div>',
     '  </div>',
     '</div>',
+    '<div class="modal" id="photoMetaModal" aria-hidden="true">',
+    '  <div class="modal__scrim" data-xw-close></div>',
+    '  <div class="modal__dialog paper-card xw-photo-meta" role="dialog" aria-modal="true" aria-labelledby="photoMetaTitle" tabindex="-1">',
+    '    <button class="modal__close" type="button" data-xw-close aria-label="关闭照片信息编辑">×</button>',
+    '    <p class="modal__eyebrow">A NOTE FOR THIS MEMORY</p>',
+    '    <h2 class="modal__title" id="photoMetaTitle">给这张回忆，题一行字</h2>',
+    '    <p class="modal__lead">标题和日期会留在拍立得、放大照片、星动短片和回忆礼物里，只保存在这台设备上。</p>',
+    '    <form id="photoMetaForm" novalidate>',
+    '      <div class="field xw-photo-meta__field">',
+    '        <label class="field__label" for="photoMetaCaption">标题</label>',
+    '        <input class="input xw-photo-meta__input" id="photoMetaCaption" name="caption" type="text" autocomplete="off" placeholder="未命名的回忆" aria-describedby="photoMetaCaptionHint">',
+    '        <div class="xw-photo-meta__hint"><span id="photoMetaCaptionHint">留空时只显示日期，不会用日期当标题。</span><span id="photoMetaCaptionCount" aria-live="polite">0 / 28</span></div>',
+    '      </div>',
+    '      <div class="field xw-photo-meta__field">',
+    '        <label class="field__label" for="photoMetaDate">日期</label>',
+    '        <input class="input xw-photo-meta__input xw-photo-meta__date" id="photoMetaDate" name="date" type="date" min="0001-01-01" max="9999-12-31" aria-describedby="photoMetaDateHint photoMetaError">',
+    '        <p class="xw-photo-meta__hint" id="photoMetaDateHint">默认取文件日期，读不到就用上传当天；清空则不显示日期。</p>',
+    '      </div>',
+    '      <p class="form-error xw-photo-meta__error" id="photoMetaError" role="alert" hidden></p>',
+    '      <button class="xw-photo-meta__reset" type="button" id="photoMetaReset">恢复默认标题与日期</button>',
+    '      <div class="modal__actions">',
+    '        <button class="btn-ghost" type="button" data-xw-close>取消</button>',
+    '        <button class="btn-primary" type="submit">收好修改</button>',
+    '      </div>',
+    '    </form>',
+    '  </div>',
+    '</div>',
   ].join("\n");
   document.body.append(host);
 
@@ -2380,6 +2499,10 @@ function injectDynamicUi() {
     '<div class="photo-dock__actions">',
     '  <button type="button" class="photo-dock__nav" id="photoPrev" aria-label="上一张回忆">‹</button>',
     '  <button type="button" class="photo-dock__nav" id="photoNext" aria-label="下一张回忆">›</button>',
+    '  <button type="button" class="photo-dock__edit" id="photoEdit" aria-label="编辑标题和日期" title="编辑标题和日期">',
+    '    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4.2-1 10-10a2.2 2.2 0 0 0-3.1-3.1l-10 10L4 20Z"/><path d="M13.8 7.2l3 3"/></svg>',
+    '    <span>编辑</span>',
+    '  </button>',
     '  <button type="button" class="photo-dock__close" id="photoClose">收好</button>',
     '</div>',
   ].join("\n");
@@ -2732,6 +2855,8 @@ function updateStardust(dt, time) {
 }
 
 let overlayState = { current: null, lastFocus: null };
+// The photo whose title/date is being edited in the paper dialog (null when closed).
+let photoMetaEdit = null;
 function hideOverlay(restoreFocus = true) {
   const m = overlayState.current;
   if (!m) return;
@@ -2752,12 +2877,13 @@ function hideOverlay(restoreFocus = true) {
     confirmState.resolve = null;
     resolve(false);
   }
+  if (m.id === "photoMetaModal") photoMetaEdit = null;
   if (m.id === "filmModal") m.remove();
   setTimeout(() => {
     if (!m.classList.contains("open")) m.hidden = true;
   }, 220);
 }
-function openOverlay(modal, initialFocus = null) {
+function openOverlay(modal, initialFocus = null, { keepPhoto = false } = {}) {
   if (!modal) return;
   if (overlayState.current && overlayState.current !== modal) {
     overlayState.current.classList.remove("open");
@@ -2767,7 +2893,7 @@ function openOverlay(modal, initialFocus = null) {
   overlayState.current = modal;
   state.modal = modal;
   state.modalOpen = true;
-  closePhoto();
+  if (!keepPhoto) closePhoto();
   if (state.panelOpen) setPanelOpen(false);
   controls.enabled = false;
   modal.hidden = false;
@@ -2807,6 +2933,73 @@ function askConfirm({ title = "确认", body = "", confirmLabel = "确认" }) {
     setText($("confirmBody"), body);
     setText($("confirmYes"), confirmLabel);
     openOverlay(modal, "#confirmYes");
+  });
+}
+
+function updatePhotoMetaCounter() {
+  const input = $("photoMetaCaption");
+  const counter = $("photoMetaCaptionCount");
+  if (!input || !counter) return;
+  const length = [...normalizePhotoTitle(input.value)].length;
+  counter.textContent = `${length} / ${PHOTO_TITLE_MAX}`;
+  counter.classList.toggle("is-full", length >= PHOTO_TITLE_MAX);
+}
+
+function fitPhotoMetaTitleInput() {
+  const input = $("photoMetaCaption");
+  if (!input) return;
+  const chars = Array.from(input.value);
+  if (chars.length > PHOTO_TITLE_MAX) input.value = chars.slice(0, PHOTO_TITLE_MAX).join("");
+  updatePhotoMetaCounter();
+}
+
+function setPhotoMetaError(message = "") {
+  const error = $("photoMetaError");
+  if (!error) return;
+  error.textContent = message;
+  error.hidden = !message;
+}
+
+function openPhotoMetaDialog(p) {
+  if (giftMode || !p || p.demo || !p.id || !p.blob || state.film?.active || state.exporting) return;
+  const modal = $("photoMetaModal");
+  if (!modal) return;
+  photoMetaEdit = p;
+  $("photoMetaCaption").value = p.caption || "";
+  $("photoMetaDate").value = photoDateToInput(p.date);
+  setPhotoMetaError("");
+  updatePhotoMetaCounter();
+  openOverlay(modal, "#photoMetaCaption", { keepPhoto: true });
+}
+
+function resetPhotoMetaDialog() {
+  const p = photoMetaEdit;
+  if (!p) return;
+  $("photoMetaCaption").value = "";
+  $("photoMetaDate").value = photoDateToInput(p.defaultDate || p.date || "");
+  setPhotoMetaError("");
+  updatePhotoMetaCounter();
+  $("photoMetaCaption")?.focus({ preventScroll: true });
+}
+
+function submitPhotoMetaDialog() {
+  const p = photoMetaEdit;
+  if (!p || giftMode || p.demo || !photos.includes(p)) {
+    hideOverlay();
+    return;
+  }
+  const caption = normalizePhotoTitle($("photoMetaCaption")?.value || "");
+  const rawDate = $("photoMetaDate")?.value || "";
+  const date = rawDate ? photoDateFromInput(rawDate) : "";
+  if (rawDate && !date) {
+    setPhotoMetaError("这个日期超出范围了，请选择 0001 到 9999 年之间的日期。");
+    $("photoMetaDate")?.focus();
+    return;
+  }
+  setPhotoMetaError("");
+  hideOverlay();
+  commitPhotoMeta(p, { caption, date }, { savedToast: "标题和日期已经收好" }).then((changed) => {
+    if (changed) renderMemoryManager();
   });
 }
 
@@ -2884,6 +3077,16 @@ function bindDynamicUi() {
     playSfx("paper");
   });
   on("photoClose", "click", closePhoto);
+  on("photoEdit", "click", () => {
+    if (state.focused) openPhotoMetaDialog(state.focused);
+  });
+  on("photoMetaForm", "submit", (e) => {
+    e.preventDefault();
+    submitPhotoMetaDialog();
+  });
+  on("photoMetaCaption", "input", fitPhotoMetaTitleInput);
+  on("photoMetaDate", "input", () => setPhotoMetaError(""));
+  on("photoMetaReset", "click", resetPhotoMetaDialog);
   // focus ring for dynamic dialogs + backdrop click
   host?.querySelectorAll(".modal").forEach((m) => {
     m.addEventListener("transitionend", () => {
@@ -3042,9 +3245,14 @@ function settlePinchFocus(gesture) {
     canAcquire: false,
   });
   hs.pinchFocus = step.state;
-  if (step.close !== null && state.focused === step.close) {
-    focusPhoto(null);
-    playSfx("paper");
+  // While a dialog is open (for example the title/date note) the photo behind it
+  // must stay in place. Keep updating the gesture session, but don't let the hand
+  // closing or leaving pull the focused photo out from under the dialog.
+  if (!state.modalOpen) {
+    if (step.close !== null && state.focused === step.close) {
+      focusPhoto(null);
+      playSfx("paper");
+    }
   }
   return step;
 }
@@ -3062,12 +3270,14 @@ function handlePinchFocus(gesture, x, y) {
     canAcquire,
   });
   hs.pinchFocus = step.state;
-  if (step.close !== null && state.focused === step.close) {
-    focusPhoto(null);
-    playSfx("paper");
-  }
-  if (step.open !== null && photos.includes(step.open)) {
-    focusPhoto(step.open);
+  if (!state.modalOpen) {
+    if (step.close !== null && state.focused === step.close) {
+      focusPhoto(null);
+      playSfx("paper");
+    }
+    if (step.open !== null && photos.includes(step.open)) {
+      focusPhoto(step.open);
+    }
   }
   return step;
 }
@@ -3827,8 +4037,8 @@ async function collectGiftPayload(onProgress = null) {
     onProgress?.(24 + Math.round((i / Math.max(1, snapshotPhotos.length)) * 38), `正在封存第 ${i + 1} / ${snapshotPhotos.length} 张回忆…`);
     frozenPhotos.push({
       id: p.id == null ? null : String(p.id),
-      caption: String(p.caption || "").slice(0, 28),
-      date: String(p.date || "").slice(0, 24),
+      caption: normalizePhotoTitle(p.caption || ""),
+      date: normalizePhotoDate(p.date || ""),
       alt: String(p.alt || p.caption || "回忆照片").slice(0, 120),
       demo: !!p.demo,
       dataUrl: await giftPhotoDataUrl(p),
@@ -3846,7 +4056,7 @@ async function collectGiftPayload(onProgress = null) {
   }
   return {
     schema: "starlit-gift/1",
-    appVersion: "1.6.0",
+    appVersion: "1.7.0",
     createdAt: new Date().toISOString(),
     lang: getLang() === "en" ? "en" : "zh",
     copy: currentCopy(),
