@@ -1,28 +1,28 @@
 # 验收记录 · QA
 
-- 日期：2026-12-24 凌晨（Asia/Shanghai；v1.8.0「星河成片」）
+- 日期：2026-12-24 凌晨（Asia/Shanghai；v1.8.1「俯视终章」）
 - 机器：Windows 11，NVIDIA RTX 4060 Laptop 8 GB，Chrome 159（系统安装版，Playwright Core 驱动，ANGLE D3D11），Node v26.15.0
-- 被测版本：**v1.8.0「星河成片 · 星坛入场 · 慢赏照片 · 愿望星 · 星河终章 · 双横版明信片」**
-- 版本文件：`package.json` / `package-lock.json` 均为 `1.8.0`
+- 被测版本：**v1.8.1「星河成片 · 俯视终章 · 16 张相册 · 自适应轻拉远」**
+- 版本文件：`package.json` / `package-lock.json` 均为 `1.8.1`
 - 线上地址：<https://1212-ajx.github.io/starlit-letters/>
 
 ## 1. 最终结果总览（本机）
 
 | 检查 | 结果 |
 | --- | --- |
-| `npm run check`（25 个应用/构建模块语法） | **通过**：v1.7 的 24 个模块 + 新增 `js/film-finale.js`；另 `npm run check:gift` 预构建产物一致 |
-| `npm test`（Node 原生单测） | **338 / 338**：保留 v1.7 的 **314 项**；新增 `tests/film-finale.test.mjs` **21 项** 片尾纯 Canvas 大标题测试；`tests/film-showcase.test.mjs` 更新并扩到 **37 项**（入场 8.4s、新照片节奏、动态愿望段、终章、边界/绘制）；0 failed |
-| `npm run build:gift` | 通过：esbuild 预打包 **37 模块**，`gift-runtime.bundle.js` **1,629,335 B**，external/dynamic import 0，SHA256 `9813e47ec2ef25cb4c28c15c1106b5b875b3be81b07641fc598b2e4b2afa9222`；film-showcase / film-finale / 新短片逻辑都在运行时中，版本 1.8.0 |
-| `node scripts/qa.mjs`（真实 Chrome 端到端，本机最终版） | **117 / 117**；六类 error 全 0、0 第三方请求；既有 111 项对应保留；4 项明信片/短片旧断言按新规格重写并扩充为 10 项（净增 6 → 117），加入真实电影阶段探针（见 §1.5、§4） |
-| 同一套 QA 在 GitHub Pages 公网直接复跑 | **117 / 117**，0 failed；六类 error 全 0、0 第三方请求；公网 headless rAF **217.8 fps**；见 §7.5 与随仓 `docs/qa-report.json` |
-| 最终本地 QA（`artifacts/qa-local-v180.log`） | `generatedAt=2026-12-23T17:18:02.750Z`，`fps=221.8`，`passed=117 failed=0`；六类 error 全空 |
-| 最终公网 QA（`artifacts/qa-public-v180.log`） | `generatedAt=2026-12-23T17:23:29.311Z`，`fps=217.8`，`passed=117 failed=0`；`docs/qa-report.json` 与 `artifacts/qa-report.json` SHA256 均为 `8a971c04577b6929033b7d08a3b9c264340c588497412d71bb76712735085e57`（公网原件） |
-| 性能说明 | 本轮仍不改主粒子/手势阈值；完整 QA 高画质 headless rAF 本机 **221.8 fps**、公网 **217.8 fps**（RTX4060 Laptop ANGLE D3D11；仅参考、不保证前台）。未重跑独立分档 perf；真实短片的录制/CPU 开销见 §1.5。 |
-| 数据单位/时间线 | 主站入场仍 8.4s；短片新时间线：入场 8.4s + N×slot + 星河 3.6s + 回树 1.7s + 愿望 2.35s（无愿望 1.0s）+ 终章 3.6s；10 张有愿望 **36.62s**、无愿望 **35.27s**；24 张 55.722 / 54.372s。明信片三款（横版·圣诞树、横版·星河、竖版）；照片标题日期/IndexedDB/只读礼物边界保持 v1.7 语义；零第三方运行时请求 |
+| `npm run check`（25 个应用/构建模块语法） | **通过**：`js/film-showcase.js`、`js/app.js`、`js/gift-export.js` 等更新；另 `npm run check:gift` 预构建产物一致 |
+| `npm test`（Node 原生单测） | **341 / 341**：v1.8.0 的 338 项对应保留；`tests/film-showcase.test.mjs` 扩到 **40 项**（终章 5.4s、tilt 2.1s、拉远分档函数、最多16张与钳制、时长/边界）；`tests/gift-export.test.mjs` 写入上限同步16；0 failed |
+| `npm run build:gift` | 通过：esbuild 预打包 **37 模块**，`gift-runtime.bundle.js` **1,630,877 B**，external/dynamic import 0，SHA256 `342c6af8fa0118be319618c1e0c554be212a99efcef89975ae60eb62f5b91fd5`；film-showcase / film-finale / 新短片与上限逻辑都在运行时中，版本 1.8.1 |
+| `node scripts/qa.mjs`（真实 Chrome 端到端，本机最终版） | **120 / 120**；六类 error 全 0、0 第三方请求；v1.8.0 的 117 项对应保留；新增横版/竖版终章相机 tilt 检查与相册 16 张上限检查共3项（见 §1.6、§4） |
+| 同一套 QA 在 GitHub Pages 公网直接复跑 | **120 / 120**，0 failed；六类 error 全 0、0 第三方请求；公网 headless rAF **220.2 fps**；见 §7.6 与随仓 `docs/qa-report.json` |
+| 最终本地 QA（`artifacts/qa-local-v181.log`） | `generatedAt=2026-12-23T18:46:36.234Z`，`fps=216.1`，`passed=120 failed=0`；六类 error 全空 |
+| 最终公网 QA（`artifacts/qa-public-v181.log`） | `generatedAt=2026-12-23T18:51:13.558Z`，`fps=220.2`，`passed=120 failed=0`；`docs/qa-report.json` 与 `artifacts/qa-report.json` SHA256 均为 `f492c8ab8f40a0c3b8bf863efeb52eb6c97da320408cec23b2970a7bc45f6fe6`（公网原件） |
+| 性能说明 | 本轮不改主粒子/手势阈值；完整 QA 高画质 headless rAF 本机 **216.1 fps**、公网 **220.2 fps**（RTX4060 Laptop ANGLE D3D11；仅参考、不保证前台）。未重跑独立分档 perf；真实短片录制见 §1.6。 |
+| 数据单位/时间线 | 短片时间线：入场 8.4s + N×slot（N≤16）+ 星河 3.6s + 回树 1.7s + 愿望 2.35s（无愿望 1.0s）+ 终章 **5.4s**；10 张有愿望 **38.42s**、无愿望 **37.07s**；16 张 46.938 / 45.588s；终章 2.1s 内极角 86°→24.3°（smoothstep），拉远 ≤14 张 1.23× / 15–16 张 1.25×；第一次散开不变。照片新上传上限16；旧本地相册17–24张保留并阻止新增/短片/HTML礼物导出直到取下至16；旧HTML礼物读取上限24。明信片三款不变；照片标题日期/只读礼物边界保持 v1.7 语义；零第三方运行时请求 |
 
 ### 1.1 错误与声明核对
 
-最终公网 QA 报告（`docs/qa-report.json`，generatedAt `2026-12-23T17:23:29.311Z` UTC）：`errors=[]`、`mobileErrors=[]`、`introErrors=[]`、`calmErrors=[]`、`camErrors=[]`、`giftErrors=[]`（均为长度 0）；全部 runtime resource 均来自本站，无外链字体/CDN/遥测。离线礼物页独立的请求监测只有 `file://`/`data:`/`blob:`，无 HTTP(S) 请求；另带自定义题字的单照片礼物也在 `file://` 离线打开并单独确认零 console/page error、编辑入口隐藏。所有新发布模块（film-finale / film-showcase / photo-meta）公网 HTTP200。
+最终公网 QA 报告（`docs/qa-report.json`，generatedAt `2026-12-23T18:51:13.558Z` UTC）：`errors=[]`、`mobileErrors=[]`、`introErrors=[]`、`calmErrors=[]`、`camErrors=[]`、`giftErrors=[]`（均为长度 0）；全部 runtime resource 均来自本站，无外链字体/CDN/遥测。离线礼物页独立的请求监测只有 `file://`/`data:`/`blob:`，无 HTTP(S) 请求；另带自定义题字的单照片礼物也在 `file://` 离线打开并单独确认零 console/page error、编辑入口隐藏。所有发布模块（film-finale / film-showcase / app / i18n / photo-meta）公网 HTTP200。
 
 ## 1.3 v1.6.0 历史新增：更灵敏、更稳的 OK 捏住与手腕轨迹滑动
 
@@ -86,11 +86,28 @@
 - **成片目检（真实录制视频抽帧）**：本机与公网导出片均用 FFprobe：横版 1920×1080 H.264+AAC **36.616733s / 36.619333s**（本机/公网），竖版 1080×1920 **36.628667s / 36.629900s**；本机 49,958,762 / 50,310,332 B；公网 49,927,382 / 50,265,624 B；HTML 26,679,821 / 26,679,135 B。实际抽帧确认：0.5–8.1s 可见流星落地→涟漪星坛→金螺旋→树成形→标题淡入；照片段慢停留清晰；wish 帧有愿望语与品牌/章题；finale 帧只剩星河+照片+Merry Christmas 大标题、无任何工具栏/品牌/章题；竖版终章居中标题安全。实拍存 `docs/media/v18-film-entrance.jpg`、`v18-film-wish.jpg`、`v18-film-finale.jpg`、`v18-postcard-tree.jpg`、`v18-postcard-galaxy.jpg`、`v18-export-panel.png`。
 - **诚实边界**：有愿望与无愿望的短片**只真机录制了有愿望路径**（10 张 36.6s，本机与公网各两条）；无愿望 1.0s 分支由 film-showcase 的 `hasWish:false` 纯时间线单测 + 导出面板 35.3 秒元信息检查覆盖，未再额外录制一条无愿望 35.3s 成片；最终的 wish 不出字/不画章题逻辑由代码分支与 schedule 保证。录制是实时的：10 张约需 37s、24 张约需 56s，需要页面在前台；横竖两版均测了 10 张实拍，未逐一真机录制 1/3/12/24 张长片；24 张等时长由纯逻辑锁定。未在 Firefox/Safari/iOS 上实测新短片与明信片（Chrome 159 本机/公网均验）；录制帧率随机器、随机星点/烟花/录制起止略变，体积/时长有几十毫秒级波动。竖版明信片只做健壮性共享，不改变原设计；未新增竖版星河卡（用户未要求）。
 
+## 1.6 v1.8.1 本轮新增：终章俯视转平 + 16 张上限
+
+- **用户反馈与最终批准**：用户实测 v1.8.0 成片后指出“最后一次散开没改、和第一次散开不一样”，澄清他要的不是给终章加明信片文字，而是**用演示页能转的星河视角，把第一次的“横铺”界面在最后一次转成“平铺”**；先做预览经用户确认。之后讨论大量照片时俯视粒子显小，提出按张数微调角度或把上限降到16；主控投影核算后建议保留24并自适应拉远，用户进一步定夺为 **上限16张**；最终用户在 10/12/14/16 四档真实预览上确认：**俯视角统一24.3°，10–14张拉远1.23×，15–16张拉远1.25×**，并明确“就这样改”，授权启用的 skill/智能体。旧子智能体全部 inactive 未复用；本轮仅用有限新协作者（纯时间线/单测与只读复核）。
+- **新时间线常量（`js/film-showcase.js`）**：`FILM_FINALE_DURATION=5.4`（原3.6，总时长+1.8s）；新增 `FILM_FINALE_TILT_DURATION=2.1`（终章前2.1s升镜）；移除旧 `FILM_FINALE_CAMERA_PULLBACK`，改为 `FILM_FINALE_PULLBACK_NEAR=1.23`、`FILM_FINALE_PULLBACK_FAR=1.25` 与 `finaleCameraPullbackForCount(photoCount=0)`（经 `normalizePhotoCount`：≤14张→1.23，≥15张→1.25；纯函数、不改入参、NaN/负数安全→1.23）。`MAX_FILM_PHOTOS=16`；`normalizePhotoCount`/`photoSlotForCount`/`durationForPhotoCount`/`createFilmSchedule` 对 >16/Infinity 全部钳制到16；0/1/3/10/12/14/15/16 张无愿望总时长 = 20.1/22.047/25.737/37.07/39.996/42.822/44.22/45.588s；有愿望 = 21.45/23.397/27.087/38.42/41.346/44.172/45.57/46.938s。其余 8.4/3.6/3.6/1.7/2.35/1.0、slot 公式、.20/.58/.22 比例、phase/items/绘制都不变（仅终章段变5.4）。
+- **相机动作实现（`js/app.js` `applyFilmTimeline`）**：仅 `beat==="finale"||beat==="ended"` 分支。第一次进入终章时记录 `finalePhiStart`（起始极角约86°）与 `finaleRadiusStart`（导出起点距离约26.455）；每帧 `tiltT = smoothstep(clamp((elapsed - schedule.finaleStart)/FILM_FINALE_TILT_DURATION,0,1))`；以 `controls.target` 为球心取 `camera.position - target` 的 `THREE.Spherical`，`phi=lerp(f.finalePhiStart, controls.minPolarAngle+0.004, tiltT)`（`controls.minPolarAngle=0.42` rad，目标0.424rad=**24.293°**）；`radius=lerp(f.finaleRadiusStart, f.finaleRadiusStart*finaleCameraPullbackForCount(f.photos.length), tiltT)`；写回 `camera.position=target+off`。随后 `renderFrame` 的 `controls.update(dt)` 只让 azimuth 按 autoRotateSpeed .30 缓慢转动，极角/半径在2.1s后停在平台；终章播放完整的5.4s，最后0.7s仍是原淡出。**第一次散开（galaxy阶段）完全不调用这段代码**，相机仍低处平视横铺，autoRotateSpeed .28不变；照片段/入场/回树/愿望星/叠字绘制（终章只画 `drawFilmFinaleTitle` 大标题）全部未改。横版/竖版共用此分支，各自保持原 `withExportView` 纵横比例与竖版 zoom .82/轨道半径×.56；导出结束仍以保存的 `prevCameraPos/prevTarget/prevZoom` 等完整恢复现场，不把俯视姿态带回 live 页面。
+- **为什么按拉远而非角度适配**：离线投影（ignored `artifacts/preview-v181/check-visibility.mjs`，对10–24张×多个时间/方位角/宽高比）显示 24.3°+1.23× 下照片卡本体放得下但15–16张余量很薄；若把金色光环也完整纳入，10–14约需1.34×、15–16约1.36×、17–24约1.32×，而靠降低俯视角度需要放到~41°才包住光环，会失去“平铺”感；用户最终选择上限16 + 预览确认的温和拉远1.23/1.25（保证照片卡完整，实际这组视频里连光环也都在框内）。这是较紧的实测余量，不是声称任何极端超宽比都无限安全；本机/公网实际成片及16张探针均有正余量记录（见下）。
+- **预览（用户确认依据）**：在 ignored `artifacts/preview-v181/` 做过独立预览副本（基于7a8f4b9；preview-only改动不改正式代码），在原10张示例上追加6张不同宽高比/裁色的预览变体，录制10/12/14/16张无用户愿望整片并裁剪最后约7.1秒：四档实测极角均到 **24.29°**，半径比分别为 **1.230 / 1.230 / 1.230 / 1.250**，停留期（rel≈4.2–4.55s）照片卡/光环0个出框：cardOver 最大 −0.149/−0.171/−0.200/−0.199，haloOver −0.117/−0.117/−0.148/−0.169（负值=在内）。预览片在 artifacts ignored，未作为正式QA产物；对照图另存 `docs/media/v181-preview-counts-10-12-14-16.jpg`，文字已注明12/14/16含预览变体。
+
+- **16张上限与旧相册兼容**：`js/app.js` `MAX_PHOTOS=16`、`LEGACY_PHOTOS_LIMIT=24`。新建/上传：`addFiles` 达到16后继续忽略并提示“最多保留16张/回忆已经挂满16张”；回忆管理计数正常显示 `n / 16`，溢出旧相册显示 `20 / 16 · 请取下 4 张`。`restorePhotos` 从本机 IndexedDB 读入最多24条旧记录（不删除、不截成16），`restoreGiftPhotos` 对旧只读HTML礼物也最多载入24张内嵌快照，确保旧回忆可见；正常上传补到16为限。`collectGiftPayload` 与 `exportFilm` 开头在 `photos.length>16` 时抛出清晰错误（“现在有 N 张回忆，超过16张上限；请先在「回忆」里取下 N-16 张，再导出…”）；`openPostcardDialog` 在溢出时**提前**将两版短片与 HTML 礼物按钮置灰并写 title 说明原因，短片 meta/footer 改为明确的“现有20张·超过16张上限，请先取下4张再导出…高清明信片仍可正常导出”，不再预告假数量/假时长；明信片导出仍可用。`js/gift-export.js` `GIFT_LIMITS.photos=24→16` 与注释同步（新礼物写入最多16张；旧HTML礼物的读取走 app 的 legacy 24路径，不依赖写入限额）。`index.html`/`js/i18n.js`（中/英）上传提示改为“建议10张，最多16张，全部都会展示…”。
+- **版本/构建**：`package.json`/`package-lock.json`（2处）、`js/app.js` `appVersion`、`js/gift-export.js` `GIFT_APP_VERSION`、`scripts/build-gift-runtime.mjs` stub、`tests/gift-export.test.mjs` 版本/上限断言全部 **1.8.1/16**；`npm run check` 25模块通过；`npm run build:gift` → **37模块、1,630,877 B、SHA256 `342c6af8fa0118be319618c1e0c554be212a99efcef89975ae60eb62f5b91fd5`**，`check:gift` 一致；bundle 未手改。
+- **单测**：全量 `npm test` **341/341**（v1.8.0 的338项+3项相关扩增）。`tests/film-showcase.test.mjs` **40项**：原时间线/绘制/坏参保留，改 v1.8.1 finale5.4/tilt2.1/拉远分档/最多16张钳制（17/24/30/100/Infinity）、schedule时长、边界/旧 ended 回归；`tests/film-finale.test.mjs` 21项不变；`tests/gift-export.test.mjs` 更新限额16及版本并保留旧格式安全/只读相关测试；其余全部通过。
+- **真实 Chrome QA 本机/公网各120/120**：在 v1.8.0 117项基础新增3项：①`landscape starfilm finale tilts to the 24.3° top-down plateau, pulls back 1.23× and keeps orbiting slowly before the fade`（本机10张有愿望：rel0.107极角85.856°/半径比1.002、rel1.002极角57.447°/半径比1.105、rel2.152极角 **24.293°**/半径 **32.539（1.228×）**/mix1、rel4.202仍24.293°/半径32.539；azimuth从-66.0→-73.4持续慢转）；②`portrait starfilm finale uses the same 5.4s 24.3° plateau, 1.23× pullback and slow orbit hold`（竖版同样到24.293°/32.539，rel2.154→4.21保持）；③`the memory album shows the new 16-photo capacity`（面板1/16）；上传提示检查更新为“最多16张”。原有入场8.4s/照片1.697s·58%·25.37s/wish2.35s、无愿望元信息37.1s、两版短片下载状态 **38.4秒**（本机实测约38.378/38.397s、公网38.417/38.396s）、明信片三张、galaxy状态导出无闪光、礼物/题字/手势/移动390px等117项全部保持；错误六类均0、无第三方请求。本机 `generatedAt=2026-12-23T18:46:36.234Z`/fps216.1，公网 `generatedAt=2026-12-23T18:51:13.558Z`/fps220.2；报告 SHA256 `f492c8ab8f40a0c3b8bf863efeb52eb6c97da320408cec23b2970a7bc45f6fe6`。
+- **独立只读复核发现并修复的中风险**：初版在旧>16张相册时导出面板仍用 `Math.min(photos.length,16)` 显示假的“16张/45.6s”且按钮可点；已改为提前置灰+真实提示并加相册计数验证。低风险同步 `GIFT_LIMITS.photos` 16；复核还怀疑手机启动 `maxDistance=38` 会钳制终章拉远，主控用真实390×844 `isMobile/hasTouch` 上下文实测：app启动半径31.032，进短片导出后起点复位半径26.55，rel2.2/2.8极角24.29°、半径32.54（比值1.23）、errors=0，**未被钳制**（导出固定机位/reset target使起点不是手机live半径）。
+- **额外生产构建浏览器探针**（都在 ignored `artifacts/`，不计入 QA 120 项）：①`probe-v181-limits.mjs`：新环境一次选17张上传→`photos=16`、`countText="16 / 16"`、0 errors；预置旧 IndexedDB 20张重载→保留20张全部为用户照片、计数“20 / 16 · 请取下 4 张”；再传1张被阻止（仍20，提示“挂满16张”）；导出弹窗两版短片 meta 均为“现有20张回忆·超过16张上限，请先取下4张再导出”、两版 film 按钮 disabled=true、gift disabled=true、footer明确明信片仍可用；强制解除按钮disabled后点击仍被函数守卫拦截为“没有成功：…超过16张上限…取下4张”（预期的console.error）、`state.exporting=false`；经确认弹窗取下4张（每次确认）→16张，计数“16/16”；随后真实导出16张无用户愿望短片：schedule 45.588s/finaleStart40.188/finale5.4；rel2.15与4.2极角 **24.29°**、半径比 **1.25**、mix1/filmWish0；rel3.0对全部照片/光环相机投影：photos16、cardsVisible16、halosVisible16、**cardsOutside0/halosOutside0**、cardOver−0.193/haloOver−0.139；成片 `legacy-trimmed-16-film.mp4` FFprobe **45.554633s / 57,830,688 B**，1920×1080 H.264+AAC，状态“MP4·45.6秒·已保存可预览”。②`probe-v181-mobile.mjs`：390×844 coarse/isMobile 结果见上，0 errors。③预览四档数据见前。
+- **成片目检**：最终本机与公网真实成片抽帧核对：终章升镜中段可见星河从横铺转成俯视；平铺定格横/竖版都只留星河+环绕照片+Merry Christmas大标题（无品牌/副标题/章节/工具栏/提示），10张照片与光环全在画面内。素材 `docs/media/v181-film-tilt.jpg`、`v181-film-flat.jpg`、`v181-film-portrait-flat.jpg`、`v181-film-portrait-tilt.jpg`（取自最终本机QA），以及上述预览对照图。
+- **诚实边界**：正式本机/公网QA的成片仍为10张示例+有愿望；无愿望37.07s仅由时间线单测+面板元信息验证（与v1.8一致，未额外录无愿望正式长片）。10/12/14/16四档真实画面视频来自**预览副本**（无用户愿望；12/14/16含6张预览变体），不是正式QA交付；正式构建的16张真片探针用的是16张同一测试图的副本（宽高比1.082，非16张不同真实照片），且只测了横版（竖版结构共用，已有10张竖版QA与四档横版预览另有不同宽高比）；边界投影抽检在停留期一个时间点，离线数学扫描覆盖更广时间/角度/宽高比至1.333，但不是对任意极端图幅的绝对保证。旧HTML礼物>16张的离线实开未逐项真机执行（只读恢复路径静态保留24；本地20张短片路径真实跑通并验证导出弹窗提前置灰）；手机仅验证成片相机数值，未导出手机短片文件。Firefox/Safari/iOS/低端集显未实测终章俯视与16张成片；不宣称“粒子放大”——粒子观感仍略小是已告知的设计取舍（如用户要可另做粒子增强预览）。
+
 ## 2. v1.4.0 新增功能与实现核对
 
 ### 2.1 HTML 回忆礼物页（自包含、只读）
 
-- **入口与打包**：正常站「寄出这一晚」原按钮文案增加 `/ HTML`，导出弹窗新增全宽金色卡「HTML · 回忆礼物页」。点击后在当前浏览器本地 `collectGiftPayload`：全部当前照片（示例或用户上传，最多24）→ JPEG data URL、标题/副标题/收件人、愿望、星色 `{id,y}`、画质/自动环绕/音量/当前树或星河；音乐若正在使用用户本地曲，则读取 `music.fileBlob` 并转 base64，否则内置原创合成乐。随后 `packGiftHtml` 同源读取干净 `index.html`、三份CSS+fonts.css、4个woff2字体、预构建 runtime、MediaPipe SIMD wasm loader/wasm/model，全部内联。生成纯静态单文件，默认名 **星愿来信-回忆礼物.html**。
+- **入口与打包**：正常站「寄出这一晚」原按钮文案增加 `/ HTML`，导出弹窗新增全宽金色卡「HTML · 回忆礼物页」。点击后在当前浏览器本地 `collectGiftPayload`：全部当前照片（示例或用户上传；v1.8.1 起新礼物最多16张，旧礼物仍可只读载入最多24张）→ JPEG data URL、标题/副标题/收件人、愿望、星色 `{id,y}`、画质/自动环绕/音量/当前树或星河；音乐若正在使用用户本地曲，则读取 `music.fileBlob` 并转 base64，否则内置原创合成乐。随后 `packGiftHtml` 同源读取干净 `index.html`、三份CSS+fonts.css、4个woff2字体、预构建 runtime、MediaPipe SIMD wasm loader/wasm/model，全部内联。生成纯静态单文件，默认名 **星愿来信-回忆礼物.html**。
 - **实测体积/速度**：10张示例+原创音乐 **26,647,225 B**（≈25.4 MiB），Chrome导出约1秒；12张+3.2秒自定义 WAV **约26.0 MB**，739ms（两次操作机器状态不同，只作量级）。体积随照片/自定义音乐增加，**发送 HTML 等于发送其中全部照片、文字、愿望与音乐**；页面及打包过程均未上传第三方。
 - **数据完整性/安全**：payload schema `starlit-gift/1`，`sanitizeGiftPayload` 限额/白名单仅 jpeg/png/webp dataURL、名字/字数限制；JSON 内嵌转义 `< > & U+2028/2029` 和 `</script`，标题/愿望含恶意脚本字符串只作为文本。runtime/HTML 内无外部 `<script src>`、无 importmap、无第三方链接；模型/WASM 存 `starlit-gift-assets`，以 blob URL/Uint8Array 供本地 MediaPipe；不携带原站 IndexedDB 或其它本机数据。**Node 21项**覆盖 XSS、大音乐/图片base64线性校验、截断 wasm/model、缺字段、文件过大、模板内联、自包含断言等。
 - **收礼只读边界**：真 Chrome `file://` 读实际 DOM 验证：`.upload-zone / #inputPhotos / #btnClear / #btnWish / #btnPostcard / label[for=inputMusic] / [data-section=export]` 均不存在，`#exportModal/#wishModal` 不可见，`[contenteditable]` 数0，铅笔提示隐藏；保留「抽一张回忆／放回去」、回忆入口、聚散、声音、设置、场景画质/自动环绕/手势/重播等。编辑/新增愿望/清空/导出/音乐选择均有 action guard，非仅CSS隐藏。已有愿望点击仍以只读弹窗展示；照片点击/捏合、翻上一张/下一张与「收好」保留；无照片新增/删除、改手写说明。
@@ -107,7 +124,7 @@
 
 ### 2.3 上传区提示
 
-- `index.html` 的回忆区按钮下新增小字：**「建议选 10 张：短片节奏最舒服；最多 24 张，全部都会展示，照片越多导出越久、文件越大。」** `js/i18n.js` 有英文对应；`css/style.css .upload-advice` 12px、低对比暖灰蓝，已验证手机/桌面不溢出。真实 Chrome QA 读取 DOM 确认文案。只读 HTML 礼物中该上传建议随上传区一起移除，避免误导收礼人（收礼页显示只读说明）。
+- `index.html` 的回忆区按钮下新增小字：**「建议选 10 张：短片节奏最舒服；最多 16 张，全部都会展示，照片越多导出越久、文件越大。」**（v1.8.1 更新；旧截图文字为当时的 24 张上限） `js/i18n.js` 有英文对应；`css/style.css .upload-advice` 12px、低对比暖灰蓝，已验证手机/桌面不溢出。真实 Chrome QA 读取 DOM 确认文案。只读 HTML 礼物中该上传建议随上传区一起移除，避免误导收礼人（收礼页显示只读说明）。
 
 ### 2.4 v1.3 历史保留记录（不再改动）
 
@@ -158,7 +175,7 @@
 - **竖屏**：独立雪丘/极光/屋舍/灯路构图；390×844无横向溢出、HUD与星屑0相交；截图 [手机主视觉](media/hero-mobile.png)。
 - **性能/确定性**：同seed离线录制逐字节一致，宽/高/低及1920×1200、2400×1500、1440×900、1350×1688、390×844、887×1920、1920×1080绘制参数合法；静态只在resize/换档/导出重绘。真实浏览器整机性能见§1。
 
-## 4. 真实 Chrome 自动化验收范围（117项）
+## 4. 真实 Chrome 自动化验收范围（120项）
 
 最终 `scripts/qa.mjs` 实际走完同一Chrome的桌面/手机/首访/减弱动效/假摄像头上下文：
 
@@ -167,10 +184,11 @@
 - v1.5手势：真实渲染器里先按住OK捏住打开一张（原focus逻辑）；等140ms armed后±.01抖动、纵向.20都保持同张不翻；保持捏住手腕向左移.20→下一张，继续左移不连翻；释放把新照片归位；重来左切→停稳再右移.18→回上一张再释放；翻页后pinchFocus owned始终等于当前显示照片；张手横向.20不切；实际DOM读取guide的三path/闭O环/18px/1.55px/方向文案，全部通过。
 - v1.6手势诊断：真实页面中默认折叠；前面真实模拟手势帧后累计捏住帧，记录翻页3次；`toggle` 展开后文本5行，包含采样/原始稳定捏住帧/滑动阶段/已翻次数，随后关上不影响其它回归。手机390×844额外实测details/widget无横向溢出（见§1.3）。新OK感知/时序/轨迹由288项Node测试与真实渲染器结合验证；Chrome测试的模拟流只给稳定gesture标签，不冒充真人MediaPipe轨迹。
 - v1.7题字与日期（+26项，详见§1.4）：新上传默认空标题/文件日期/默认日期及 IndexedDB 首写字段；管理区标题与日期分别编辑、刷新独立保留；放大信息条编辑按钮与预填信纸弹窗、不收起照片；非法五位年份内联报错不保存；取消/Esc 不改且焦点回到编辑；恢复默认/清空日期/28 码点 emoji 上限；自定义标题日期保存后拍立得 CanvasTexture 重绘、信息条与管理区即时同步；捏住手势拥有照片在弹窗期间不被手离开抢关；390×844 信息条、弹窗、管理区不溢出；旧 IDB 三类记录迁移及二次刷新幂等；删除用户照片前真实导出带自定义题字的单照片 HTML 并从 `file://` 打开核对只读与无编辑入口；原离线礼物恢复独立标题/日期并隐藏/拒绝编辑。
-- v1.8短片与明信片（10项重写/新增，详见§1.5）：导出面板六卡（两张横版、竖版、两版短片、HTML）；横版·圣诞树与横版·星河 2400×1500 PNG、竖版仍 1350×1688 PNG；从 galaxy 模式导出三张后 live 仍 galaxy 且无 scatter pulse/uFlash；横版短片全相位探针（星坛 live+树生长中 → 8.4s 照片段 slot 1.697/hold .58/25.37s → 愿望 2.35s → 终章 3.6s/total 36.62s）与 36.6 秒下载；竖版短片同套探针与下载；无愿望时导出面板 35.3 秒；其余 107 项 v1.7 回归全部保持。
+- v1.8.1 终章俯视与上限（+3项，详见§1.6）：横版10张+有愿望短片 phase 探针在 finale 0.1/1.0/2.15/4.2s采样：极角约85.9°→57.5°→24.293°→24.293°，半径比1.002→1.105→1.228→1.228，flat后mix1/filmWish0，azimuth继续缓转约-3.7°；竖版同套探针得24.293°/1.228且保持；相册计数显示1 / 16。导出面板提示文字期望更新为“最多16张”。这3项与v1.8.0的117项合计120项。
+- v1.8短片与明信片（10项重写/新增，详见§1.5）：导出面板六卡（两张横版、竖版、两版短片、HTML）；横版·圣诞树与横版·星河 2400×1500 PNG、竖版仍 1350×1688 PNG；从 galaxy 模式导出三张后 live 仍 galaxy 且无 scatter pulse/uFlash；横版短片全相位探针（星坛 live+树生长中 → 8.4s 照片段 slot 1.697/hold .58/25.37s → 愿望 2.35s → 终章 5.4s/total 38.42s，含俯视转平详见上条）与 38.4 秒下载；竖版短片同套探针与下载；无愿望时导出面板 37.1 秒；其余 107 项 v1.7 回归全部保持。
 - v1.3 散开：mix≈.2/.5/.94/1检查星坛/鹿/挂饰退出；星海截图/强制流星；折返回星海；回树halos0/ornaments true/mix0/星坛steady/鹿可见/同一缓冲82k+30k。
 - 质量同切：high→balanced后points43,000、boughs16,000、altar8,200、fauna actors5，errors=[]。
-- 三类新规格真实下载：横版·圣诞树 / 横版·星河 / 竖版三张 PNG、横竖两版 36.6 秒档 MP4、自包含 HTML 与编辑后单照片礼物落盘；两版短片状态与完成提示均为 36.6 秒/10 张回忆，成片实测约 36.62s；HTML结果卡显示图片/音乐/大小并可预览；Esc后renderer live。（v1.7 的 21.5 秒档历史数据见§5。）
+- 三类新规格真实下载：横版·圣诞树 / 横版·星河 / 竖版三张 PNG、横竖两版 38.4 秒档 MP4、自包含 HTML 与编辑后单照片礼物落盘；两版短片状态与完成提示均为 38.4 秒/10 张回忆，成片实测约 38.38–38.42s；HTML结果卡显示图片/音乐/大小并可预览；Esc后renderer live。（v1.7 的 21.5 秒档历史数据见§5。）
 - 手机390×844：无横向溢出；工具栏在视口内；43k/16k/星坛steady；8星屑全屏内0压HUD；底部sheet/wish/export在视口；0错误。
 - 手机入场：约3.2s星坛live、points43000；跳过按钮可达无溢出；Esc后完整hero；0错误。
 - 首访入场：0.95s隐藏UI/照片0/树未起/altar live无ripple/wake/settle；随后1.62/2.35/3.55/4.25/5.0/6.15/7.35s采样并保存截图；7.0s后标题/工具栏可见；intro1星坛steady；重播后live且UI等待；跳过下一帧steady；同会话重访自动跳过；0错误。
@@ -179,7 +197,7 @@
 - 离线HTML礼物：通过`file://`打开刚从正常站真实导出的文件（Chrome fake-camera同实例新页），确认boot ready/visionReady/photos10、无外网请求；只读DOM边界；真实照片focus→next→close、随机抽出→放回；已有愿望只读不改；内嵌原曲点击播放；`#btnCam`主动开启后嵌入模型运行videoW640并再关闭；全流程giftErrors0/giftExternal0。另由ignored探针真实重测12照片+自定义WAV的整个导出/离线播放链路（见§2.1）。
 - 额外手机视口实测（ignored探针）：同一最终HTML在390×844 `isMobile`打开，scrollWidth=390无横向溢出，收礼底部sheet占x6..384/y207..764，抽一张/放回去两键各166px在屏内且可见，upload/advice均不存在，0错误；截图 `docs/media/v14-gift-mobile.png`。
 
-原始报告原件最终存 `docs/qa-report.json`；本机最终日志 `artifacts/qa-local-v180.log`，公网日志 `artifacts/qa-public-v180.log`；实拍 `artifacts/screenshots/01…18`（ignored），导出 `artifacts/deliverables/`（ignored）；v1.5手势指南在 `docs/media/v15-gesture-guide.png`，v1.6手势诊断在 `docs/media/v16-gesture-diagnostics*.png`，v1.7题字实拍在 `docs/media/v17-photo-meta-*.png`，v1.8成片实拍在 `docs/media/v18-postcard-tree.jpg`、`v18-postcard-galaxy.jpg`、`v18-export-panel.png`、`v18-film-entrance.jpg`、`v18-film-wish.jpg`、`v18-film-finale.jpg`（真实导出/Chrome 实拍）。自定义音乐/12张与24张边界验证报告在 ignored `artifacts/gift/custom-12-report.json`、`artifacts/gift/` 的录屏（v1.4/v1.5 历史探针，未在本轮 v1.8 重跑）；正式 QA 报告包括最终本机/公网 117 项。
+原始报告原件最终存 `docs/qa-report.json`；本机最终日志 `artifacts/qa-local-v181.log`，公网日志 `artifacts/qa-public-v181.log`；实拍 `artifacts/screenshots/01…18`（ignored），导出 `artifacts/deliverables/`（ignored）；v1.5手势指南在 `docs/media/v15-gesture-guide.png`，v1.6手势诊断在 `docs/media/v16-gesture-diagnostics*.png`，v1.7题字实拍在 `docs/media/v17-photo-meta-*.png`，v1.8成片实拍在 `docs/media/v18-postcard-tree.jpg`、`v18-postcard-galaxy.jpg`、`v18-export-panel.png`、`v18-film-entrance.jpg`、`v18-film-wish.jpg`、`v18-film-finale.jpg`，v1.8.1成片实拍在 `docs/media/v181-film-tilt.jpg`、`v181-film-flat.jpg`、`v181-film-portrait-tilt.jpg`、`v181-film-portrait-flat.jpg`、`v181-preview-counts-10-12-14-16.jpg`。自定义音乐/12张与24张边界验证报告在 ignored `artifacts/gift/custom-12-report.json`、`artifacts/gift/` 的录屏（v1.4/v1.5 历史探针，v1.8.1已限16张未重跑）；正式 QA 报告包括最终本机/公网 120 项。
 
 ## 5. 导出实测（v1.4.0 基线；v1.5.0 回归导出沿用相同管线）
 
@@ -199,6 +217,9 @@
 - **v1.8.0 本机最终实测**：[横版·圣诞树明信片](media/v18-postcard-tree.jpg) **2400×1500 PNG，5,313,605 B**；[横版·星河明信片](media/v18-postcard-galaxy.jpg) **2400×1500 PNG，6,636,592 B**；竖版明信片 **1350×1688 PNG，3,142,852 B**（原设计不变）；[短片横版](media/v18-film-finale.jpg) 1920×1080 H.264+AAC，FFprobe **36.616733 s / 49,958,762 B**；短片竖版 1080×1920 H.264+AAC，**36.628667 s / 50,310,332 B**；HTML 回忆礼物 **26,679,821 B**；编辑后单照片礼物 **25,232,805 B**。另抽帧目检 [入场](media/v18-film-entrance.jpg)/[愿望星](media/v18-film-wish.jpg)/[星河终章](media/v18-film-finale.jpg)。10 张示例、有愿望；无愿望 35.27s 由单测+面板元信息验证。
 - **v1.8.0 公网最终实测**（FFprobe）：明信片横版·圣诞树 **5,315,669 B**、横版·星河 **6,614,544 B**、竖版 **3,142,871 B**；短片横版 **1920×1080，H.264+AAC，36.619333 s，49,927,382 B**；竖版 **1080×1920，H.264+AAC，36.629900 s，50,265,624 B**；HTML 回忆礼物 **26,679,135 B**；编辑后单照片礼物 **25,232,103 B**。体积/时长随随机星点、烟花与录制起止略变，规格稳定。
 
+- **v1.8.1 本机最终实测**：[横版转平定格](media/v181-film-flat.jpg)等见§1.6；明信片横版·圣诞树 **5,317,695 B**、横版·星河 **6,638,019 B**、竖版 **3,144,705 B**（均为 PNG，尺寸未变）；短片横版 **1920×1080，H.264+AAC，38.378208 s，52,204,278 B**；竖版 **1080×1920，H.264+AAC，38.397433 s，52,684,697 B**；HTML 回忆礼物 **26,681,347 B**；编辑后单照片礼物 **25,234,347 B**。额外16张真片探针横版 **45.554633 s / 57,830,688 B**（无用户愿望；见§1.6）。
+- **v1.8.1 公网最终实测**（FFprobe）：明信片横版·圣诞树 **5,318,487 B**、横版·星河 **6,672,221 B**、竖版 **3,139,514 B**；短片横版 **1920×1080，H.264+AAC，38.417200 s，52,274,111 B**；竖版 **1080×1920，H.264+AAC，38.396300 s，52,818,368 B**；HTML 回忆礼物 **26,680,645 B**；编辑后单照片礼物 **25,233,645 B**。体积/录制起止随随机星点、烟花与压缩略变；时序/构图稳定。
+
 ## 6. 视觉反馈、处理与局限
 
 - **v1.4 礼物页取舍**：这是自包含 `file://` 单页，为离线手势嵌入SIMD版 MediaPipe wasm与模型（合计约17.2MB原始/编码后更大），因此空壳也约25MB；照片多/自定义音乐大时还会增加。收礼页只读是用户明确要求：上传入口、新愿望/删除、文字/手写说明编辑、再次导出都关闭；已有愿望阅读、照片翻看/放回、手势、音乐、场景/体验偏好保留。普通站送礼者端仍可编辑上传；只读礼物不能恢复编辑（需回原站），这是有意的边界。
@@ -210,18 +231,19 @@
 - **2.5D/插画取舍**：背景与暖窗为固定屏幕构图/相机对齐的绘制层，不随环绕产生世界视差；金鹿为原创Camera-space Sprite（7–9fps重绘），不是3D骨骼，不在雪地行走；星坛外环r6.05手机两侧只留前弧；极端超宽/折叠屏未逐一调校；旧 `docs/media/demo.mp4` 仍为v1.0未重录。
 - **v1.7 题字边界**：旧记录只有 `{id,blob,caption,added}`，原日期若已被自定义标题覆盖无法找回，只能以 `added` 上传日兜底；迁移惰性在内存中完成，编辑后才回写新字段，结果幂等（显式空 `date:""` 不会被再次迁移）。输入先更新内存与界面再等待 IndexedDB 写入（首个 `await` 前快照已固定），写入失败只 toast 提示；立即关页存在写入未完成可能。按码点 28 截断不拆分 UTF-16 代理对，但 ZWJ 组合 emoji 序列仍可能被码点边界切开。未在 Firefox/Safari/iOS 上逐一实测原生日期控件/信纸弹窗的布局；无真实用户数据采集。
 - **v1.8 成片边界**：短片为浏览器实时录制，片长增加意味着导出等待增加：10 张有愿望约 36.6s，无愿望 35.3s；24 张约 55.7/54.4s；仍需页面在前台。无愿望短片路径未额外真实录制（仅纯时间线 + 面板 35.3s 元信息检查），有愿望路径本机/公网各录制两版；未逐一真机录制 1/3/12/24 张。开场 8.4s 复用了主站入口的全部真实模块，带 `prefers-reduced-motion` 时普通页面仍跳过入场，但**录制成片仍包含完整入场**（电影是用户主动导出的成品）。横版明信片是专门摆拍的确定帧（固定机位、固定烟花/流星年龄），不是用户当时页面的原样截图；若用户刚改过标题/愿望/照片，导出卡片读取的是保存时的最新内存内容。已抽帧目检本机/公网横版成片及竖版终章/入场，未在 Firefox/Safari/iOS 真实录制/导出；竖版明信片不改视觉，仅共享状态重置/恢复。
-- **历史**：v1.8.0本机/公网117/117、Node338/338；v1.7.0本机/公网111/111、Node314/314；v1.6.0本机/公网85/85、Node288/288；v1.5.0本机/公网84/84、Node264/264；v1.4.0本机/公网80/80、Node233/233；v1.3.2 Node178/178、Chrome本机/公网72/72；v1.3.1 Node177/177、Chrome72/72；v1.3.0本机/公网72/72、Node191/191（含已移除灯饰）；v1.2.1 63/63、Node101/101；v1.2 60/60、84/84；v1.1 51/51。旧回归均保留并纳入本轮117与338。
+- **v1.8.1 终章边界**：见§1.6末“诚实边界”。要点：上限16后不再声称24张全展示；旧本地>16张保留但阻止新增/短片/HTML导出直到取下至16；旧HTML礼物仍可只读读取至24；10/12/14/16四档视频是预览副本（无愿望、12+含6张预览变体），正式QA仍只录10张有愿望横竖两版；16张正式探针用16张同一测试图副本且仅横版；终章俯视粒子未单独增强，照片和光环全部在框内但比横铺时小一圈是已知取舍。旧v1.4/v1.8关于“最多24/24张时长”的句子为历史版本描述，以本§与§1.6为当前行为。
+- **历史**：v1.8.1本机/公网120/120、Node341/341；v1.8.0本机/公网117/117、Node338/338；v1.7.0本机/公网111/111、Node314/314；v1.6.0本机/公网85/85、Node288/288；v1.5.0本机/公网84/84、Node264/264；v1.4.0本机/公网80/80、Node233/233；v1.3.2 Node178/178、Chrome本机/公网72/72；v1.3.1 Node177/177、Chrome72/72；v1.3.0本机/公网72/72、Node191/191（含已移除灯饰）；v1.2.1 63/63、Node101/101；v1.2 60/60、84/84；v1.1 51/51。旧回归均保留并纳入本轮120与341。
 
 ## 7. 复现命令与公网部署复验
 
 ```powershell
 npm install            # 开发/QA需要 playwright-core + esbuild；日常页面运行不需要
 npm run check          # 25模块
-npm test               # 338项
+npm test               # 341项
 npm run check:gift     # 确认 js/gift-runtime.bundle.js 与当前源一致
 npm run build:gift     # 改 gift 运行时/app 后重新生成（不要手改 bundle）
 npm start              # 只开一个本地服务，http://127.0.0.1:4173；测完关闭
-node scripts/qa.mjs    # 单个主Chrome；含两版36.6s短片真实录制、三张明信片、离线礼物等，约5分钟
+node scripts/qa.mjs    # 单个主Chrome；含两版38.4s短片真实录制、三张明信片、离线礼物等，约5–6分钟
 ```
 
 公网复验不需本地服务：`$env:QA_URL='https://1212-ajx.github.io/starlit-letters/'; node scripts/qa.mjs`，完成后把最终公网 `artifacts/qa-report.json` 复制到 `docs/qa-report.json`。截图/下载均写 `artifacts/`（ignored）。设计说明：[DESIGN.md](DESIGN.md)。交接：[HANDOFF.md](../HANDOFF.md)。
@@ -258,10 +280,18 @@ node scripts/qa.mjs    # 单个主Chrome；含两版36.6s短片真实录制、�
 - **公网最终导出实测**（FFprobe）：明信片横版 **2400×1500 PNG，5,136,384 B**；竖版 **1350×1688 PNG，3,333,024 B**；短片横版 **1920×1080，H.264+AAC，21.429500 s，29,709,514 B**；竖版 **1080×1920，H.264+AAC，21.418063 s，29,819,570 B**；HTML 回忆礼物 **26,670,177 B**；编辑后单照片礼物 **25,223,156 B**。体积/时长随随机烟花与录制起止略变，规格稳定。
 - **最终文档**：公网结果回填 `docs/QA.md`、`README.md`、`HANDOFF.md`、`docs/DESIGN.md` 并提交推送；此后不改产品代码。本轮只改照片标题/日期编辑、独立持久化、旧记录迁移与只读门控 + 版本号/测试/文档；未改 3D 场景视觉、手势阈值/滤波、声音、本地存储键与导出规格。旧 HTML 礼物不自动获得编辑能力，仍保持只读快照；重新导出的新礼物带最新题字/日期且只读。
 
-### 7.5 v1.8.0 公网最终复验
+### 7.5 v1.8.0 公网历史复验（归档）
 
 - **部署**：v1.8.0 功能提交 `2b37ad1dccdbcf39d93105c6ca8f89947c53d9a3`（`feat(v1.8.0): make starfilm entrance and ending cinematic and redesign landscape postcards`）已推 `origin/main`；GitHub Actions workflow `pages build and deployment` run **51392586706** 对应该 SHA，`completed / success`（<https://github.com/1212-AJX/starlit-letters/actions/runs/51392586706>）；公网 `package.json` 确认 **1.8.0** 后才运行公网 QA，本机 4173 端口已空闲。
 - **线上资源核对**：公网 `js/film-finale.js` HTTP200 **11,368 B**、`js/film-showcase.js` HTTP200 **68,012 B**、`js/photo-meta.js` HTTP200 **7,036 B**、`js/meteor-field.js` HTTP200 **32,133 B**、`js/sky-fireworks.js` HTTP200 **70,934 B**；重新完整下载公网 `js/gift-runtime.bundle.js` 为 **1,629,335 B**，与本机提交产物逐字节相等，SHA256 `9813e47ec2ef25cb4c28c15c1106b5b875b3be81b07641fc598b2e4b2afa9222`；含 37 模块与 film-showcase / film-finale 新逻辑。
 - **公网自动验收**：**117 / 117 通过，0 failed**；`errors / mobileErrors / introErrors / calmErrors / camErrors / giftErrors` 全空（长度 0）；公网 headless rAF **217.8 fps**（RTX4060 Laptop ANGLE D3D11，仅供参考）；最终原始报告：[docs/qa-report.json](qa-report.json)，生成时间 `2026-12-23T17:23:29.311Z` UTC，与 `artifacts/qa-report.json` SHA256 均为 `8a971c04577b6929033b7d08a3b9c264340c588497412d71bb76712735085e57`。公网真实走通短片全相位探针（入场星坛 live/树生长 → 照片段 8.4s 起/slot 1.697/hold .58 → 愿望 2.35s → 终章 3.6s/total 36.62s）、无愿望面板 35.3s、三张明信片（含从星河状态导出无闪光/状态保持）、两版 36.6 秒 MP4 下载与其它全部回归。
 - **公网最终导出实测**（FFprobe）：明信片横版·圣诞树 **2400×1500 PNG，5,315,669 B**；横版·星河 **2400×1500 PNG，6,614,544 B**；竖版 **1350×1688 PNG，3,142,871 B**；短片横版 **1920×1080，H.264+AAC，36.619333 s，49,927,382 B**；竖版 **1080×1920，H.264+AAC，36.629900 s，50,265,624 B**；HTML 回忆礼物 **26,679,135 B**；编辑后单照片礼物 **25,232,103 B**。体积/时长随随机烟花与录制起止略变，规格稳定。
 - **最终文档**：公网结果回填 `docs/QA.md`、`README.md`、`HANDOFF.md`、`docs/DESIGN.md` 与 `docs/media/v18-*` 实拍并提交推送；此后不改产品代码。本轮只改星动短片时间线/入场/终章、横版明信片构图与导出、竖版短片同步、`film-finale`/`sky-fireworks.launchPreview`/`meteor-field.spawnPreview`、版本/测试/文档；未改主站视觉、手势阈值/滤波、声音、本地存储键与只读礼物语义。交付前已关闭 `threejs` 技能组（见 HANDOFF）。
+
+### 7.6 v1.8.1 公网最终复验
+
+- **部署**：v1.8.1 功能提交 `f14d4c9b714534e07efdef000bab8b09e96dba70`（`feat(v1.8.1): tilt the final scatter into a top-down galaxy and cap photos at 16`）已推 `origin/main`；GitHub Actions workflow `pages build and deployment` run **51410684499** 对应该 SHA，`completed / success`（<https://github.com/1212-AJX/starlit-letters/actions/runs/51410684499>）；公网 `package.json` 确认 **1.8.1** 后才运行公网 QA，本机 4173 端口已空闲。
+- **线上资源核对**：公网 `js/film-showcase.js` HTTP200 **69,596 B**、`js/film-finale.js` HTTP200 **11,368 B**、`js/app.js` HTTP200 **227,093 B**、`js/i18n.js` HTTP200 **6,647 B**；重新完整下载公网 `js/gift-runtime.bundle.js` 为 **1,630,877 B**，与本机提交产物逐字节相等，SHA256 `342c6af8fa0118be319618c1e0c554be212a99efcef89975ae60eb62f5b91fd5`；含 37 模块与 v1.8.1 终章俯视/16张逻辑。
+- **公网自动验收**：**120 / 120 通过，0 failed**；`errors / mobileErrors / introErrors / calmErrors / camErrors / giftErrors` 全空（长度 0）；公网 headless rAF **220.2 fps**（RTX4060 Laptop ANGLE D3D11，仅供参考）；最终原始报告：[docs/qa-report.json](qa-report.json)，生成时间 `2026-12-23T18:51:13.558Z` UTC，与 `artifacts/qa-report.json` SHA256 均为 `f492c8ab8f40a0c3b8bf863efeb52eb6c97da320408cec23b2970a7bc45f6fe6`。公网真实走通横版/竖版10张有愿望短片的终章相机采样（约85.9°→57.5°→24.293°并保持；半径比约1.228；azimuth继续缓转）、两版38.4秒MP4下载、三张明信片（含从星河状态导出无闪光/状态保持）、37.1秒无愿望面板、相册16张容量与所有其它回归。
+- **公网最终导出实测**（FFprobe）：明信片横版·圣诞树 **2400×1500 PNG，5,318,487 B**；横版·星河 **2400×1500 PNG，6,672,221 B**；竖版 **1350×1688 PNG，3,139,514 B**；短片横版 **1920×1080，H.264+AAC，38.417200 s，52,274,111 B**；竖版 **1080×1920，H.264+AAC，38.396300 s，52,818,368 B**；HTML 回忆礼物 **26,680,645 B**；编辑后单照片礼物 **25,233,645 B**。体积/时长随随机烟花与录制起止略变，规格稳定。
+- **最终文档**：公网结果回填 `docs/QA.md`、`README.md`、`HANDOFF.md`、`docs/DESIGN.md` 与 `docs/media/v181-*` 实拍并提交推送；此后不改产品代码。本轮只改星动短片的终章镜头/时长/拉远、16张上限与旧相册兼容、HTML礼物写入上限/导出弹窗提示、版本/测试/文档；未改第一次散开、入场、照片段、愿望星、明信片/竖版明信片、主站视觉、手势阈值/滤波、声音、本地存储键与只读礼物语义。交付前已关闭 `threejs` 技能组（见 HANDOFF）。

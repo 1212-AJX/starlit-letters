@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-23T17:23:29.311Z",
+  "generatedAt": "2026-12-23T18:51:13.558Z",
   "url": "https://1212-ajx.github.io/starlit-letters",
   "chrome": "installed Chrome (Playwright Core)",
-  "fps": 217.8,
+  "fps": 220.2,
   "results": [
     {
       "name": "10 original demo memories are mounted",
@@ -37,7 +37,7 @@
     {
       "name": "the quiet v1.3 star altar persists around the roots with all four particle layers awake",
       "ok": true,
-      "detail": "{\"quality\":\"high\",\"elapsed\":8.4,\"time\":0.5897999999523165,\"steady\":true,\"live\":false,\"reduced\":false,\"exporting\":false,\"mix\":0,\"dim\":1,\"fade\":1,\"presence\":1,\"visible\":true,\"counts\":{\"bands\":10496,\"filigree\":1920,\"sparks\":384,\"total\":12800},\"gain\":0.92,\"settleU\":1,\"liveU\":0,\"rippleU\":0}"
+      "detail": "{\"quality\":\"high\",\"elapsed\":8.4,\"time\":0.6918000000715256,\"steady\":true,\"live\":false,\"reduced\":false,\"exporting\":false,\"mix\":0,\"dim\":1,\"fade\":1,\"presence\":1,\"visible\":true,\"counts\":{\"bands\":10496,\"filigree\":1920,\"sparks\":384,\"total\":12800},\"gain\":0.92,\"settleU\":1,\"liveU\":0,\"rippleU\":0}"
     },
     {
       "name": "the standalone lantern layer is fully absent from the live scene",
@@ -62,7 +62,7 @@
     {
       "name": "high-quality render loop is fluid on this Chrome",
       "ok": true,
-      "detail": "217.8 fps, ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+      "detail": "220.2 fps, ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU (0x000028E0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
     },
     {
       "name": "clicking open night sky sets off one firework by hand",
@@ -72,12 +72,12 @@
     {
       "name": "tapping a stardust spirit melts its colour into the fir",
       "ok": true,
-      "detail": "{\"count\":1,\"id\":\"rose\",\"strength\":0.4311900000214577,\"uniform\":0.43119001388549805,\"saved\":[{\"id\":\"rose\",\"y\":0.48}],\"resetText\":\"恢复原本星光 · 1/8\"}"
+      "detail": "{\"count\":1,\"id\":\"rose\",\"strength\":0.43488000004291544,\"uniform\":0.43487998843193054,\"saved\":[{\"id\":\"rose\",\"y\":0.48}],\"resetText\":\"恢复原本星光 · 1/8\"}"
     },
     {
       "name": "dragging a spirit into the branches adds a second, position-precise colour layer",
       "ok": true,
-      "detail": "{\"dropTarget\":{\"x\":720,\"y\":340,\"u\":0.6783246673086343},\"dragged\":{\"count\":2,\"lastId\":\"mist\",\"lastY\":0.6783246673086343,\"strength\":0.6413400000214579,\"strength2\":0.6413400173187256,\"ghostHidden\":true,\"saved\":[{\"id\":\"rose\",\"y\":0.48},{\"id\":\"mist\",\"y\":0.678}],\"pointer\":false}}"
+      "detail": "{\"dropTarget\":{\"x\":720,\"y\":340,\"u\":0.6783246673086331},\"dragged\":{\"count\":2,\"lastId\":\"mist\",\"lastY\":0.6783246673086331,\"strength\":0.6414299999356273,\"strength2\":0.6414300203323364,\"ghostHidden\":true,\"saved\":[{\"id\":\"rose\",\"y\":0.48},{\"id\":\"mist\",\"y\":0.678}],\"pointer\":false}}"
     },
     {
       "name": "restoring the original starlight clears every colour layer and its saved record",
@@ -97,7 +97,7 @@
     {
       "name": "scatter dresses every photo in a gold memory-bubble halo and swaps ornaments for stardust",
       "ok": true,
-      "detail": "{\"halo\":true,\"haloOpacity\":0.8529623668072833,\"haloCount\":10,\"ornamentVisible\":false,\"altarVisible\":false,\"faunaVisible\":false,\"activeMeteors\":1}"
+      "detail": "{\"halo\":true,\"haloOpacity\":0.8634566480757494,\"haloCount\":10,\"ornamentVisible\":false,\"altarVisible\":false,\"faunaVisible\":false,\"activeMeteors\":1}"
     },
     {
       "name": "scattering erases the altar and gilded deer cleanly with the valley",
@@ -142,7 +142,7 @@
     {
       "name": "pinching a photo lifts it up close (>2× its tree size) with the photo dock open",
       "ok": true,
-      "detail": "{\"caption\":\"松间一盏灯\",\"focus\":0.971,\"multiplier\":2.68,\"focused\":true,\"photoOpen\":true,\"dockVisible\":true,\"dockCaption\":\"松间一盏灯\",\"pinchActive\":true,\"ownedNow\":true,\"claimed\":true,\"opened\":{\"focusedNow\":true,\"pinchActive\":true,\"ownedNow\":true},\"picked\":{\"index\":0,\"caption\":\"松间一盏灯\",\"x\":866.9,\"y\":311.5,\"u\":0.60204,\"v\":0.34607,\"gap\":236.1,\"focus\":0,\"top\":\"scene\",\"topChrome\":false},\"ready\":{\"focused\":true,\"modalOpen\":false,\"panelClosed\":true,\"film\":true,\"notExporting\":true,\"autoRotate\":true,\"hooks\":true},\"newErrors\":[]}"
+      "detail": "{\"caption\":\"松间一盏灯\",\"focus\":0.971,\"multiplier\":2.68,\"focused\":true,\"photoOpen\":true,\"dockVisible\":true,\"dockCaption\":\"松间一盏灯\",\"pinchActive\":true,\"ownedNow\":true,\"claimed\":true,\"opened\":{\"focusedNow\":true,\"pinchActive\":true,\"ownedNow\":true},\"picked\":{\"index\":0,\"caption\":\"松间一盏灯\",\"x\":867.1,\"y\":311.3,\"u\":0.60215,\"v\":0.34588,\"gap\":235.9,\"focus\":0,\"top\":\"scene\",\"topChrome\":false},\"ready\":{\"focused\":true,\"modalOpen\":false,\"panelClosed\":true,\"film\":true,\"notExporting\":true,\"autoRotate\":true,\"hooks\":true},\"newErrors\":[]}"
     },
     {
       "name": "releasing the pinch settles the photo back onto the tree and ends pinch focus",
@@ -152,7 +152,7 @@
     {
       "name": "a pinch held through a manual close does not re-open until it is released and pinched again",
       "ok": true,
-      "detail": "{\"pinchAgain\":{\"focusedNow\":true,\"pinchActive\":true},\"manualClose\":{\"focusBefore\":0.931,\"activeBefore\":true,\"ownedBefore\":true,\"claimedBefore\":true,\"focusedNull\":true,\"activeAfter\":true},\"heldAgain\":{\"focusedNow\":false,\"pinchActive\":true},\"heldClosed\":{\"focus\":0.015,\"focusedNull\":true,\"pinchActive\":true,\"ownedNow\":true,\"claimed\":true,\"photoOpen\":false,\"dockHidden\":true},\"release2\":{\"focusedNull\":true,\"pinchActive\":false},\"freshPinch\":{\"u\":0.602,\"v\":0.3414,\"focusedNow\":true,\"pinchActive\":true},\"reopened\":{\"focus\":0.559,\"focusedNow\":true,\"pinchActive\":true},\"final\":{\"focus\":0.077,\"multiplier\":1.03,\"focusedNull\":true,\"pinchActive\":false,\"photoOpen\":false,\"dockHidden\":true,\"handCursorOn\":false,\"modalClosed\":true,\"panelClosed\":true,\"film\":true,\"exporting\":true},\"newErrors\":[]}"
+      "detail": "{\"pinchAgain\":{\"focusedNow\":true,\"pinchActive\":true},\"manualClose\":{\"focusBefore\":0.931,\"activeBefore\":true,\"ownedBefore\":true,\"claimedBefore\":true,\"focusedNull\":true,\"activeAfter\":true},\"heldAgain\":{\"focusedNow\":false,\"pinchActive\":true},\"heldClosed\":{\"focus\":0.014,\"focusedNull\":true,\"pinchActive\":true,\"ownedNow\":true,\"claimed\":true,\"photoOpen\":false,\"dockHidden\":true},\"release2\":{\"focusedNull\":true,\"pinchActive\":false},\"freshPinch\":{\"u\":0.6021,\"v\":0.3414,\"focusedNow\":true,\"pinchActive\":true},\"reopened\":{\"focus\":0.56,\"focusedNow\":true,\"pinchActive\":true},\"final\":{\"focus\":0.077,\"multiplier\":1.03,\"focusedNull\":true,\"pinchActive\":false,\"photoOpen\":false,\"dockHidden\":true,\"handCursorOn\":false,\"modalClosed\":true,\"panelClosed\":true,\"film\":true,\"exporting\":true},\"newErrors\":[]}"
     },
     {
       "name": "holding the OK pinch and sliding the wrist left switches to the next photo, which that same pinch now owns; release returns it",
@@ -205,9 +205,14 @@
       "detail": "{\"0\":{\"caption\":\"\",\"date\":\"2026.12.21\",\"defaultDate\":\"2026.12.21\",\"hasBlob\":true,\"hasAdded\":true},\"fixtureDate\":\"2026.12.21\"}"
     },
     {
-      "name": "the photo panel explains the ten-photo recommendation and the 24-photo export tradeoff",
+      "name": "the photo panel explains the ten-photo recommendation and the new 16-photo export tradeoff",
       "ok": true,
-      "detail": "建议选 10 张：短片节奏最舒服；最多 24 张，全部都会展示，照片越多导出越久、文件越大。"
+      "detail": "建议选 10 张：短片节奏最舒服；最多 16 张，全部都会展示，照片越多导出越久、文件越大。"
+    },
+    {
+      "name": "the memory album shows the new 16-photo capacity",
+      "ok": true,
+      "detail": "1 / 16"
     },
     {
       "name": "a memory caption can be rewritten",
@@ -297,7 +302,7 @@
     {
       "name": "a gift exported after editing carries the custom title and date, renders them read-only, and hides the editor offline",
       "ok": true,
-      "detail": "{\"editedGiftState\":{\"count\":1,\"caption\":\"雪夜里的我们\",\"date\":\"2025.12.24\",\"demo\":false,\"giftMode\":true},\"editedGiftDock\":{\"focused\":true,\"editHidden\":true,\"caption\":\"雪夜里的我们\",\"meta\":\"我的回忆 · 2025.12.24\"},\"editedGiftErrors\":[],\"bytes\":25232103}"
+      "detail": "{\"editedGiftState\":{\"count\":1,\"caption\":\"雪夜里的我们\",\"date\":\"2025.12.24\",\"demo\":false,\"giftMode\":true},\"editedGiftDock\":{\"focused\":true,\"editHidden\":true,\"caption\":\"雪夜里的我们\",\"meta\":\"我的回忆 · 2025.12.24\"},\"editedGiftErrors\":[],\"bytes\":25233645}"
     },
     {
       "name": "a single photo can be removed and demos return",
@@ -332,22 +337,22 @@
     {
       "name": "the export panel offers two designed landscape postcards, the unchanged portrait card, both films and the HTML gift",
       "ok": true,
-      "detail": "[{\"id\":\"postcard-landscape-tree\",\"title\":\"明信片 · 横版 · 圣诞树\",\"small\":\"2400 × 1500 · PNG · 金色流星与烟花\"},{\"id\":\"postcard-landscape-galaxy\",\"title\":\"明信片 · 横版 · 星河\",\"small\":\"2400 × 1500 · PNG · 星河与回忆星泡\"},{\"id\":\"postcard-portrait\",\"title\":\"明信片 · 竖版\",\"small\":\"1350 × 1688 · PNG · 经典竖构图\"},{\"id\":\"film-landscape\",\"title\":\"星动短片 · 横版\",\"small\":\"10 张回忆逐张入镜 · 含星坛入场 · 约 36.6 秒 · 1080p\"},{\"id\":\"film-portrait\",\"title\":\"星动短片 · 竖版\",\"small\":\"10 张回忆逐张入镜 · 含星坛入场 · 约 36.6 秒 · 1080p\"},{\"id\":\"gift-html\",\"title\":\"HTML · 回忆礼物页\",\"small\":\"单个离线文件 · 只读回忆与手势 · 保留音乐和场景偏好\"}]"
+      "detail": "[{\"id\":\"postcard-landscape-tree\",\"title\":\"明信片 · 横版 · 圣诞树\",\"small\":\"2400 × 1500 · PNG · 金色流星与烟花\"},{\"id\":\"postcard-landscape-galaxy\",\"title\":\"明信片 · 横版 · 星河\",\"small\":\"2400 × 1500 · PNG · 星河与回忆星泡\"},{\"id\":\"postcard-portrait\",\"title\":\"明信片 · 竖版\",\"small\":\"1350 × 1688 · PNG · 经典竖构图\"},{\"id\":\"film-landscape\",\"title\":\"星动短片 · 横版\",\"small\":\"10 张回忆逐张入镜 · 含星坛入场 · 约 38.4 秒 · 1080p\"},{\"id\":\"film-portrait\",\"title\":\"星动短片 · 竖版\",\"small\":\"10 张回忆逐张入镜 · 含星坛入场 · 约 38.4 秒 · 1080p\"},{\"id\":\"gift-html\",\"title\":\"HTML · 回忆礼物页\",\"small\":\"单个离线文件 · 只读回忆与手势 · 保留音乐和场景偏好\"}]"
     },
     {
       "name": "landscape tree postcard downloads as a 2400×1500 PNG",
       "ok": true,
-      "detail": "{\"bytes\":5315669,\"width\":2400,\"height\":1500}"
+      "detail": "{\"bytes\":5318487,\"width\":2400,\"height\":1500}"
     },
     {
       "name": "landscape galaxy postcard downloads as a 2400×1500 PNG",
       "ok": true,
-      "detail": "{\"bytes\":6614544,\"width\":2400,\"height\":1500}"
+      "detail": "{\"bytes\":6672221,\"width\":2400,\"height\":1500}"
     },
     {
       "name": "the approved portrait postcard still downloads at 1350×1688 PNG",
       "ok": true,
-      "detail": "{\"bytes\":3142871,\"width\":1350,\"height\":1688}"
+      "detail": "{\"bytes\":3139514,\"width\":1350,\"height\":1688}"
     },
     {
       "name": "exporting the landscape cards from galaxy mode leaves the live galaxy state intact without a scatter flash",
@@ -357,27 +362,37 @@
     {
       "name": "landscape starfilm records the real star-altar entrance first: the altar is live, the tree is still growing, and the 8.4s prologue precedes the photo cards",
       "ok": true,
-      "detail": "{\"entranceEarly\":{\"beat\":\"entrance\",\"elapsed\":1.16,\"introElapsed\":1.16,\"introLive\":true,\"altarLive\":true,\"altarVisible\":true,\"treeGrow\":0,\"firstPhotoReveal\":0,\"mode\":\"tree\",\"duration\":36.62,\"hasWish\":true},\"entranceGrow\":{\"elapsed\":3.6,\"introLive\":true,\"altarLive\":true,\"treeGrow\":0.326,\"wake\":1},\"showcase\":{\"beat\":\"showcase\",\"photoIndex\":0,\"count\":10,\"mode\":\"tree\",\"focusedNull\":true,\"showcaseStart\":8.4,\"showcaseEnd\":25.37,\"slot\":1.697,\"holdRatio\":0.58},\"wishSpot\":{\"beat\":\"wish\",\"elapsed\":30.93,\"wishDuration\":2.35,\"hasWish\":true,\"mode\":\"tree\",\"filmWish\":0.478,\"status\":\"第 31 / 37 秒 · 把愿望挂上星梢\"},\"finale\":{\"beat\":\"finale\",\"elapsed\":34.82,\"finaleStart\":33.02,\"totalDuration\":36.62,\"mode\":\"galaxy\",\"filmWish\":0,\"status\":\"第 35 / 37 秒 · 星河终章，留住这一夜\"}}"
+      "detail": "{\"entranceEarly\":{\"beat\":\"entrance\",\"elapsed\":1.18,\"introElapsed\":1.17,\"introLive\":true,\"altarLive\":true,\"altarVisible\":true,\"treeGrow\":0,\"firstPhotoReveal\":0,\"mode\":\"tree\",\"duration\":38.42,\"hasWish\":true},\"entranceGrow\":{\"elapsed\":3.6,\"introLive\":true,\"altarLive\":true,\"treeGrow\":0.327,\"wake\":1},\"showcase\":{\"beat\":\"showcase\",\"photoIndex\":0,\"count\":10,\"mode\":\"tree\",\"focusedNull\":true,\"showcaseStart\":8.4,\"showcaseEnd\":25.37,\"slot\":1.697,\"holdRatio\":0.58},\"wishSpot\":{\"beat\":\"wish\",\"elapsed\":30.92,\"wishDuration\":2.35,\"hasWish\":true,\"mode\":\"tree\",\"filmWish\":0.476,\"status\":\"第 31 / 39 秒 · 把愿望挂上星梢\"},\"finale\":{\"beat\":\"finale\",\"elapsed\":34.82,\"finaleStart\":33.02,\"finaleDuration\":5.4,\"totalDuration\":38.42,\"mode\":\"galaxy\",\"filmWish\":0,\"status\":\"第 35 / 39 秒 · 星河终章，留住这一夜\"}}"
     },
     {
-      "name": "landscape starfilm downloads as an MP4 with ten photos and the new 36.6s runtime",
+      "name": "landscape starfilm finale tilts to the 24.3° top-down plateau, pulls back 1.23× and keeps orbiting slowly before the fade",
       "ok": true,
-      "detail": "49927382 bytes · MP4 · 36.6 秒 · 1920 × 1080 · 已保存，可预览 · 短片已经保存到下载文件夹。36.6 秒里，有你的 10 张回忆。"
+      "detail": "{\"early\":{\"rel\":0.103,\"elapsed\":33.123,\"beat\":\"finale\",\"mode\":\"galaxy\",\"mix\":0.072,\"filmWish\":0,\"polar\":85.882,\"azimuth\":-65.937,\"radius\":26.497},\"mid\":{\"rel\":1.003,\"elapsed\":34.023,\"beat\":\"finale\",\"mode\":\"galaxy\",\"mix\":0.692,\"filmWish\":0,\"polar\":57.385,\"azimuth\":-67.596,\"radius\":29.293},\"flat\":{\"rel\":2.153,\"elapsed\":35.173,\"beat\":\"finale\",\"mode\":\"galaxy\",\"mix\":1,\"filmWish\":0,\"polar\":24.293,\"azimuth\":-69.672,\"radius\":32.539},\"hold\":{\"rel\":4.203,\"elapsed\":37.223,\"beat\":\"finale\",\"mode\":\"galaxy\",\"mix\":1,\"filmWish\":0,\"polar\":24.293,\"azimuth\":-73.362,\"radius\":32.539},\"radiusRatio\":1.228,\"midRadiusRatio\":1.1055,\"polarDrift\":0,\"azimuthDelta\":-3.69}"
+    },
+    {
+      "name": "landscape starfilm downloads as an MP4 with ten photos and the new 38.4s runtime",
+      "ok": true,
+      "detail": "52274111 bytes · MP4 · 38.4 秒 · 1920 × 1080 · 已保存，可预览 · 短片已经保存到下载文件夹。38.4 秒里，有你的 10 张回忆。"
     },
     {
       "name": "portrait starfilm follows the same new timeline: live star-altar entrance, slower photo hold, wish star and galaxy finale",
       "ok": true,
-      "detail": "{\"entranceEarly\":{\"beat\":\"entrance\",\"elapsed\":1.15,\"introElapsed\":1.15,\"introLive\":true,\"altarLive\":true,\"altarVisible\":true,\"treeGrow\":0,\"firstPhotoReveal\":0,\"mode\":\"tree\",\"duration\":36.62,\"hasWish\":true},\"showcase\":{\"beat\":\"showcase\",\"photoIndex\":0,\"count\":10,\"mode\":\"tree\",\"focusedNull\":true,\"showcaseStart\":8.4,\"showcaseEnd\":25.37,\"slot\":1.697,\"holdRatio\":0.58},\"wishSpot\":{\"beat\":\"wish\",\"elapsed\":30.92,\"wishDuration\":2.35,\"hasWish\":true,\"mode\":\"tree\",\"filmWish\":0.476,\"status\":\"第 31 / 37 秒 · 把愿望挂上星梢\"},\"finale\":{\"beat\":\"finale\",\"elapsed\":34.82,\"finaleStart\":33.02,\"totalDuration\":36.62,\"mode\":\"galaxy\",\"filmWish\":0,\"status\":\"第 35 / 37 秒 · 星河终章，留住这一夜\"}}"
+      "detail": "{\"entranceEarly\":{\"beat\":\"entrance\",\"elapsed\":1.15,\"introElapsed\":1.15,\"introLive\":true,\"altarLive\":true,\"altarVisible\":true,\"treeGrow\":0,\"firstPhotoReveal\":0,\"mode\":\"tree\",\"duration\":38.42,\"hasWish\":true},\"showcase\":{\"beat\":\"showcase\",\"photoIndex\":0,\"count\":10,\"mode\":\"tree\",\"focusedNull\":true,\"showcaseStart\":8.4,\"showcaseEnd\":25.37,\"slot\":1.697,\"holdRatio\":0.58},\"wishSpot\":{\"beat\":\"wish\",\"elapsed\":30.92,\"wishDuration\":2.35,\"hasWish\":true,\"mode\":\"tree\",\"filmWish\":0.475,\"status\":\"第 31 / 39 秒 · 把愿望挂上星梢\"},\"finale\":{\"beat\":\"finale\",\"elapsed\":34.82,\"finaleStart\":33.02,\"finaleDuration\":5.4,\"totalDuration\":38.42,\"mode\":\"galaxy\",\"filmWish\":0,\"status\":\"第 35 / 39 秒 · 星河终章，留住这一夜\"}}"
     },
     {
-      "name": "portrait starfilm downloads as an MP4 with ten photos and the same 36.6s runtime",
+      "name": "portrait starfilm finale uses the same 5.4s 24.3° plateau, 1.23× pullback and slow orbit hold",
       "ok": true,
-      "detail": "50265624 bytes · MP4 · 36.6 秒 · 1080 × 1920 · 已保存，可预览 · 短片已经保存到下载文件夹。36.6 秒里，有你的 10 张回忆。"
+      "detail": "{\"early\":{\"rel\":0.101,\"elapsed\":33.121,\"beat\":\"finale\",\"mode\":\"galaxy\",\"mix\":0.069,\"filmWish\":0,\"polar\":85.909,\"azimuth\":-66.423,\"radius\":26.495},\"mid\":{\"rel\":1,\"elapsed\":34.02,\"beat\":\"finale\",\"mode\":\"galaxy\",\"mix\":0.69,\"filmWish\":0,\"polar\":57.527,\"azimuth\":-68.069,\"radius\":29.279},\"flat\":{\"rel\":2.154,\"elapsed\":35.174,\"beat\":\"finale\",\"mode\":\"galaxy\",\"mix\":1,\"filmWish\":0,\"polar\":24.293,\"azimuth\":-70.145,\"radius\":32.539},\"hold\":{\"rel\":4.21,\"elapsed\":37.23,\"beat\":\"finale\",\"mode\":\"galaxy\",\"mix\":1,\"filmWish\":0,\"polar\":24.293,\"azimuth\":-73.845,\"radius\":32.539},\"radiusRatio\":1.2281,\"midRadiusRatio\":1.1051,\"polarDrift\":0,\"azimuthDelta\":-3.7}"
+    },
+    {
+      "name": "portrait starfilm downloads as an MP4 with ten photos and the same 38.4s runtime",
+      "ok": true,
+      "detail": "52818368 bytes · MP4 · 38.4 秒 · 1080 × 1920 · 已保存，可预览 · 短片已经保存到下载文件夹。38.4 秒里，有你的 10 张回忆。"
     },
     {
       "name": "the self-contained HTML memory gift downloads from the keep-the-night panel",
       "ok": true,
-      "detail": "26679135 bytes"
+      "detail": "26680645 bytes"
     },
     {
       "name": "the export flow leaves the renderer in a live state",
@@ -395,9 +410,9 @@
       "detail": ""
     },
     {
-      "name": "without any user-written wish the export panel advertises the shorter 35.3s starfilm",
+      "name": "without any user-written wish the export panel advertises the shorter 37.1s starfilm",
       "ok": true,
-      "detail": "{\"meta\":\"10 张回忆逐张入镜 · 含星坛入场 · 约 35.3 秒 · 1080p\",\"hasWish\":false}"
+      "detail": "{\"meta\":\"10 张回忆逐张入镜 · 含星坛入场 · 约 37.1 秒 · 1080p\",\"hasWish\":false}"
     },
     {
       "name": "mobile hero has no horizontal overflow",
@@ -447,12 +462,12 @@
     {
       "name": "wish dialog fits on a phone",
       "ok": true,
-      "detail": "{\"x\":8.007781982421875,\"y\":132.02639770507812,\"width\":373.98443603515625,\"height\":580.0071716308594}"
+      "detail": "{\"x\":8.014724731445312,\"y\":132.06390380859375,\"width\":373.97056579589844,\"height\":579.985595703125}"
     },
     {
       "name": "export dialog fits on a phone",
       "ok": true,
-      "detail": "{\"x\":8.009201049804688,\"y\":65.80291748046875,\"width\":373.98158264160156,\"height\":712.4493408203125}"
+      "detail": "{\"x\":8.009246826171875,\"y\":65.80319213867188,\"width\":373.98150634765625,\"height\":712.4491271972656}"
     },
     {
       "name": "no runtime errors on mobile",
@@ -472,7 +487,7 @@
     {
       "name": "first visit opens on a frost comet with the editorial UI still waiting",
       "ok": true,
-      "detail": "{\"elapsed\":0.954200000047683,\"intro\":0.11359523810091464,\"seen\":null,\"waiting\":true,\"brandVisibility\":\"hidden\",\"skipVisible\":true,\"photosVisible\":0,\"activeMeteors\":0,\"treeGrown\":0,\"altar\":{\"quality\":\"high\",\"elapsed\":0.954200000047683,\"time\":0.9542000000476835,\"steady\":false,\"live\":true,\"reduced\":false,\"exporting\":false,\"mix\":0,\"dim\":1,\"fade\":1,\"presence\":1,\"visible\":true},\"altarFx\":{\"live\":1,\"ripple\":0,\"wake\":0,\"gather\":0,\"settle\":0,\"fade\":1}}"
+      "detail": "{\"elapsed\":0.9531999999284737,\"intro\":0.11347619046767543,\"seen\":null,\"waiting\":true,\"brandVisibility\":\"hidden\",\"skipVisible\":true,\"photosVisible\":0,\"activeMeteors\":0,\"treeGrown\":0,\"altar\":{\"quality\":\"high\",\"elapsed\":0.9531999999284737,\"time\":0.9531999999284745,\"steady\":false,\"live\":true,\"reduced\":false,\"exporting\":false,\"mix\":0,\"dim\":1,\"fade\":1,\"presence\":1,\"visible\":true},\"altarFx\":{\"live\":1,\"ripple\":0,\"wake\":0,\"gather\":0,\"settle\":0,\"fade\":1}}"
     },
     {
       "name": "the opening is a live silver star-altar ritual",
@@ -482,12 +497,12 @@
     {
       "name": "the star altar rises, gathers gold dust and settles toward its steady hand-off during the film",
       "ok": true,
-      "detail": "[{\"at\":1.62,\"live\":true,\"ripple\":1,\"wake\":0,\"gather\":0,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":2.35,\"live\":true,\"ripple\":1,\"wake\":0.11,\"gather\":0,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":3.55,\"live\":true,\"ripple\":1,\"wake\":1,\"gather\":0,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":4.25,\"live\":true,\"ripple\":1,\"wake\":1,\"gather\":0,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":5,\"live\":true,\"ripple\":1,\"wake\":0.993,\"gather\":0.447,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":6.15,\"live\":true,\"ripple\":0.925,\"wake\":0,\"gather\":0.883,\"settle\":0.063,\"points\":82000,\"boughs\":30000},{\"at\":7.36,\"live\":true,\"ripple\":0.165,\"wake\":0,\"gather\":0.009,\"settle\":0.756,\"points\":82000,\"boughs\":30000}]"
+      "detail": "[{\"at\":1.62,\"live\":true,\"ripple\":1,\"wake\":0,\"gather\":0,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":2.35,\"live\":true,\"ripple\":1,\"wake\":0.109,\"gather\":0,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":3.55,\"live\":true,\"ripple\":1,\"wake\":1,\"gather\":0,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":4.25,\"live\":true,\"ripple\":1,\"wake\":1,\"gather\":0,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":5,\"live\":true,\"ripple\":1,\"wake\":0.992,\"gather\":0.45,\"settle\":0,\"points\":82000,\"boughs\":30000},{\"at\":6.15,\"live\":true,\"ripple\":0.925,\"wake\":0,\"gather\":0.882,\"settle\":0.064,\"points\":82000,\"boughs\":30000},{\"at\":7.36,\"live\":true,\"ripple\":0.166,\"wake\":0,\"gather\":0.009,\"settle\":0.755,\"points\":82000,\"boughs\":30000}]"
     },
     {
       "name": "title and toolbar wake only after the crown has lit the tree",
       "ok": true,
-      "detail": "{\"elapsed\":7.561500000000011,\"intro\":0.9001785714285727,\"revealed\":true,\"brandVisibility\":\"visible\",\"titleOpacity\":0.884825,\"photos\":10}"
+      "detail": "{\"elapsed\":7.563000000000006,\"intro\":0.9003571428571435,\"revealed\":true,\"brandVisibility\":\"visible\",\"titleOpacity\":0.887668,\"photos\":10}"
     },
     {
       "name": "the frost film completes cleanly, settles the star altar and marks the visit",
@@ -497,7 +512,7 @@
     {
       "name": "the Experience setting can replay the film, including the silver circle waking again",
       "ok": true,
-      "detail": "{\"intro\":0.11349999999716162,\"elapsed\":0.9533999999761577,\"waiting\":true,\"skipVisible\":true,\"altarRestarted\":true}"
+      "detail": "{\"intro\":0.11342857142289474,\"elapsed\":0.9527999999523159,\"waiting\":true,\"skipVisible\":true,\"altarRestarted\":true}"
     },
     {
       "name": "skip returns the full interface immediately, with the star altar settled",
@@ -517,7 +532,7 @@
     {
       "name": "mobile intro has no overflow, a live star altar and its skip control reachable",
       "ok": true,
-      "detail": "{\"scrollW\":390,\"innerW\":390,\"skip\":{\"left\":295.828125,\"right\":376,\"top\":14,\"bottom\":48},\"intro\":0.3813809523837904,\"altarLive\":true,\"points\":43000}"
+      "detail": "{\"scrollW\":390,\"innerW\":390,\"skip\":{\"left\":295.828125,\"right\":376,\"top\":14,\"bottom\":48},\"intro\":0.38123809523525676,\"altarLive\":true,\"points\":43000}"
     },
     {
       "name": "mobile intro can be skipped without runtime errors",
@@ -590,7 +605,7 @@
       "detail": "{\"external\":[],\"errors\":[]}"
     }
   ],
-  "passed": 117,
+  "passed": 120,
   "failed": 0,
   "errors": [],
   "mobileErrors": [],
