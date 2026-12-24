@@ -14,13 +14,14 @@
 | 线上 | <https://1212-ajx.github.io/starlit-letters/>（GitHub Pages） |
 | 版本 | **1.8.1**：`package.json`/`package-lock.json`、`js/app.js` `appVersion`、`js/gift-export.js` `GIFT_APP_VERSION`、`scripts/build-gift-runtime.mjs` stub、`tests/gift-export.test.mjs` 断言 |
 | 最终产品提交 | **`f14d4c9`** `feat(v1.8.1): tilt the final scatter into a top-down galaxy and cap photos at 16`（`f14d4c9b714534e07efdef000bab8b09e96dba70`） |
-| 验收文档提交 | **`7192700`** `docs(v1.8.1): record top-down finale, 16-photo cap and QA`（含 README/DESIGN/QA/HANDOFF/qa-report/v181-* 媒体）；随后仅一次交接小提交（记录部署证据，只改 HANDOFF） |
+| 验收文档提交 | **`7192700`** `docs(v1.8.1): record top-down finale, 16-photo cap and QA`（含 DESIGN/QA/HANDOFF/qa-report/v181-* 媒体）；随后收尾 docs 提交（README 版本升序重排 + 新宣传片 demo.mp4/demo-poster.jpg + QA/HANDOFF 更新，hash 见 git log）；其后仅一次交接小提交（记录部署证据，只改 HANDOFF） |
+| 收尾文档/宣传片 | README 功能历史与演示区按 **v1.0–v1.2→v1.3→v1.3.2→v1.4→v1.5→v1.6→v1.7→v1.8→v1.8.1** 升序；旧 v1.0 录屏已由新宣传片替换：`docs/media/demo.mp4` **35.133333s、1920×1080、30fps CFR、H.264 High yuv420p/AAC stereo48k、33,174,112 B**，SHA256 `88a4d4427acf631b6e4aaff2b70a4c9f02c228aa030d0392c92ed9beda36f29a`；封面 `docs/media/demo-poster.jpg` 340,221 B，SHA256 `f77a2b5b3f199b3a6ae53a7a247326083b018e51194b7bb922616136c270a8c6`。原曲《冬夜来信》从当前站recordDest录得+原创字卡+7条烧录中英短字幕+真实v1.8.1公共QA成片/当前站1920×1080实拍/三张最终明信片；ffmpeg技能check youtube 12 PASS/1 WARN(仅无独立软字幕轨)/0 FAIL，-14.1 LUFS、-0.9 dBTP；不改站点源码/单测/QA。详见 docs/QA §8 |
 | 最终测试 | `npm run check` 25模块通过；`npm run check:gift` 通过；**Node 341/341**；真实 Chrome 本机 **120/120**、公网 **120/120**；六类 error 全空、第三方请求0 |
 | 性能 | 最终完整 QA headless rAF：本机 **216.1 fps**、公网 **220.2 fps**（RTX4060 Laptop ANGLE D3D11；参考值，不保证前台）。未重跑独立分档 perf |
 | Bundle | `js/gift-runtime.bundle.js` **1,630,877 B**，**37模块**，external/dynamic import 0，SHA256 `342c6af8fa0118be319618c1e0c554be212a99efcef89975ae60eb62f5b91fd5`；公网下载等字节相等；由 `scripts/build-gift-runtime.mjs` 生成，不要手改 |
 | 最终报告 | [docs/qa-report.json](docs/qa-report.json) 为公网原件：generatedAt `2026-12-23T18:51:13.558Z` UTC，120/120，0 errors，SHA256 `f492c8ab8f40a0c3b8bf863efeb52eb6c97da320408cec23b2970a7bc45f6fe6`（与 artifacts 同） |
 | 发布证据 | Pages workflow run **51410684499** 对 `f14d4c9…` `completed/success`；文档提交 `7192700` 的 run **51412204274** 也 `completed/success`；公网 `docs/qa-report.json` 与仓内深比较一致（SHA `f492c8ab…`）、公网 HANDOFF 字节一致；公网 `package.json` 确认1.8.1后再跑公网QA；公网 bundle 同上；公网 `js/film-showcase.js` 69,596 B、`js/film-finale.js` 11,368 B、`js/app.js` 227,093 B、`js/i18n.js` 6,647 B HTTP200；本机4173空闲 |
-| 工作树/协作者 | 交接写入前 docs 之外干净；无本地服务/浏览器残留；所有旧子智能体与本轮协作者（`film-finish-v181`、`qa-finish-v181`、`film-counts-v181`、`review-v181`）均 inactive，未再联系；无关闭 API，不调用即不耗 token。`threejs` 技能组交付前 off，状态 enabled=[] |
+| 工作树/协作者 | 收尾 docs 提交后干净；无本地服务/浏览器残留；所有旧子智能体与本轮协作者（`film-finish-v181`、`qa-finish-v181`、`film-counts-v181`、`review-v181`、`readme-order-v181`）均 inactive，未再联系；无关闭 API，不调用即不耗 token。`threejs` 与本次收尾热启用的 `ffmpeg-skill` 组均交付前 off，enabled=[] |
 
 ## 2. 用户偏好与不能忘的约束
 
@@ -91,7 +92,7 @@
 - 正式本机/公网QA成片仍是10张示例+有愿望的横竖两版；无愿望37.07s仅由单测+导出面板元信息验证（未额外录无愿望正式长片）。10/12/14/16四档视频是**预览副本**（无愿望；12/14/16含6张不同比例/裁色的预览变体），不是正式QA交付，未提交。正式构建的16张真片探针用的是16张同一测试图副本（宽高比1.082，非真实16张不同照片）且只横版；竖版16张未实际导出（共享逻辑+10张竖版QA+4档横版预览）。预览四档停留期实拍照片卡/光环0出框、正式16张探针0出框；离线投影扫描覆盖更广时间/角度/宽高比到1.333，但不能保证任意极端宽幅/全景图在任何时刻都安全——1.23/1.25是经用户确认的档位。
 - 旧HTML礼物17–24张只读实开未真机逐项；静态确认 `restoreGiftPhotos` 用LEGACY24且gift入口不走写入sanitize；本地20张旧IndexedDB路径真机验证保留/阻止/取下/16张导出；旧20张的HTML礼物按钮路径未点击（弹窗置灰同短片共用overflow逻辑）。手机只测相机数值，未导出手机短片文件；手机主UI QA仍390px，桌面QA1440；Firefox/Safari/iOS/低端集显未实测终章俯视与16张。
 - 粒子显小：已知并告知，是上限16+拉远后仍略小的设计取舍；没有声称增强粒子。不要为了粒子再做未授权的视觉改动；如下次用户要求，需单独预览。
-- 旧docs（v1.8.0及更早）关于“最多24/24张时长/终章3.6s”的句子是历史；当前以 §1.6/§4/§7.6与README v1.8.1为准。`docs/media/demo.mp4` 仍是v1.0；旧 `postcard-landscape.jpg`/`starfilm-*-sheet.jpg` 是v1.4历史图，不作v1.8.1视觉证据。预览视频在 artifacts，可被清理，不是长期托管交付。
+- 旧docs（v1.8.0及更早）关于“最多24/24张时长/终章3.6s”的句子是历史；当前以 §1.6/§4/§7.6与README v1.8.1为准。`docs/media/demo.mp4` 现已是v1.8.1新版宣传片（旧v1.0仅在git历史；见§1表与docs/QA §8）；旧 `postcard-landscape.jpg`/`starfilm-*-sheet.jpg` 是v1.4历史图，不作v1.8.1视觉证据。预览/宣传片工作稿在 artifacts，可被清理，不是长期托管交付；正式宣传片/封面是 docs/media/demo.mp4 与 demo-poster.jpg。
 
 ## 6. 发布/继续流程
 
